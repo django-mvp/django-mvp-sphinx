@@ -717,10 +717,10 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=5.2" },
-    { name = "django-flex-menus", specifier = ">=0.4.5" },
-    { name = "django-mvp", specifier = ">=0.37.0" },
+    { name = "django-flex-menus", specifier = ">=0.4.5,<0.5" },
+    { name = "django-mvp", specifier = ">=0.37.0,<0.38" },
     { name = "snowballstemmer", specifier = ">=2.2" },
-    { name = "sphinx-daisyui", specifier = ">=0.2.0" },
+    { name = "sphinx-daisyui", specifier = ">=0.2.0,<0.3" },
 ]
 
 [package.metadata.requires-dev]
