@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- django-mvp 0.41 is now allowed, up from below 0.41. On django-mvp 0.41, add `"mvp_layout"`
+  to `INSTALLED_APPS` below `daisy_cotton`, as django-mvp's own changelog asks.
+
 ## [v0.11.2] - 2026-11-29
 
 ## [v0.11.1] - 2026-11-27

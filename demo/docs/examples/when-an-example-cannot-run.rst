@@ -23,7 +23,7 @@ The site no longer has a page at the address this one names.
 .. live-example:: /examples/retired/
    :title: A page the site no longer has
 
-   ../../templates/demo/examples/status.html 3-9
+   ../../templates/demo/examples/status.html 3-13
 
 An example for staff only
 -------------------------

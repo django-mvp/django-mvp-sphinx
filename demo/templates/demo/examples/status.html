@@ -1,10 +1,14 @@
 {% extends "mvp_sphinx/example.html" %}
 {% block content %}
-  <c-mvp.card title="Order 1042">
-    <c-slot name="badges">
-      <c-badge text="On its way" variant="success" />
-    </c-slot>
-    <c-mvp.data-field label="Placed" value="Monday" />
-    <c-mvp.data-field label="Arrives" value="Thursday" />
-  </c-mvp.card>
+  <c-card>
+    <c-card.header title="Order 1042">
+      <c-slot name="badges">
+        <c-badge text="On its way" variant="success" />
+      </c-slot>
+    </c-card.header>
+    <c-card.body>
+      <c-mvp.data-field label="Placed" value="Monday" />
+      <c-mvp.data-field label="Arrives" value="Thursday" />
+    </c-card.body>
+  </c-card>
 {% endblock content %}

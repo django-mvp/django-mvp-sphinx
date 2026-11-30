@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     # Below "mvp": both ship an icon component, and django-mvp's has to be the
     # one the template loader finds.
     "daisy_cotton",
+    # Stacks the parts of django-mvp's cards and dialogs, and lays out the page.
+    "mvp_layout",
     "easy_icons",
     "crispy_forms",
     "mvp_forms",
