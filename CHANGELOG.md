@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.11.3] - 2026-11-30
+
 ### Changed
 
 - django-mvp 0.41 is now allowed, up from below 0.41. On django-mvp 0.41, add `"mvp_layout"`
