@@ -183,7 +183,7 @@ Each page of the build answers under `docs/`, drawn by your own `base.html`
 inside the application shell. The front page is at `/docs/`, the contents are in
 the app sidebar, and your menu has an entry that leads to the front page. The tab
 title carries the page's title and the app's `name` (Documentation unless you
-change it), and the breadcrumbs above each page's title lead back through its
+change it), and the breadcrumbs in the app's header lead back through its
 parents to the front page.
 
 ### Changing the docs
@@ -920,13 +920,12 @@ you use them. The stylesheet draws footnote labels with daisyUI's `label`
 component, which django-mvp's stylesheet already holds.
 
 A page is laid out as sphinx-daisyui lays out its own, so the docs read the same
-whether they are built with the theme or served by this package. A row above the
-page's title holds the breadcrumbs, from the documentation's front page, marked
-with its icon, through each parent to the page itself, and at its end the page's
-"Edit this page" link when the app has one (see below). The trail is django-mvp's
-breadcrumbs component, so a trail too long for its row folds the steps in the
-middle into a "…" menu, and on a phone the front page's step shrinks to its icon.
-The front page has no trail. A page is centred, with "On this page" beside it from 1280 pixels wide. On a
+whether they are built with the theme or served by this package. The breadcrumbs are
+in django-mvp's app header, where django-mvp draws them on every page: from the
+documentation's front page, marked with its icon, through each parent to the page
+itself. The header folds the steps in the middle of a trail too long for it into a
+"…" menu. The front page has no trail. A row above the page's title holds the
+page's "Edit this page" link at its end when the app has one (see below). A page is centred, with "On this page" beside it from 1280 pixels wide. On a
 narrower screen, or on a page with no headings, the page is as wide as its text, so the "On this page" panel
 and the text line up. The text is as wide as the theme's: 46rem, which is 736 pixels. To change it, set the
 theme's `--daisy-sphinx-max-width` in your own stylesheet, on `:root` or on any
@@ -987,7 +986,7 @@ MyST: "Kitchen sink", at `/docs/kitchen-sink/`.
 "On this page" is a column beside the page from 1280 pixels wide: a small label,
 then the page's headings with a thin rule down their left edge, sub-headings
 indented. It is django-mvp's side panel, so it sticks under the header as the page
-scrolls. On a narrower screen it is a bordered panel under the breadcrumbs, closed
+scrolls. On a narrower screen it is a bordered panel above the page's title, closed
 until the reader opens it. Following a heading from the panel closes it and moves
 to that heading. A page with no headings has neither.
 
@@ -1017,9 +1016,9 @@ and in its `head` block if you override that, so the page's metadata does. Rende
 it, because every rule in the theme's stylesheet is scoped to that class. Markup
 of your own inside it, which the stylesheet should leave alone, takes the
 `daisy-sphinx-escape` class. An override of the `content` block also takes over
-drawing the breadcrumbs, the edit link, "On this page" and the previous and next
-links, which the page gets as `breadcrumbs`, `edit_url`, `headings`,
-`previous_page` and `next_page`:
+drawing the edit link, "On this page" and the previous and next links, which the
+page gets as `edit_url`, `headings`, `previous_page` and `next_page`. The
+breadcrumbs are `page.breadcrumbs`, which django-mvp's header draws:
 
 ```django
 {% extends "mvp_sphinx/page.html" %}
@@ -1449,9 +1448,10 @@ These are the names a project can use, grouped the way a project meets them.
   `template_name`, `get_context_data()`, `get_page_title()`, `get_meta_tags()`,
   `get_headings()`,
   `get_neighbour(key)` (`key` is `"prev"` or `"next"`), `get_breadcrumbs()` and
-  `get_edit_url()`. The breadcrumbs are drawn above the page's title with
-  django-mvp's `mvp.breadcrumbs` component, the front page's step carrying the
-  app's `icon`, so the view gives django-mvp's header none.
+  `get_edit_url()`. The breadcrumbs are left in
+  `page.breadcrumbs` for django-mvp's header to draw, the front page's step
+  carrying the app's `icon`. The front page's `page.breadcrumbs` is empty, so its
+  header draws no trail.
 - `mvp_sphinx.views.SearchView` renders the results of a search.
 
 ### Building blocks
@@ -1499,7 +1499,7 @@ For a custom view or template:
   in the top bar in the `mvp_sphinx.search_toggle` block, and loads the shortcut
   script in `extra_js`. It leaves that block out when `site_search` is true.
 - `mvp_sphinx/page.html` draws a page. It receives `body`, `body_parts`,
-  `has_examples`, `meta_tags`, `breadcrumbs`, `edit_url`, `headings`,
+  `has_examples`, `meta_tags`, `edit_url`, `headings`,
   `previous_page`, `next_page`,
   `search_url`, `site_search` and `page_data`. It has the `title`, `head`, `styles` and
   `content` blocks, writes `meta_tags` at the end of `head`, and holds the page's
@@ -1541,7 +1541,7 @@ Use these in your own templates as `<c-mvp_sphinx.on_this_page />` and so on:
 ### Static files
 
 - `mvp_sphinx/page.css` sets the reading width and surfaces that sphinx-daisyui's
-  page-body stylesheet takes from its host, and lays out the breadcrumbs row and
+  page-body stylesheet takes from its host, and lays out the edit-link row and
   "On this page". Every page of a documentation app loads it, after the theme's
   stylesheet.
 - `mvp_sphinx/on_this_page.js` marks the heading being read in "On this page" and

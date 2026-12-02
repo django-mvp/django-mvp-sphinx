@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The breadcrumbs are back in django-mvp's app header, where django-mvp draws them on every page, and no longer sit in a row above the page's title. The documentation app's `icon` still marks the front page's step, and the front page still has no trail. The "Edit this page" link stays in the row above the title. If you override `mvp_sphinx/page.html`, the page no longer receives a `breadcrumbs` variable: the trail is `page.breadcrumbs`, which the header draws. Remove any `<c-mvp.breadcrumbs>` you drew from it, or the page shows two trails.
+- django-mvp 0.43 is now allowed, up from below 0.43.
+
 ## [v0.11.4] - 2026-12-02
 
 ### Changed

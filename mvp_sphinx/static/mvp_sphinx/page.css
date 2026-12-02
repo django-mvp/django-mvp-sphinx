@@ -23,11 +23,10 @@
   }
 }
 
-/* The page is laid out as sphinx-daisyui lays out its own: the breadcrumbs and
-   the edit link in a row above the title, "On this page" in a closed panel under
+/* The page is laid out as sphinx-daisyui lays out its own: the edit link in a
+   row above the title, "On this page" in a closed panel under
    that row on a narrower screen, and in a column beside the page from xl. The
-   values are the theme's (layout.html, page-toc.html, breadcrumbs.html and
-   frame.css), so the pages read the same in both. The theme puts its own
+   values are the theme's (layout.html, page-toc.html and frame.css), so the pages read the same in both. The theme puts its own
    spacing between the row, the panel and the page, in place of the layout's. */
 .mvp-sphinx-page .mvp-page-layout {
   row-gap: 0;
@@ -41,12 +40,8 @@
   display: flex;
   min-height: 2rem;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.75rem;
-}
-
-.mvp-sphinx-article-header-start {
-  min-width: 0;
-  flex: 1;
 }
 
 .mvp-sphinx-article-header-end {
@@ -54,12 +49,6 @@
   flex-shrink: 0;
   align-items: center;
   gap: 0.25rem;
-}
-
-/* django-mvp's trail draws and folds the steps. The theme sets them in 14px. */
-.mvp-sphinx-breadcrumbs {
-  font-size: 0.875rem;
-  line-height: 1.25rem;
 }
 
 .mvp-sphinx-edit-link .bi {

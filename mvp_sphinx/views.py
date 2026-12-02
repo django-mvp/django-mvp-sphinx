@@ -105,9 +105,10 @@ class PageView(PageMixin, TemplateView):
         """Add the app's search address and whether the site's search stands in.
 
         Also adds the page's metadata, headings, neighbours, breadcrumbs and the
-        address its source is edited at. The breadcrumbs are drawn above the
-        page's title, with the app's icon on the front page's step, so the
-        shell's header is given none to draw.
+        address its source is edited at. The breadcrumbs are left in
+        ``page.breadcrumbs`` for the shell's header to draw, with the app's icon
+        on the front page's step. The front page's trail is the app's name
+        alone, so it is emptied and the header draws none.
         """
         context = super().get_context_data(**kwargs)
         context["search_url"] = reverse(f"{self.app.namespace}:search")
@@ -117,8 +118,9 @@ class PageView(PageMixin, TemplateView):
         context["previous_page"] = self.get_neighbour("prev")
         context["next_page"] = self.get_neighbour("next")
         first, *rest = context["page"]["breadcrumbs"]
-        context["breadcrumbs"] = [{**first, "icon": self.app.icon}, *rest]
-        context["page"]["breadcrumbs"] = []
+        context["page"]["breadcrumbs"] = (
+            [{**first, "icon": self.app.icon}, *rest] if rest else []
+        )
         context["edit_url"] = self.get_edit_url()
         return context
 
