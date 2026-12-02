@@ -71,7 +71,7 @@ resolved against the page's address, answers 200 (scenario 8, SC-001 pages).
 Plan, *Context*. Tests: the `<title>` of the front page contains its title as plain text (the
 inline-code title shows no `<code>`/`<span>` and no escaped tag text) and the default app name
 (scenario 5, FR-015); the front page's breadcrumbs (`response.context["page"]["breadcrumbs"]`)
-are the app name alone, with no link (scenario 6); the nested page's breadcrumbs are app name →
+are empty (scenario 6); the nested page's breadcrumbs are app name →
 front page URL, `section/` parent → its absolute URL, then the page with no link (scenario 7,
 FR-005); a parent title with markup appears as plain text.
 
