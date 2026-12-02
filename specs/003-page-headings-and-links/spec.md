@@ -32,7 +32,7 @@ Two pieces of navigation that live on the page itself, next to the contents in t
   last has no next.
 
 - **Edit this page** links each page to its source in the project's repository, when the project
-  turns it on, from the end of the row of breadcrumbs above the page's title.
+  turns it on, in a row above the page's title.
 
 The page is laid out the way the sphinx-daisyui theme lays out its own pages, so the docs read the
 same whether they are built with the theme or served by this package. The contents in the app
@@ -199,7 +199,7 @@ link. With no edit address, no page has one.
   page the docs build records for each page. Sphinx derives them from the toctrees, so reading
   order is the order the contents list the pages in, front page first.
 - Q: What happens to "On this page" on narrow screens? → A: The list is in a closed panel under
-  the breadcrumbs, above the page's title, as sphinx-daisyui draws it. Following a heading from the
+  the edit-link row, above the page's title. Following a heading from the
   panel closes it and moves to that heading. A page with no sections shows no panel. Where the list
   sits and at what width it moves beside the page is judged by eye, not by a test.
 - Q: Does the list mark the section being read as the reader scrolls? → A: Yes, as sphinx-daisyui
@@ -270,10 +270,9 @@ link. With no edit address, no page has one.
 
 ## Assumptions
 
-- Serving the page, its URL and its breadcrumbs come from #4. This feature draws the breadcrumbs
-  in the row above the page's title, beside the edit link, with django-mvp's breadcrumbs component,
-  which folds the middle of a trail too long for its row into a menu. It changes nothing else
-  about them.
+- Serving the page, its URL and its breadcrumbs come from #4. django-mvp's app header draws the
+  breadcrumbs, with its breadcrumbs component, which folds the middle of a trail too long for it
+  into a menu. This feature changes nothing about them.
 - The contents in the app sidebar come from #5. "On this page" holds headings inside the current
   page, and the sidebar holds pages, so neither repeats the other.
 - The links a reader can copy from each heading, and all styling of the page body, come from #7.

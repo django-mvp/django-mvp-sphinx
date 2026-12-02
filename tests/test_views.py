@@ -152,19 +152,20 @@ class TestBreadcrumbs:
     @staticmethod
     def trail(client, address: str):
         soup = BeautifulSoup(client.get(address).content, "html.parser")
-        return soup.select_one("article").find_previous("nav", class_="mvp-crumbs")
+        return soup.find("nav", class_="mvp-crumbs")
 
-    def test_the_front_pages_trail_is_the_apps_name(self, client, db, docs_app) -> None:
-        crumbs = client.get("/docs/").context["breadcrumbs"]
+    def test_the_front_page_has_no_trail(self, client, db, docs_app) -> None:
+        response = client.get("/docs/")
 
-        assert [(str(c["text"]), c.get("href")) for c in crumbs] == [
-            (str(docs_app.name), None)
-        ]
+        assert response.context["page"]["breadcrumbs"] == []
+        assert self.trail(client, "/docs/") is None
 
     def test_a_nested_page_links_back_through_its_parents(
         self, client, db, docs_app
     ) -> None:
-        crumbs = client.get("/docs/section/nested/page/").context["breadcrumbs"]
+        crumbs = client.get("/docs/section/nested/page/").context["page"][
+            "breadcrumbs"
+        ]
 
         assert [(str(c["text"]), c.get("href")) for c in crumbs] == [
             (str(docs_app.name), "/docs/"),
@@ -175,30 +176,36 @@ class TestBreadcrumbs:
     def test_the_front_pages_step_carries_the_apps_icon(
         self, client, db, docs_app
     ) -> None:
-        crumbs = client.get("/docs/section/nested/page/").context["breadcrumbs"]
+        crumbs = client.get("/docs/section/nested/page/").context["page"][
+            "breadcrumbs"
+        ]
 
         assert crumbs[0]["icon"] == docs_app.icon
         assert all("icon" not in crumb for crumb in crumbs[1:])
 
-    def test_the_trail_is_drawn_above_the_page_with_the_apps_name_on_its_first_link(
-        self, client, db, docs_app
-    ) -> None:
-        trail = self.trail(client, "/docs/section/nested/page/")
+    def test_the_trail_is_drawn_in_the_apps_header(self, client, db, docs_app) -> None:
+        soup = BeautifulSoup(
+            client.get("/docs/section/nested/page/").content, "html.parser"
+        )
 
+        trail = soup.find("nav", class_="mvp-crumbs")
         links = trail.find_all("a")
         assert [link["href"] for link in links] == ["/docs/", "/docs/section/"]
         assert links[0].get_text(strip=True) == str(docs_app.name)
         assert trail.find(attrs={"aria-current": "page"}).get_text(strip=True) == (
             "Nested page"
         )
+        assert trail.find_parent("header") is not None
+        assert soup.select_one("article").find_previous("nav", class_="mvp-crumbs") is (
+            trail
+        )
 
-    def test_the_front_page_draws_no_trail(self, client, db, docs_app) -> None:
-        assert self.trail(client, "/docs/") is None
+    def test_the_page_draws_only_the_one_trail(self, client, db, docs_app) -> None:
+        soup = BeautifulSoup(
+            client.get("/docs/section/nested/page/").content, "html.parser"
+        )
 
-    def test_the_header_draws_no_second_trail(self, client, db, docs_app) -> None:
-        response = client.get("/docs/section/nested/page/")
-
-        assert response.context["page"]["breadcrumbs"] == []
+        assert len(soup.find_all("nav", class_="mvp-crumbs")) == 1
 
 
 class TestEditLink:
@@ -497,17 +504,10 @@ class TestNamingAnApp:
     def test_the_first_breadcrumb_carries_the_name_the_host_gave(
         self, client, db, handbook_app
     ) -> None:
-        crumbs = client.get("/manuals/admin/backups/").context["breadcrumbs"]
+        crumbs = client.get("/manuals/admin/backups/").context["page"]["breadcrumbs"]
 
         assert str(crumbs[0]["text"]) == str(handbook_app.name)
         assert str(DEFAULT_NAME) not in [str(c["text"]) for c in crumbs]
-
-    def test_the_front_page_breadcrumb_is_the_name_the_host_gave(
-        self, client, db, handbook_app
-    ) -> None:
-        crumbs = client.get("/manuals/admin/").context["breadcrumbs"]
-
-        assert [str(c["text"]) for c in crumbs] == [str(handbook_app.name)]
 
 
 class TestTwoAppsSideBySide:
@@ -525,8 +525,8 @@ class TestTwoAppsSideBySide:
     def test_a_nested_page_keeps_its_breadcrumbs_within_its_own_prefix(
         self, client, db, handbook_app, docs_app
     ) -> None:
-        guide = client.get("/docs/section/nested/page/").context["breadcrumbs"]
-        handbook = client.get("/manuals/admin/backups/").context["breadcrumbs"]
+        guide = client.get("/docs/section/nested/page/").context["page"]["breadcrumbs"]
+        handbook = client.get("/manuals/admin/backups/").context["page"]["breadcrumbs"]
 
         assert [c["href"] for c in guide if "href" in c] == ["/docs/", "/docs/section/"]
         assert [c["href"] for c in handbook if "href" in c] == ["/manuals/admin/"]
