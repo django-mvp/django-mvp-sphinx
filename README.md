@@ -1040,10 +1040,10 @@ it, because every rule in the theme's stylesheet is scoped to that class. Markup
 of your own inside it, which the stylesheet should leave alone, takes the
 `daisy-sphinx-escape` class. An override of the `content` block also takes over
 drawing the edit link, "On this page" and the previous and next links, which the
-page gets as `edit_url`, `headings`, `previous_page` and `next_page`. The
-breadcrumbs are `page.breadcrumbs`, which django-mvp's header draws. To add
+page gets as `edit_url`, `headings`, `previous_page` and `next_page`. To add
 to the row above the title alone, fill the `mvp_sphinx.page_header` block
-instead:
+instead. The breadcrumbs are `page.breadcrumbs`, which django-mvp's header
+draws:
 
 ```django
 {% extends "mvp_sphinx/page.html" %}
