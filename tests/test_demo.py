@@ -32,17 +32,17 @@ class TestOverviewPage:
         # A template that fails to extend the shell still returns 200.
         assert 'aria-label="Main navigation"' in overview_page
 
-    def test_the_sidebar_links_the_pages_that_exist(self, overview_page: str) -> None:
-        sidebar = overview_page.split('aria-label="Main navigation"', 1)[1]
-        sidebar = sidebar.split("</ul>", 1)[0]
-        assert f'href="{reverse("overview")}"' in sidebar
+    def test_the_sidebar_links_the_pages_that_exist(
+        self, overview_page: str, sidebar
+    ) -> None:
+        assert f'href="{reverse("overview")}"' in sidebar(overview_page)
 
 
 class TestDocumentationEntry:
-    def test_the_sidebar_links_the_documentation(self, overview_page: str) -> None:
-        sidebar = overview_page.split('aria-label="Main navigation"', 1)[1]
-        sidebar = sidebar.split("</ul>", 1)[0]
-        assert 'href="/docs/"' in sidebar
+    def test_the_sidebar_links_the_documentation(
+        self, overview_page: str, sidebar
+    ) -> None:
+        assert 'href="/docs/"' in sidebar(overview_page)
 
 
 class TestDocumentationSearch:
