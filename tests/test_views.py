@@ -163,9 +163,7 @@ class TestBreadcrumbs:
     def test_a_nested_page_links_back_through_its_parents(
         self, client, db, docs_app
     ) -> None:
-        crumbs = client.get("/docs/section/nested/page/").context["page"][
-            "breadcrumbs"
-        ]
+        crumbs = client.get("/docs/section/nested/page/").context["page"]["breadcrumbs"]
 
         assert [(str(c["text"]), c.get("href")) for c in crumbs] == [
             (str(docs_app.name), "/docs/"),
@@ -176,9 +174,7 @@ class TestBreadcrumbs:
     def test_the_front_pages_step_carries_the_apps_icon(
         self, client, db, docs_app
     ) -> None:
-        crumbs = client.get("/docs/section/nested/page/").context["page"][
-            "breadcrumbs"
-        ]
+        crumbs = client.get("/docs/section/nested/page/").context["page"]["breadcrumbs"]
 
         assert crumbs[0]["icon"] == docs_app.icon
         assert all("icon" not in crumb for crumb in crumbs[1:])
