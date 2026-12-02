@@ -271,7 +271,10 @@ class TestPageHeader:
             '{% extends "mvp_sphinx/page.html" %}' + overrides
         )
         templates = [
-            {**settings.TEMPLATES[0], "DIRS": [tmp_path, *settings.TEMPLATES[0]["DIRS"]]}
+            {
+                **settings.TEMPLATES[0],
+                "DIRS": [tmp_path, *settings.TEMPLATES[0]["DIRS"]],
+            }
         ]
         with override_settings(TEMPLATES=templates):
             return BeautifulSoup(client.get(address).content, "html.parser")
