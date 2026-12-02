@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from django.urls import reverse
 from mvp.config import MVP_CONFIG
 from sphinx.cmd.build import build_main
@@ -19,8 +20,13 @@ DEMO_GUIDE = Path(__file__).parent.parent / "demo" / "docs"
 @pytest.fixture(scope="session")
 def sidebar():
     # The shell's main navigation, where the host's menu entries are drawn.
+    # The sidebar panel around it carries the same label, so match the nav.
     def region(page):
-        return page.split('aria-label="Main navigation"', 1)[1].split("</ul>", 1)[0]
+        nav = BeautifulSoup(page, "html.parser").find(
+            "nav", attrs={"aria-label": "Main navigation"}
+        )
+        assert nav is not None, "the page has no main navigation"
+        return str(nav)
 
     return region
 
