@@ -578,6 +578,29 @@ docs = DocumentationApp(
 There is no link unless you set one, and none on a page Sphinx makes without a
 source file, such as the general index.
 
+### Adding something above each page's title
+
+The edit link sits in the row above the page's title, which is the
+`mvp_sphinx.page_header` block of `mvp_sphinx/page.html`. To add something of
+your own to that row, such as a button that starts something from the page,
+override the page template in your own templates folder, extend the package's,
+and fill the block. Keep `{{ block.super }}` where you want the edit link:
+
+```django
+{# yourproject/templates/mvp_sphinx/page.html #}
+{% extends "mvp_sphinx/page.html" %}
+{% block mvp_sphinx.page_header %}
+  <div class="flex items-center justify-between gap-2">
+    <a class="btn btn-primary btn-sm" href="/practise/">Practise</a>
+    {{ block.super }}
+  </div>
+{% endblock mvp_sphinx.page_header %}
+```
+
+The block can read everything the page gets, such as `page`, `edit_url` and
+`request`. When it draws nothing the page has no row above its title at all, so
+a site with no edit address and nothing of its own there loses no space to it.
+
 ### Page metadata
 
 A page can carry its own metadata for search engines and link previews: a
@@ -1017,8 +1040,10 @@ it, because every rule in the theme's stylesheet is scoped to that class. Markup
 of your own inside it, which the stylesheet should leave alone, takes the
 `daisy-sphinx-escape` class. An override of the `content` block also takes over
 drawing the edit link, "On this page" and the previous and next links, which the
-page gets as `edit_url`, `headings`, `previous_page` and `next_page`. The
-breadcrumbs are `page.breadcrumbs`, which django-mvp's header draws:
+page gets as `edit_url`, `headings`, `previous_page` and `next_page`. To add
+to the row above the title alone, fill the `mvp_sphinx.page_header` block
+instead. The breadcrumbs are `page.breadcrumbs`, which django-mvp's header
+draws:
 
 ```django
 {% extends "mvp_sphinx/page.html" %}
