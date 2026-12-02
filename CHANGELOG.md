@@ -22,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A page's row above its title is now the `mvp_sphinx.page_header` block of `mvp_sphinx/page.html`, so a project can add its own things to it by extending the template. See "Adding something above each page's title" in the README.
+
+### Fixed
+
+- A site with no edit address no longer has an empty band above every page's title. The row above the title is left out when it has nothing to show.
+
 ## [v0.11.6] - 2026-12-02
 
 ### Changed

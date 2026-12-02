@@ -20,11 +20,15 @@
     <c-mvp.container width="full" class="mvp-sphinx-page">
       <c-mvp.page.layout>
         <c-slot name="header">
-          <div class="mvp-sphinx-article-header">
-            <div class="mvp-sphinx-article-header-end">
-              <c-mvp_sphinx.edit_link :href="edit_url" />
-            </div>
-          </div>
+          {% block mvp_sphinx.page_header %}
+            {% if edit_url %}
+              <div class="mvp-sphinx-article-header">
+                <div class="mvp-sphinx-article-header-end">
+                  <c-mvp_sphinx.edit_link :href="edit_url" />
+                </div>
+              </div>
+            {% endif %}
+          {% endblock mvp_sphinx.page_header %}
         </c-slot>
         <div class="min-w-0 w-full">
           {% if headings %}<c-mvp_sphinx.on_this_page_panel :headings="headings" />{% endif %}

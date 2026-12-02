@@ -32,7 +32,8 @@ Two pieces of navigation that live on the page itself, next to the contents in t
   last has no next.
 
 - **Edit this page** links each page to its source in the project's repository, when the project
-  turns it on, in a row above the page's title.
+  turns it on, in a row above the page's title. A project can put its own things in that row, and a
+  page with nothing to show there has no row at all.
 
 The page is laid out the way the sphinx-daisyui theme lays out its own pages, so the docs read the
 same whether they are built with the theme or served by this package. The contents in the app
@@ -172,6 +173,35 @@ link. With no edit address, no page has one.
 
 ---
 
+### User Story 5 - Put a project's own things above a page's title (Priority: P3)
+
+A developer whose project serves its docs through this package wants something of their own above
+each page's title, such as a button that starts something from the page. They override the page
+template, extend the package's, and fill its `mvp_sphinx.page_header` block, keeping
+`{{ block.super }}` where they want the edit link. A page whose block holds nothing, because the
+project put nothing there and the app has no edit address, draws no row above its title.
+
+**Why this priority**: Most projects only need the edit link. A project that wants more would
+otherwise copy the whole `content` block to reach the row.
+
+**Independent Test**: Serve a docs build with an override of `mvp_sphinx/page.html` that fills the
+block. Its content is drawn above the title, beside the edit link when it keeps the block's own
+content. With an empty block and with no override and no edit address, the page has no header.
+
+**Acceptance Scenarios**:
+
+1. **Given** an app with no edit address and no override, **When** a reader opens a page, with or
+   without sections, **Then** the page has no row above its title.
+2. **Given** an override that fills the block and keeps `{{ block.super }}`, **When** a reader
+   opens a page with an edit address, **Then** the row holds the project's content and the edit
+   link.
+3. **Given** an override that fills the block, **When** a reader opens a page with no sections,
+   **Then** the project's content is drawn above the page's body.
+4. **Given** an override that leaves the block empty, **When** a reader opens a page, **Then** the
+   page has no row above its title, even with an edit address.
+
+---
+
 ### Edge Cases
 
 - **A page with only one section**: it still has "On this page", holding that one entry. The rule
@@ -245,6 +275,10 @@ link. With no edit address, no page has one.
   accessible name of its own. (US4)
 - **FR-014**: A page MUST have no edit link when its app has no edit address or the page has no
   source file. (US4)
+- **FR-015**: The row above a page's title MUST be the page template's `mvp_sphinx.page_header`
+  block, holding the edit link, so a template extending `mvp_sphinx/page.html` can fill it. (US5)
+- **FR-016**: A page whose `mvp_sphinx.page_header` block draws nothing MUST have no row above its
+  title, leaving no empty space there. (US5)
 
 ### Key Entities
 

@@ -12,7 +12,7 @@ import pytest
 from bs4 import BeautifulSoup
 from django.conf import settings
 from django.templatetags.static import static
-from django.test import Client
+from django.test import Client, override_settings
 from django.urls import reverse
 from django_cotton.utils import render_component
 from mvp.config import MVP_CONFIG
@@ -254,6 +254,95 @@ class TestEditLink:
         monkeypatch.setattr(docs_app, "edit_url", self.PATTERN)
 
         assert self.link(client, "/docs/genindex/") is None
+
+
+class TestPageHeader:
+    """The row above a page's title, which the layout leaves out when it is empty."""
+
+    PATTERN = "https://example.com/edit/main/docs/{path}"
+
+    @staticmethod
+    def drawn(client, address: str, overrides: str | None = None, tmp_path=None):
+        if overrides is None:
+            return BeautifulSoup(client.get(address).content, "html.parser")
+        folder = tmp_path / "mvp_sphinx"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "page.html").write_text(
+            '{% extends "mvp_sphinx/page.html" %}' + overrides
+        )
+        templates = [
+            {**settings.TEMPLATES[0], "DIRS": [tmp_path, *settings.TEMPLATES[0]["DIRS"]]}
+        ]
+        with override_settings(TEMPLATES=templates):
+            return BeautifulSoup(client.get(address).content, "html.parser")
+
+    @pytest.mark.parametrize("address", ["/docs/content/", "/docs/page/"])
+    def test_a_page_with_nothing_to_show_above_its_title_has_no_header(
+        self, client, db, docs_app, monkeypatch, address
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", "")
+
+        soup = self.drawn(client, address)
+
+        assert soup.select_one(".mvp-page-header") is None
+        assert soup.select_one(".mvp-sphinx-article-header") is None
+
+    def test_a_page_with_an_edit_link_draws_it_in_the_header(
+        self, client, db, docs_app, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", self.PATTERN)
+
+        soup = self.drawn(client, "/docs/content/")
+
+        assert soup.select_one(".mvp-page-header a.mvp-sphinx-edit-link")
+
+    def test_a_project_adds_to_the_header_through_the_page_header_block(
+        self, client, db, docs_app, monkeypatch, tmp_path
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", self.PATTERN)
+
+        soup = self.drawn(
+            client,
+            "/docs/content/",
+            "{% block mvp_sphinx.page_header %}<b data-own>{{ page.title }}</b>"
+            "{{ block.super }}{% endblock mvp_sphinx.page_header %}",
+            tmp_path,
+        )
+
+        header = soup.select_one(".mvp-page-header")
+        assert header.select_one("b[data-own]").get_text() == "Styled content"
+        assert header.select_one("a.mvp-sphinx-edit-link")
+
+    def test_a_page_without_headings_draws_the_block_too(
+        self, client, db, docs_app, monkeypatch, tmp_path
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", "")
+
+        soup = self.drawn(
+            client,
+            "/docs/page/",
+            "{% block mvp_sphinx.page_header %}<b data-own></b>"
+            "{% endblock mvp_sphinx.page_header %}",
+            tmp_path,
+        )
+
+        assert soup.select_one("b[data-own]").find_next("article")
+
+    @pytest.mark.parametrize("address", ["/docs/content/", "/docs/page/"])
+    def test_an_empty_block_leaves_no_header(
+        self, client, db, docs_app, monkeypatch, tmp_path, address
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", self.PATTERN)
+
+        soup = self.drawn(
+            client,
+            address,
+            "{% block mvp_sphinx.page_header %}{% endblock mvp_sphinx.page_header %}",
+            tmp_path,
+        )
+
+        assert soup.select_one(".mvp-page-header") is None
+        assert soup.select_one("a.mvp-sphinx-edit-link") is None
 
 
 class TestServingWithoutSphinx:
