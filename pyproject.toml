@@ -20,7 +20,7 @@ dependencies = [
     "django-flex-menus>=0.4.5,<0.5",
     "django-mvp>=0.37.0,<0.46",
     "snowballstemmer>=2.2",
-    "sphinx-daisyui>=0.2.0,<0.3",
+    "sphinx-daisyui>=0.3.0,<0.4",
 ]
 keywords = ["django", "django-mvp", "cotton"]
 classifiers = [
