@@ -121,6 +121,14 @@ def props_form(parsed: ParsedComponent, params: Mapping[str, str]) -> forms.Form
             continue
         fields[prop.clean_name] = prop_field(prop)
         initial[prop.clean_name] = initial_value(prop, params)
+    if parsed.accepts_attrs:
+        fields[EXTRA_ATTRS] = forms.CharField(
+            label="Extra attributes",
+            required=False,
+            help_text="Passed to its element. Event handlers are dropped.",
+            widget=forms.TextInput(attrs={"placeholder": 'class="mt-4" data-id="1"', "class": "font-mono", "autocomplete": "off", "spellcheck": "false"}),
+        )
+        initial[EXTRA_ATTRS] = params.get(EXTRA_ATTRS, "")
     form_class = type("PropsForm", (forms.Form,), dict(fields))
     return form_class(initial=initial, auto_id="prop-%s")
 

@@ -87,8 +87,9 @@ Work that gives nobody a new way to do something, to do separately:
   theme's colour variables in `components.css` ("Code"). If django-mvp or sphinx-daisyui already
   ships a code block style, use that.
 - Checked against the existing components (`cotton_components`): the page uses `c-mvp.page`,
-  `c-mvp.container`, `c-layout.toggle`, `c-tabs`, `c-tabs.tab`, `c-table`, `c-list`, `c-alert`
-  and the shell's right sidebar. Nothing in the list covers a resizable bottom panel, a canvas
+  `c-mvp.page.layout`, `c-mvp.page.side`, `c-mvp.page.side.toggle`, `c-button`, `c-tabs`,
+  `c-tabs.tab`, `c-table`, `c-list` and `c-alert`. The props form is rendered with crispy-forms,
+  laid out as django-mvp's list filter panel lays out its fields. Nothing in the list covers a resizable bottom panel, a canvas
   with background choices, or a component picker, so those are new.
 
 ## Duplication to remove
@@ -106,7 +107,7 @@ don't redraw them.
 
 | File | What it carries |
 |---|---|
-| `mvp_sphinx/components/templates/mvp_sphinx/components/page.html` | The page: heading with picker, stage toolbar, canvas, props sidebar |
+| `mvp_sphinx/components/templates/mvp_sphinx/components/page.html` | The page: heading with picker, stage toolbar, canvas, props side panel (`c-mvp.page.side`) |
 | `mvp_sphinx/components/templates/mvp_sphinx/components/panel.html` | The bottom panel: tabs, resize handle, copy and fold buttons, slot fields |
 | `mvp_sphinx/components/templates/mvp_sphinx/components/code.html` | The Code and HTML panes |
 | `mvp_sphinx/components/templates/mvp_sphinx/components/reference.html` | The Reference pane: props, slots and facts |
@@ -139,8 +140,6 @@ Decided while building, without a ruling yet:
   `render_component`, because that helper takes attributes only and cannot fill a slot.
 - daisy-cotton's catalogue and annotation parser are used. django-cotton-gallery is not installed
   in this project and is not added.
-- Props go in the shell's right sidebar. Its label, width and breakpoint are set site-wide in the
-  demo settings, because the shell has no per-page setting for them.
 - Each render replaces the address with the values that differ from the defaults, so any state
   can be bookmarked or shared and Reset is a plain link.
 - The `/` key stays with the site search, which already uses it. The picker has no shortcut.
@@ -153,19 +152,18 @@ Sam's decisions:
 - 2026-12-04: The picker takes the title's place in the page heading. The tag it shows is the
   title, so the heading itself is kept for screen readers only.
 - 2026-12-04: The description is shown in full, across the page's width, never cut short.
-- 2026-12-04: Only the page's own loading bar shows while a component renders. The header's
-  spinner stays out of it.
+- 2026-12-04: One loading indicator while a component renders. The page needs no rule of its
+  own for this: queuing the renders fixed it.
 - 2026-12-04: The picker scrolls on through every component: results come 30 at a time and the
   next page loads at the foot of the list.
-- 2026-12-04: A typed value waits 700 ms after the last key before it renders. Selects and
-  switches render straight away.
+- 2026-12-04: A typed value waits 450 ms after the last key before it renders (700 ms was too
+  long, 300 ms too short). Selects and switches render straight away.
+- 2026-12-04: The props are a `c-mvp.page.side` panel beside the stage, opened on a phone with
+  `c-mvp.page.side.toggle`. No markup or class names of the page's own. The shell's right
+  sidebar is not used, so the header has no sidebar toggle.
+- 2026-12-04: The header shows each action once.
 
 ## Faked or skipped
-
-- **The header's spinner is silenced from this page's stylesheet** with a `:has()` rule against
-  django-mvp's `#mvp-htmx-indicator`. django-mvp lights it for any request on the page and has no
-  way for a request to opt out. The rebuild should add that to django-mvp (for example, a request
-  whose `hx-indicator` points elsewhere leaves the header spinner alone).
 
 - **The page's own class names.** `components.css` invents `cdoc-*` classes for the head, stage,
   canvas, panel, code, slots and reference. The rebuild draws each from daisyUI components and
@@ -175,8 +173,6 @@ Sam's decisions:
 - **Slot content is compiled as a template.** Anyone who can open the pages can run template code
   through a slot, which is why the pages are limited to `DEBUG` or staff. The rebuild has to
   decide who may use the pages, and keep the restriction.
-- **The right sidebar settings are site-wide** in `demo/settings.py`. A package can't set them;
-  the rebuild needs a per-page setting in django-mvp, or another place for the props.
 - **Remote search is patched onto django-mvp-forms' Tom Select control from outside** (see
   "The shared pieces").
 - **The code view renders the component a second time** (see "Duplication to remove").

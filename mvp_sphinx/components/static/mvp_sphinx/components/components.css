@@ -144,7 +144,6 @@
 }
 .cdoc-error { max-width: 40rem; }
 
-.cdoc-props-toggle span { display: inline; }
 
 /* ---- The bottom panel -------------------------------------------------- */
 
@@ -225,9 +224,6 @@
 }
 .cdoc-pane { min-height: 100%; }
 
-/* The page's own requests show on the stage's loading bar, so the header's
-   spinner, which lights for any request on the page, stays out of it. */
-:root:has(.cdoc-page .htmx-request) #mvp-htmx-indicator { visibility: hidden; opacity: 0; }
 #cdoc-code:not([data-tab="code"]) #panel-code,
 #cdoc-code:not([data-tab="html"]) #panel-html { display: none; }
 .cdoc-pane-padded { padding: 1rem; }
@@ -309,27 +305,6 @@
 .cdoc-facts dt { font-weight: 600; }
 .cdoc-facts dd { min-width: 0; overflow-wrap: anywhere; }
 .cdoc-uses { margin-top: 0.25rem; display: grid; gap: 0.125rem; }
-
-/* ---- Props sidebar ----------------------------------------------------- */
-
-.cdoc-props { display: flex; flex-direction: column; min-height: 100%; }
-.cdoc-props-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--color-base-300);
-  background: var(--color-base-100);
-}
-.cdoc-props-form { padding: 0.75rem 1rem 1.5rem; display: flex; flex-direction: column; gap: 0.25rem; }
-.cdoc-props-form .fieldset { padding-block: 0.25rem; }
-.cdoc-props-form .fieldset-legend,
-.cdoc-props-form label { font-family: var(--font-mono, ui-monospace, monospace); }
-.cdoc-attrs { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--color-base-300); }
 
 /* ---- Start page -------------------------------------------------------- */
 
