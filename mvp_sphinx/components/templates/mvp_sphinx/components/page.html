@@ -3,83 +3,81 @@
 {% block title %}{{ component.tag }}{% endblock title %}
 
 {% comment %}
-  The props form lives in the page's side panel. Its slot fields sit in the
+  The props form lives in the shell's right sidebar. Its slot fields sit in the
   bottom panel's Slots tab, outside the form element, and join it through their
   form attribute. Every change asks the render view for the component again; the
   canvas holds whatever comes back and nothing else.
 {% endcomment %}
+{% block app.secondary_sidebar %}
+  <div class="flex items-center px-3 pt-3 pb-1">
+    <h2 class="text-base font-semibold">Props</h2>
+  </div>
+  <form id="{{ form_id }}"
+        class="flex flex-col gap-1 px-3"
+        hx-get="{{ render_url }}"
+        hx-target="#component-canvas"
+        hx-trigger="load, input[!event.target.matches('select, [type=checkbox]')] delay:450ms, change[event.target.matches('select, [type=checkbox]')], input delay:450ms from:.cdoc-slot-input, cdoc-refresh from:body"
+        hx-sync="this:queue last"
+        hx-indicator="#component-stage"
+        onsubmit="return false">
+    {% if visible_props %}
+      {{ props_form|crispy }}
+    {% else %}
+      <p class="text-sm text-base-content/70">This component declares no props.</p>
+    {% endif %}
+    {% if hidden_count %}
+      <p class="text-xs text-base-content/60">{{ hidden_count }} hidden prop{{ hidden_count|pluralize }} not shown.</p>
+    {% endif %}
+  </form>
+  <div class="sticky bottom-0 z-10 flex items-center gap-2 bg-inherit px-3 py-3">
+    <c-button text="Reset" href="{{ reset_url }}" icon="x" ghost size="sm" data-cdoc-reset hidden />
+  </div>
+{% endblock app.secondary_sidebar %}
+
 {% block app.footer %}{% endblock app.footer %}
 
 {% block content %}
   <c-mvp.page fill gap="0" class="cdoc-page">
-    <c-mvp.page.layout class="flex-1 min-h-0">
-      <c-slot name="header">
-        <div class="cdoc-head">
-          <div class="cdoc-title min-w-0">
-            <p class="mvp-page-eyebrow text-xs font-semibold tracking-widest uppercase text-base-content/70">
-              {{ package }}{% if overrides %} <span class="normal-case tracking-normal font-normal">· overrides {{ overrides|join:", " }}</span>{% endif %}
-            </p>
-            <h1 class="sr-only">&lt;c-{{ component.name }}&gt;</h1>
-            {% include "mvp_sphinx/components/picker.html" with picker_class="cdoc-picker-head" %}
-            {% if parsed.description %}
-              <p class="cdoc-lead text-base-content/80">{{ page.title_args.lead }}</p>
-            {% else %}
-              <p class="cdoc-lead text-base-content/60 italic">No description. Add a <code>@description</code> comment to the template.</p>
-            {% endif %}
-          </div>
-        </div>
+    <div class="cdoc-head">
+      <div class="cdoc-title min-w-0">
+        <p class="mvp-page-eyebrow text-xs font-semibold tracking-widest uppercase text-base-content/70">
+          {{ package }}{% if overrides %} <span class="normal-case tracking-normal font-normal">· overrides {{ overrides|join:", " }}</span>{% endif %}
+        </p>
+        <h1 class="sr-only">&lt;c-{{ component.name }}&gt;</h1>
+        {% include "mvp_sphinx/components/picker.html" with picker_class="cdoc-picker-head" %}
+        {% if parsed.description %}
+          <p class="cdoc-lead text-base-content/80">{{ page.title_args.lead }}</p>
+        {% else %}
+          <p class="cdoc-lead text-base-content/60 italic">No description. Add a <code>@description</code> comment to the template.</p>
+        {% endif %}
+      </div>
+    </div>
 
-      </c-slot>
-      <div id="component-stage"
-           class="cdoc-stage"
-           x-data="cdocStage"
-           x-bind:data-align="align"
-           x-bind:data-surface="surface">
-        <div class="cdoc-stage-bar" role="toolbar" aria-label="Canvas">
-          <c-mvp.page.side.toggle for="component-props-side" text="Props" icon="sliders" size="sm" class="cdoc-props-toggle" />
-          <div class="join" role="group" aria-label="Placement">
-            <button type="button" class="btn btn-xs join-item" x-bind:class="align === 'centre' && 'btn-active'" x-bind:aria-pressed="align === 'centre'" x-on:click="set('align', 'centre')">Centred</button>
-            <button type="button" class="btn btn-xs join-item" x-bind:class="align === 'fill' && 'btn-active'" x-bind:aria-pressed="align === 'fill'" x-on:click="set('align', 'fill')">Full width</button>
-          </div>
-          <div class="join" role="group" aria-label="Background">
-            <button type="button" class="btn btn-xs join-item" x-bind:class="surface === 'plain' && 'btn-active'" x-bind:aria-pressed="surface === 'plain'" x-on:click="set('surface', 'plain')">Plain</button>
-            <button type="button" class="btn btn-xs join-item" x-bind:class="surface === 'grid' && 'btn-active'" x-bind:aria-pressed="surface === 'grid'" x-on:click="set('surface', 'grid')">Grid</button>
-            <button type="button" class="btn btn-xs join-item" x-bind:class="surface === 'shade' && 'btn-active'" x-bind:aria-pressed="surface === 'shade'" x-on:click="set('surface', 'shade')">Shaded</button>
-          </div>
-          <span class="cdoc-status text-xs text-base-content/60" aria-live="polite" x-text="status"></span>
+    <div id="component-stage"
+         class="cdoc-stage"
+         x-data="cdocStage"
+         x-bind:data-align="align"
+         x-bind:data-surface="surface">
+      <div class="cdoc-stage-bar" role="toolbar" aria-label="Canvas">
+        <c-layout.toggle side="right" label="Props" class="btn btn-sm cdoc-props-toggle"><c-icon name="sliders" /> Props</c-layout.toggle>
+        <div class="join" role="group" aria-label="Placement">
+          <button type="button" class="btn btn-xs join-item" x-bind:class="align === 'centre' && 'btn-active'" x-bind:aria-pressed="align === 'centre'" x-on:click="set('align', 'centre')">Centred</button>
+          <button type="button" class="btn btn-xs join-item" x-bind:class="align === 'fill' && 'btn-active'" x-bind:aria-pressed="align === 'fill'" x-on:click="set('align', 'fill')">Full width</button>
         </div>
-        <div class="cdoc-canvas-scroll">
-          <div id="component-canvas" class="cdoc-canvas">
-            <div class="skeleton h-10 w-40" aria-hidden="true"></div>
-          </div>
+        <div class="join" role="group" aria-label="Background">
+          <button type="button" class="btn btn-xs join-item" x-bind:class="surface === 'plain' && 'btn-active'" x-bind:aria-pressed="surface === 'plain'" x-on:click="set('surface', 'plain')">Plain</button>
+          <button type="button" class="btn btn-xs join-item" x-bind:class="surface === 'grid' && 'btn-active'" x-bind:aria-pressed="surface === 'grid'" x-on:click="set('surface', 'grid')">Grid</button>
+          <button type="button" class="btn btn-xs join-item" x-bind:class="surface === 'shade' && 'btn-active'" x-bind:aria-pressed="surface === 'shade'" x-on:click="set('surface', 'shade')">Shaded</button>
+        </div>
+        <span class="cdoc-status text-xs text-base-content/60" aria-live="polite" x-text="status"></span>
+      </div>
+      <div class="cdoc-canvas-scroll">
+        <div id="component-canvas" class="cdoc-canvas">
+          <div class="skeleton h-10 w-40" aria-hidden="true"></div>
         </div>
       </div>
+    </div>
 
-      {% include "mvp_sphinx/components/panel.html" %}
-      <c-slot name="side">
-        <c-mvp.page.side label="Props" id="component-props-side" width="lg" breakpoint="lg">
-        <form id="{{ form_id }}"
-              class="flex flex-col gap-1 px-3"
-              hx-get="{{ render_url }}"
-              hx-target="#component-canvas"
-              hx-trigger="load, input[!event.target.matches('select, [type=checkbox]')] delay:450ms, change[event.target.matches('select, [type=checkbox]')], input delay:450ms from:.cdoc-slot-input, cdoc-refresh from:body"
-              hx-sync="this:queue last"
-              hx-indicator="#component-stage"
-              onsubmit="return false">
-          {% if visible_props %}
-            {{ props_form|crispy }}
-          {% else %}
-            <p class="text-sm text-base-content/70">This component declares no props.</p>
-          {% endif %}
-          {% if hidden_count %}
-            <p class="text-xs text-base-content/60">{{ hidden_count }} hidden prop{{ hidden_count|pluralize }} not shown.</p>
-          {% endif %}
-        </form>
-          <div class="sticky bottom-0 z-10 flex items-center gap-2 bg-inherit px-3 py-3">
-            <c-button text="Reset" href="{{ reset_url }}" icon="x" ghost size="sm" data-cdoc-reset hidden />
-          </div>
-        </c-mvp.page.side>
-      </c-slot>
-    </c-mvp.page.layout>
+    {% include "mvp_sphinx/components/panel.html" %}
   </c-mvp.page>
 {% endblock content %}

@@ -158,6 +158,10 @@ MVP_CONFIG = {
         },
         # The site's search, in place of each documentation app's own: the
         # documentation apps are kinds of result in it.
+        # PROTOTYPE: the component pages draw their props form in the right
+        # sidebar, which sits beside the canvas on a laptop and folds away
+        # from the Props button in the canvas toolbar.
+        "secondary_sidebar": {"breakpoint": "lg", "label": "Props", "width": "20rem"},
         "navbar": {
             "end": [
                 "mvp.actions.search",

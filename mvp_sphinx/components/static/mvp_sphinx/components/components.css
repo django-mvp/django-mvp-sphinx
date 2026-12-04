@@ -309,3 +309,7 @@
 /* ---- Start page -------------------------------------------------------- */
 
 .cdoc-list-row { align-items: center; }
+
+/* PROTOTYPE: django-mvp's header always draws a button for the right sidebar.
+   The component pages open the props from the canvas toolbar instead. */
+.mvp-header [data-mvpl-toggle="right"] { display: none !important; }

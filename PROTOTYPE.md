@@ -87,7 +87,7 @@ Work that gives nobody a new way to do something, to do separately:
   theme's colour variables in `components.css` ("Code"). If django-mvp or sphinx-daisyui already
   ships a code block style, use that.
 - Checked against the existing components (`cotton_components`): the page uses `c-mvp.page`,
-  `c-mvp.page.layout`, `c-mvp.page.side`, `c-mvp.page.side.toggle`, `c-button`, `c-tabs`,
+  the shell's right sidebar, `c-layout.toggle`, `c-button`, `c-tabs`,
   `c-tabs.tab`, `c-table`, `c-list` and `c-alert`. The props form is rendered with crispy-forms,
   laid out as django-mvp's list filter panel lays out its fields. Nothing in the list covers a resizable bottom panel, a canvas
   with background choices, or a component picker, so those are new.
@@ -107,7 +107,7 @@ don't redraw them.
 
 | File | What it carries |
 |---|---|
-| `mvp_sphinx/components/templates/mvp_sphinx/components/page.html` | The page: heading with picker, stage toolbar, canvas, props side panel (`c-mvp.page.side`) |
+| `mvp_sphinx/components/templates/mvp_sphinx/components/page.html` | The page: heading with picker, stage toolbar, canvas, props in the shell's right sidebar |
 | `mvp_sphinx/components/templates/mvp_sphinx/components/panel.html` | The bottom panel: tabs, resize handle, copy and fold buttons, slot fields |
 | `mvp_sphinx/components/templates/mvp_sphinx/components/code.html` | The Code and HTML panes |
 | `mvp_sphinx/components/templates/mvp_sphinx/components/reference.html` | The Reference pane: props, slots and facts |
@@ -158,9 +158,9 @@ Sam's decisions:
   next page loads at the foot of the list.
 - 2026-12-04: A typed value waits 450 ms after the last key before it renders (700 ms was too
   long, 300 ms too short). Selects and switches render straight away.
-- 2026-12-04: The props are a `c-mvp.page.side` panel beside the stage, opened on a phone with
-  `c-mvp.page.side.toggle`. No markup or class names of the page's own. The shell's right
-  sidebar is not used, so the header has no sidebar toggle.
+- 2026-12-04: The props are in the shell's right sidebar, with no markup or class names of the
+  page's own. The Props button in the canvas toolbar opens and closes it at every width. The
+  app header has no button for it.
 - 2026-12-04: The header shows each action once.
 
 ## Faked or skipped
@@ -173,6 +173,10 @@ Sam's decisions:
 - **Slot content is compiled as a template.** Anyone who can open the pages can run template code
   through a slot, which is why the pages are limited to `DEBUG` or staff. The rebuild has to
   decide who may use the pages, and keep the restriction.
+- **The header's right-sidebar button is hidden by a stylesheet rule** (`components.css`).
+  django-mvp's header always draws one for a page with a right sidebar. The rebuild needs a way
+  for a page to leave it out. The right sidebar's label, width and breakpoint are also set
+  site-wide in `demo/settings.py`, for want of a per-page setting.
 - **Remote search is patched onto django-mvp-forms' Tom Select control from outside** (see
   "The shared pieces").
 - **The code view renders the component a second time** (see "Duplication to remove").
