@@ -150,6 +150,11 @@ Decided while building, without a ruling yet:
 
 ## Faked or skipped
 
+- **The page's own class names.** `components.css` invents `cdoc-*` classes for the head, stage,
+  canvas, panel, code, slots and reference. The rebuild draws each from daisyUI components and
+  Tailwind or django-mvp utilities (arbitrary values and variants where needed, Alpine for state)
+  and adds no class names of its own without the maintainer's agreement. The screens stay the
+  target; only how they are styled changes.
 - **Slot content is compiled as a template.** Anyone who can open the pages can run template code
   through a slot, which is why the pages are limited to `DEBUG` or staff. The rebuild has to
   decide who may use the pages, and keep the restriction.
