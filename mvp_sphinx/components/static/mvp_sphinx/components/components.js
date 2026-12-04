@@ -106,17 +106,6 @@
     });
   });
 
-  // "/" anywhere but in a field opens the picker.
-  document.addEventListener("keydown", function (event) {
-    if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
-    const target = event.target;
-    if (target.closest("input, textarea, select, [contenteditable]")) return;
-    const select = document.querySelector("select[data-component-picker]");
-    if (!select || !select.tomselect) return;
-    event.preventDefault();
-    select.tomselect.focus();
-  });
-
   // ---- After each render --------------------------------------------------
 
   document.addEventListener("htmx:afterSettle", function (event) {

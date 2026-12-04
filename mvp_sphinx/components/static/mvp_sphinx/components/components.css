@@ -35,22 +35,10 @@
 
 /* ---- The picker -------------------------------------------------------- */
 
-.cdoc-picker { position: relative; flex: 0 1 20rem; min-width: 0; }
-.cdoc-picker-head { width: 100%; }
-@media (min-width: 48rem) { .cdoc-picker-head { width: 20rem; } }
+.cdoc-picker { position: relative; min-width: 0; }
+.cdoc-picker-head { flex: 1 1 100%; }
+@media (min-width: 48rem) { .cdoc-picker-head { flex: 0 1 20rem; } }
 .cdoc-picker-lg { width: 100%; }
-.cdoc-picker-lg .ts-control { min-height: 3rem; font-size: 1rem; }
-
-.cdoc-picker-key {
-  position: absolute;
-  inset-inline-end: 0.625rem;
-  top: 50%;
-  translate: 0 -50%;
-  pointer-events: none;
-  opacity: 0.7;
-}
-.cdoc-picker:focus-within .cdoc-picker-key { display: none; }
-@media (hover: none) { .cdoc-picker-key { display: none; } }
 
 .cdoc-picker .ts-wrapper { width: 100%; }
 .cdoc-picker .ts-dropdown { max-height: min(26rem, 60vh); }
@@ -177,6 +165,15 @@
 @media (max-width: 63.99rem) {
   .cdoc-panel.is-open { height: 55vh; }
 }
+/* On a phone the page is one screen tall: an open panel and the stage share
+   what is left under the heading half and half. */
+@media (max-width: 47.99rem) {
+  .cdoc-stage { min-height: 9rem; }
+  .cdoc-panel.is-open { height: auto; flex: 1 1 0; min-height: 10rem; }
+  .cdoc-panel.is-open ~ * { display: none; }
+  .cdoc-page:has(.cdoc-panel.is-open) .cdoc-stage { flex: 1 1 0; }
+  .cdoc-page:has(.cdoc-panel.is-open) .cdoc-status { display: none; }
+}
 
 .cdoc-panel-handle {
   position: absolute;
@@ -231,6 +228,8 @@
   border-top: 1px solid var(--color-base-300);
 }
 .cdoc-pane { min-height: 100%; }
+#cdoc-code:not([data-tab="code"]) #panel-code,
+#cdoc-code:not([data-tab="html"]) #panel-html { display: none; }
 .cdoc-pane-padded { padding: 1rem; }
 @media (min-width: 64rem) { .cdoc-pane-padded { padding: 1rem 1.5rem; } }
 .cdoc-pane-caption {
@@ -286,8 +285,29 @@
   margin-bottom: 0.5rem;
 }
 .cdoc-ref-table td { vertical-align: top; }
+
+/* On a phone each row of a reference table becomes a small block of labelled
+   lines, so the pane never scrolls sideways. */
+@media (max-width: 47.99rem) {
+  .cdoc-ref-table thead { display: none; }
+  .cdoc-ref-table, .cdoc-ref-table tbody, .cdoc-ref-table tr, .cdoc-ref-table td { display: block; width: 100%; }
+  .cdoc-ref-table tr { padding-block: 0.5rem; border-bottom: 1px solid var(--color-base-300); }
+  .cdoc-ref-table td { padding: 0.125rem 0; white-space: normal; overflow-wrap: anywhere; }
+  .cdoc-ref-table td[data-label]:not([data-label="Name"])::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--font-sans, ui-sans-serif, system-ui);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+  }
+  .cdoc-ref-table td[data-label="Name"] { font-weight: 600; }
+}
 .cdoc-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.375rem 1.25rem; font-size: 0.875rem; }
 .cdoc-facts dt { font-weight: 600; }
+.cdoc-facts dd { min-width: 0; overflow-wrap: anywhere; }
 .cdoc-uses { margin-top: 0.25rem; display: grid; gap: 0.125rem; }
 
 /* ---- Props sidebar ----------------------------------------------------- */

@@ -10,16 +10,16 @@
         <tbody>
           {% for prop in parsed.props %}
             <tr>
-              <td class="font-mono whitespace-nowrap">
+              <td data-label="Name" class="font-mono whitespace-nowrap">
                 {{ prop.name }}
                 {% if prop.required %}<span class="badge badge-xs badge-warning badge-soft ms-1">required</span>{% endif %}
                 {% if prop.hidden %}<span class="badge badge-xs ms-1">hidden</span>{% endif %}
               </td>
-              <td class="font-mono text-xs">
+              <td data-label="Type" class="font-mono text-xs">
                 {{ prop.type }}{% if prop.options %}<div class="text-base-content/70 whitespace-normal">{{ prop.options|join:" · " }}</div>{% endif %}
               </td>
-              <td class="font-mono text-xs">{% if prop.has_default %}{{ prop.default }}{% else %}—{% endif %}</td>
-              <td>
+              <td data-label="Default" class="font-mono text-xs">{% if prop.has_default %}{{ prop.default }}{% else %}—{% endif %}</td>
+              <td data-label="Description">
                 {% firstof prop.description "—" %}
                 {% if prop.deprecated %}<div class="text-warning text-xs mt-1">Deprecated: {{ prop.deprecated }}</div>{% endif %}
                 {% if prop.example %}<div class="text-xs text-base-content/70 mt-1">For example <code>{{ prop.example }}</code></div>{% endif %}
@@ -41,9 +41,9 @@
         <tbody>
           {% for slot in parsed.slots %}
             <tr>
-              <td class="font-mono whitespace-nowrap">{% firstof slot.name "(default)" %}</td>
-              <td>{% firstof slot.description "—" %}</td>
-              <td class="font-mono text-xs">{% if slot.content %}{{ slot.content }}{% else %}—{% endif %}</td>
+              <td data-label="Name" class="font-mono whitespace-nowrap">{% firstof slot.name "(default)" %}</td>
+              <td data-label="Description">{% firstof slot.description "—" %}</td>
+              <td data-label="Example content" class="font-mono text-xs">{% if slot.content %}{{ slot.content }}{% else %}—{% endif %}</td>
             </tr>
           {% endfor %}
         </tbody>

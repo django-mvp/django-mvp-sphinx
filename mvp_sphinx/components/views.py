@@ -46,6 +46,7 @@ from mvp_sphinx.components.tags import (
     pretty_html,
     pretty_tag,
     render_tag,
+    slot_default,
 )
 
 RENDERED_EVENT = "component-rendered"
@@ -92,7 +93,7 @@ def canonical_params(parsed: ParsedComponent, params) -> dict[str, str]:
     for slot in parsed.slots:
         key = DEFAULT_SLOT if slot.name is None else f"{NAMED_SLOT}{slot.name}"
         raw = params.get(key)
-        if raw is not None and raw.strip() != slot.content.strip():
+        if raw is not None and raw.strip() != slot_default(slot).strip():
             out[key] = raw
     if params.get(EXTRA_ATTRS, "").strip():
         out[EXTRA_ATTRS] = params[EXTRA_ATTRS].strip()
@@ -109,7 +110,9 @@ class ComponentIndexView(ComponentAccess, MVPTemplateView):
 
     template_name = "mvp_sphinx/components/index.html"
     page_title = "Components"
-    page_lead = "Every Cotton component this project can render, drawn live in its own theme."
+    page_lead = (
+        "Every Cotton component this project can render, drawn live in its own theme."
+    )
     breadcrumbs = [{"text": "Components"}]
 
     def get_context_data(self, **kwargs):
@@ -119,18 +122,24 @@ class ComponentIndexView(ComponentAccess, MVPTemplateView):
         listed = []
         if package:
             listed = [
-                {"name": c.name, "summary": c.summary, "package": catalog.package_name(c.package)}
+                {
+                    "name": c.name,
+                    "summary": c.summary,
+                    "package": catalog.package_name(c.package),
+                }
                 for c in catalog.components()
                 if catalog.package_name(c.package) == package
             ]
         context.update(
-            picker_form=PickerForm(),
+            picker_form=PickerForm(large=True),
             packages=counts,
             total=sum(n for _, n in counts),
             package=package,
             listed=listed,
             missing=self.request.GET.get("missing", ""),
-            suggestions=[s for s in self.request.GET.get("closest", "").split(",") if s],
+            suggestions=[
+                s for s in self.request.GET.get("closest", "").split(",") if s
+            ],
         )
         return context
 
@@ -228,7 +237,9 @@ class ComponentRenderView(ComponentAccess, View):
             )
             status = "error"
         response = HttpResponse(body)
-        response["HX-Replace-Url"] = page_address(component.name, canonical_params(parsed, request.GET))
+        response["HX-Replace-Url"] = page_address(
+            component.name, canonical_params(parsed, request.GET)
+        )
         response["HX-Trigger"] = json.dumps({RENDERED_EVENT: {"status": status}})
         return response
 
@@ -269,7 +280,9 @@ class ComponentUsesView(ComponentAccess, View):
 
         uses = [_short_path(p) for p in ComponentCatalog().uses(component)]
         return HttpResponse(
-            render_to_string("mvp_sphinx/components/uses.html", {"uses": uses}, request=request)
+            render_to_string(
+                "mvp_sphinx/components/uses.html", {"uses": uses}, request=request
+            )
         )
 
 
@@ -282,4 +295,6 @@ class ComponentSearchView(ComponentAccess, View):
 
 
 def component_link(name: str) -> str:
-    return format_html('<a class="link" href="{}">{}</a>', page_address(name, {}), f"<c-{name}>")
+    return format_html(
+        '<a class="link" href="{}">{}</a>', page_address(name, {}), f"<c-{name}>"
+    )

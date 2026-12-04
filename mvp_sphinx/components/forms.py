@@ -15,7 +15,12 @@ from django import forms
 from django.utils.html import format_html
 from mvp_forms.widgets import TomSelect
 
-from mvp_sphinx.components.tags import DEFAULT_SLOT, EXTRA_ATTRS, NAMED_SLOT
+from mvp_sphinx.components.tags import (
+    DEFAULT_SLOT,
+    EXTRA_ATTRS,
+    NAMED_SLOT,
+    slot_default,
+)
 
 FORM_ID = "component-props"
 
@@ -33,13 +38,15 @@ class PickerForm(forms.Form):
         required=False,
         widget=TomSelect(
             placeholder="Find a component…",
-            attrs={"data-component-picker": "", "aria-label": "Find a component"},
+            attrs={"class": "select w-full", "data-component-picker": "", "aria-label": "Find a component"},
         ),
     )
 
-    def __init__(self, *args, current: str = "", **kwargs):
+    def __init__(self, *args, current: str = "", large: bool = False, **kwargs):
         super().__init__(*args, **kwargs)
         field = self.fields["component"]
+        if large:
+            field.widget.attrs["class"] += " select-lg"
         field.choices = [("", "")] + ([(current, current)] if current else [])
         field.initial = current
 
@@ -74,7 +81,9 @@ def prop_field(prop: Prop) -> forms.Field:
     label = prop.clean_name + (" *" if prop.required else "")
     common = {"label": label, "required": False, "help_text": _help(prop)}
     if prop.type == "boolean":
-        return forms.BooleanField(widget=BooleanPropInput(attrs={"class": "toggle toggle-sm"}), **common)
+        return forms.BooleanField(
+            widget=BooleanPropInput(attrs={"class": "toggle toggle-sm"}), **common
+        )
     if prop.type == "select":
         choices = [(o, o) for o in prop.options]
         if not prop.has_default or prop.default not in prop.options:
@@ -82,7 +91,9 @@ def prop_field(prop: Prop) -> forms.Field:
         return forms.ChoiceField(choices=choices, **common)
     if prop.type == "number":
         return forms.CharField(
-            widget=forms.NumberInput(attrs={"placeholder": prop.example or "", "step": "any"}),
+            widget=forms.NumberInput(
+                attrs={"placeholder": prop.example or "", "step": "any"}
+            ),
             **common,
         )
     attrs = {"placeholder": prop.example or ("" if prop.has_default else "—")}
@@ -114,20 +125,23 @@ def props_form(parsed: ParsedComponent, params: Mapping[str, str]) -> forms.Form
     return form_class(initial=initial, auto_id="prop-%s")
 
 
-def slot_values(parsed: ParsedComponent, params: Mapping[str, str]) -> list[dict[str, str]]:
+def slot_values(
+    parsed: ParsedComponent, params: Mapping[str, str]
+) -> list[dict[str, str]]:
     """Each slot with the name of its field and its current content."""
     rows = []
     for slot in parsed.slots:
         field = DEFAULT_SLOT if slot.name is None else f"{NAMED_SLOT}{slot.name}"
         raw = params.get(field)
+        default = slot_default(slot)
         rows.append(
             {
                 "field": field,
                 "label": "Default slot" if slot.name is None else slot.name,
                 "named": slot.name is not None,
                 "description": slot.description,
-                "value": slot.content if raw is None else raw,
-                "default": slot.content,
+                "value": default if raw is None else raw,
+                "default": default,
             }
         )
     return rows

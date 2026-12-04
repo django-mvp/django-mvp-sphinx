@@ -1,9 +1,9 @@
-{# The Code and HTML tabs, for the values the props form holds now. #}
-<div id="panel-code" role="tabpanel" aria-labelledby="tab-code" class="cdoc-pane" x-show="tab === 'code'">
+{% comment %}The Code and HTML tabs, for the values the props form holds now. Swapped in by htmx, so which one shows is decided by the wrapper's data-tab in the stylesheet.{% endcomment %}
+<div id="panel-code" role="tabpanel" aria-labelledby="tab-code" class="cdoc-pane">
   <p class="cdoc-pane-caption">The tag that drew the canvas. Paste it into a template.</p>
   <div class="cdoc-code" data-copy data-copy-text="{{ cotton_text }}">{{ cotton_html|safe }}</div>
 </div>
-<div id="panel-html" role="tabpanel" aria-labelledby="tab-html" class="cdoc-pane" x-show="tab === 'html'">
+<div id="panel-html" role="tabpanel" aria-labelledby="tab-html" class="cdoc-pane">
   {% if failed %}
     <p class="cdoc-pane-caption text-error">It failed to render: {{ failed }}</p>
   {% elif html_html %}

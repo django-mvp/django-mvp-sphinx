@@ -21,8 +21,8 @@
           class="cdoc-props-form"
           hx-get="{{ render_url }}"
           hx-target="#component-canvas"
-          hx-trigger="input delay:300ms, change, input delay:400ms from:.cdoc-slot-input, cdoc-refresh from:body"
-          hx-sync="this:replace"
+          hx-trigger="load, input delay:300ms, change, input delay:400ms from:.cdoc-slot-input, cdoc-refresh from:body"
+          hx-sync="this:queue last"
           hx-indicator="#component-stage"
           onsubmit="return false">
       {% if visible_props %}
@@ -91,12 +91,7 @@
         <span class="cdoc-status text-xs text-base-content/60" aria-live="polite" x-text="status"></span>
       </div>
       <div class="cdoc-canvas-scroll">
-        <div id="component-canvas"
-             class="cdoc-canvas"
-             hx-get="{{ render_url }}"
-             hx-include="#{{ form_id }}"
-             hx-trigger="load"
-             hx-indicator="#component-stage">
+        <div id="component-canvas" class="cdoc-canvas">
           <div class="skeleton h-10 w-40" aria-hidden="true"></div>
         </div>
       </div>

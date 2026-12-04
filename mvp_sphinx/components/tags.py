@@ -23,6 +23,7 @@ from bs4 import BeautifulSoup
 from daisy_cotton.annotations import TRUTHY_TOKENS, ParsedComponent, Prop
 from django.http import HttpRequest
 from django.template import engines
+from django.templatetags.static import static
 from django_cotton.compiler_regex import CottonCompiler
 
 DEFAULT_SLOT = "_slot"
@@ -37,6 +38,15 @@ _ATTR = re.compile(
     r"))?"
 )
 _EVENT_HANDLER = re.compile(r"^(on[a-z]|@|x-on:|hx-on)", re.IGNORECASE)
+_EXAMPLE_IMAGE = re.compile(
+    r'src="(?![a-z]+:|/|\{)[^"]+\.(?:jpe?g|png|webp|gif|svg)"', re.IGNORECASE
+)
+
+
+def slot_default(slot) -> str:
+    """A slot's example content, its made-up image files pointed at a placeholder that exists."""
+    placeholder = static("mvp_sphinx/components/placeholder.svg")
+    return _EXAMPLE_IMAGE.sub(f'src="{placeholder}"', slot.content or "")
 
 
 def build_tag(name: str, parsed: ParsedComponent, params: Mapping[str, str]) -> str:
@@ -62,10 +72,10 @@ def build_tag(name: str, parsed: ParsedComponent, params: Mapping[str, str]) -> 
     for slot in parsed.slots:
         if slot.name is None:
             raw = params.get(DEFAULT_SLOT)
-            default_content = slot.content if raw is None else raw
+            default_content = slot_default(slot) if raw is None else raw
         else:
             raw = params.get(f"{NAMED_SLOT}{slot.name}")
-            content = slot.content if raw is None else raw
+            content = slot_default(slot) if raw is None else raw
             if content.strip():
                 named.append(f'<c-slot name="{slot.name}">{content}</c-slot>')
 
@@ -86,7 +96,9 @@ def _prop_attr(prop: Prop, raw: str | None) -> str:
             return f':{prop.clean_name}="False"'
         return ""
     value = prop.default if raw is None else raw
-    if value in (None, "") or (raw is not None and prop.has_default and str(raw) == str(prop.default)):
+    if value in (None, "") or (
+        raw is not None and prop.has_default and str(raw) == str(prop.default)
+    ):
         return ""
     return _quote(prop.name, str(value))
 
@@ -96,7 +108,12 @@ def _quote(name: str, value: str) -> str:
     # double quote is wrapped in single quotes rather than escaped.
     if '"' in value and "'" not in value:
         return f"{name}='{value.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')}'"
-    escaped = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    escaped = (
+        value.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
     return f'{name}="{escaped}"'
 
 
@@ -144,7 +161,7 @@ def render_tag(request: HttpRequest, tag: str) -> str:
     try:
         template = engines["django"].from_string(_compiler().process(tag))
         return template.render(context=None, request=request)
-    except Exception as error:  # noqa: BLE001 - every failure is shown, never raised
+    except Exception as error:
         raise RenderFailed(f"{type(error).__name__}: {error}") from error
 
 
@@ -192,4 +209,6 @@ def pretty_tag(tag: str) -> str:
 
 
 def _split_attrs(attrs: str) -> list[str]:
-    return [m.group(0) for m in re.finditer(r"""[^\s=]+(?:=(?:"[^"]*"|'[^']*'))?""", attrs)]
+    return [
+        m.group(0) for m in re.finditer(r"""[^\s=]+(?:=(?:"[^"]*"|'[^']*'))?""", attrs)
+    ]

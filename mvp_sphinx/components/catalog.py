@@ -119,4 +119,11 @@ def package_counts() -> list[tuple[str, int]]:
     return sorted(counts.items(), key=lambda item: (-item[1], item[0]))
 
 
-__all__ = ["Component", "ComponentNotFound", "components", "get", "package_counts", "search"]
+__all__ = [
+    "Component",
+    "ComponentNotFound",
+    "components",
+    "get",
+    "package_counts",
+    "search",
+]
