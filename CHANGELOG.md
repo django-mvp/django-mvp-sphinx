@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.12.1] - 2026-12-04
+
 ### Changed
 - sphinx-daisyui 0.3.0 or later is required, and the django-mvp and django-mvp-layout locks move to their latest releases (0.45.4 and 0.4.1).
 
