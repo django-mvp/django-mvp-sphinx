@@ -21,7 +21,7 @@
           class="cdoc-props-form"
           hx-get="{{ render_url }}"
           hx-target="#component-canvas"
-          hx-trigger="load, input delay:300ms, change, input delay:400ms from:.cdoc-slot-input, cdoc-refresh from:body"
+          hx-trigger="load, input[!event.target.matches('select, [type=checkbox]')] delay:700ms, change[event.target.matches('select, [type=checkbox]')], input delay:700ms from:.cdoc-slot-input, cdoc-refresh from:body"
           hx-sync="this:queue last"
           hx-indicator="#component-stage"
           onsubmit="return false">
@@ -60,14 +60,14 @@
         <p class="mvp-page-eyebrow text-xs font-semibold tracking-widest uppercase text-base-content/70">
           {{ package }}{% if overrides %} <span class="normal-case tracking-normal font-normal">· overrides {{ overrides|join:", " }}</span>{% endif %}
         </p>
-        <h1 class="text-2xl font-bold leading-tight font-mono break-all">&lt;c-{{ component.name }}&gt;</h1>
+        <h1 class="sr-only">&lt;c-{{ component.name }}&gt;</h1>
+        {% include "mvp_sphinx/components/picker.html" with picker_class="cdoc-picker-head" %}
         {% if parsed.description %}
           <p class="cdoc-lead text-base-content/80">{{ page.title_args.lead }}</p>
         {% else %}
           <p class="cdoc-lead text-base-content/60 italic">No description. Add a <code>@description</code> comment to the template.</p>
         {% endif %}
       </div>
-      {% include "mvp_sphinx/components/picker.html" with picker_class="cdoc-picker-head" %}
     </div>
 
     <div id="component-stage"

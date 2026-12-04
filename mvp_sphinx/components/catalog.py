@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from daisy_cotton.catalog import Component, ComponentCatalog, ComponentNotFound
 
 CACHE_SECONDS = 5.0
-SEARCH_LIMIT = 60
+PAGE_SIZE = 30
 
 # Friendlier names for the package labels daisy-cotton reports.
 PACKAGE_NAMES = {
@@ -106,7 +106,7 @@ def search(term: str) -> list[Hit]:
     ranked.sort(key=lambda row: (row[0], row[1] != "project", row[1], row[2]))
     return [
         Hit(c.name, package_name(c.package), c.summary)
-        for *_, c in ranked[:SEARCH_LIMIT]
+        for *_, c in ranked
     ]
 
 

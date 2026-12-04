@@ -148,7 +148,24 @@ Decided while building, without a ruling yet:
 - Renders are queued, never aborted, so the last values typed always win and no request is
   cancelled half way.
 
+Sam's decisions:
+
+- 2026-12-04: The picker takes the title's place in the page heading. The tag it shows is the
+  title, so the heading itself is kept for screen readers only.
+- 2026-12-04: The description is shown in full, across the page's width, never cut short.
+- 2026-12-04: Only the page's own loading bar shows while a component renders. The header's
+  spinner stays out of it.
+- 2026-12-04: The picker scrolls on through every component: results come 30 at a time and the
+  next page loads at the foot of the list.
+- 2026-12-04: A typed value waits 700 ms after the last key before it renders. Selects and
+  switches render straight away.
+
 ## Faked or skipped
+
+- **The header's spinner is silenced from this page's stylesheet** with a `:has()` rule against
+  django-mvp's `#mvp-htmx-indicator`. django-mvp lights it for any request on the page and has no
+  way for a request to opt out. The rebuild should add that to django-mvp (for example, a request
+  whose `hx-indicator` points elsewhere leaves the header spinner alone).
 
 - **The page's own class names.** `components.css` invents `cdoc-*` classes for the head, stage,
   canvas, panel, code, slots and reference. The rebuild draws each from daisyUI components and

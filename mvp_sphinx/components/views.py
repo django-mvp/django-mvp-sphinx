@@ -291,7 +291,15 @@ class ComponentSearchView(ComponentAccess, View):
 
     def get(self, request):
         hits = catalog.search(request.GET.get("q", ""))
-        return JsonResponse({"options": [hit.as_option() for hit in hits]})
+        try:
+            page = max(1, int(request.GET.get("page", 1)))
+        except ValueError:
+            page = 1
+        start = (page - 1) * catalog.PAGE_SIZE
+        chunk = hits[start : start + catalog.PAGE_SIZE]
+        return JsonResponse(
+            {"options": [hit.as_option() for hit in chunk], "more": start + catalog.PAGE_SIZE < len(hits)}
+        )
 
 
 def component_link(name: str) -> str:

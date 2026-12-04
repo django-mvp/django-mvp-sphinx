@@ -21,23 +21,19 @@
   .cdoc-head { padding: 1.25rem 1.5rem 1rem; }
 }
 
-.cdoc-title { flex: 1 1 22rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.cdoc-title { flex: 1 1 100%; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
 
 .cdoc-lead {
-  max-width: 70ch;
   font-size: 0.9375rem;
   line-height: 1.5;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 /* ---- The picker -------------------------------------------------------- */
 
 .cdoc-picker { position: relative; min-width: 0; }
-.cdoc-picker-head { flex: 1 1 100%; }
-@media (min-width: 48rem) { .cdoc-picker-head { flex: 0 1 20rem; } }
+/* In the heading the picker is the page's title: it names the component. */
+.cdoc-picker-head { width: 100%; max-width: 28rem; }
+.cdoc-picker-head .ts-control .cdoc-option-name { font-size: 1.375rem; font-weight: 700; }
 .cdoc-picker-lg { width: 100%; }
 
 .cdoc-picker .ts-wrapper { width: 100%; }
@@ -228,6 +224,10 @@
   border-top: 1px solid var(--color-base-300);
 }
 .cdoc-pane { min-height: 100%; }
+
+/* The page's own requests show on the stage's loading bar, so the header's
+   spinner, which lights for any request on the page, stays out of it. */
+:root:has(.cdoc-page .htmx-request) #mvp-htmx-indicator { visibility: hidden; opacity: 0; }
 #cdoc-code:not([data-tab="code"]) #panel-code,
 #cdoc-code:not([data-tab="html"]) #panel-html { display: none; }
 .cdoc-pane-padded { padding: 1rem; }

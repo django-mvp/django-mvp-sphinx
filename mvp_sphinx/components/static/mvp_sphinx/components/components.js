@@ -37,29 +37,42 @@
     const control = event.detail.tomselect;
     const current = select.value;
     let loaded = false;
+    // Results come a page at a time: scrolling to the foot of the list asks for
+    // the next page of the same search.
+    const pages = {};
+    let fetching = false;
+
+    function fetchPage(query, page) {
+      return fetch(SEARCH_URL + "?q=" + encodeURIComponent(query) + "&page=" + page, {
+        headers: { Accept: "application/json" },
+      })
+        .then(function (response) {
+          return response.json();
+        })
+        .then(function (data) {
+          data.options.forEach(function (option) {
+            if (!control.optgroups[option.optgroup]) {
+              control.addOptionGroup(option.optgroup, { value: option.optgroup, label: option.optgroup });
+            }
+          });
+          pages[query] = { page: page, more: data.more };
+          return data.options;
+        });
+    }
 
     Object.assign(control.settings, {
       searchField: ["text", "summary"],
       optgroupField: "optgroup",
       lockOptgroupOrder: true,
+      maxOptions: null,
       shouldLoad: function () {
         return true;
       },
       load: function (query, callback) {
-        fetch(SEARCH_URL + "?q=" + encodeURIComponent(query), {
-          headers: { Accept: "application/json" },
-        })
-          .then(function (response) {
-            return response.json();
-          })
-          .then(function (data) {
-            data.options.forEach(function (option) {
-              if (!control.optgroups[option.optgroup]) {
-                control.addOptionGroup(option.optgroup, { value: option.optgroup, label: option.optgroup });
-              }
-            });
+        fetchPage(query, 1)
+          .then(function (options) {
             loaded = true;
-            callback(data.options);
+            callback(options);
           })
           .catch(function () {
             callback();
@@ -96,6 +109,26 @@
     if (current) {
       control.updateOption(current, { value: current, text: current });
     }
+    control.dropdown_content.addEventListener("scroll", function () {
+      const list = control.dropdown_content;
+      if (fetching || list.scrollTop + list.clientHeight < list.scrollHeight - 48) return;
+      const query = control.inputValue();
+      const state = pages[query];
+      if (!state || !state.more) return;
+      fetching = true;
+      fetchPage(query, state.page + 1)
+        .then(function (options) {
+          const top = list.scrollTop;
+          options.forEach(function (option) {
+            control.addOption(option);
+          });
+          control.refreshOptions(false);
+          list.scrollTop = top;
+        })
+        .finally(function () {
+          fetching = false;
+        });
+    });
     control.on("focus", function () {
       if (!loaded) control.load("");
     });
