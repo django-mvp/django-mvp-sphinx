@@ -24,6 +24,8 @@ urlpatterns = [
     path("examples/slow/", examples.SlowView.as_view(), name="example_slow"),
     path("examples/staff/", examples.StaffNoteView.as_view(), name="example_staff"),
     path("examples/broken/", examples.BrokenView.as_view(), name="example_broken"),
+    # PROTOTYPE: every Cotton component the project can render, live.
+    path("components/", include("mvp_sphinx.components.urls")),
     mount("docs/", docs),
     mount("staff-guide/", staff_guide),
     # The site's search, which searches both documentation apps.

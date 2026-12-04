@@ -15,6 +15,12 @@ AppMenu.extend(
             extra_context={"label": "Overview", "icon": "overview"},
         ),
         docs.menu_item(),
+        # PROTOTYPE: component documentation.
+        MenuItem(
+            name="components",
+            view_name="components:index",
+            extra_context={"label": "Components", "icon": "components"},
+        ),
         staff_guide.menu_item(),
         MenuGroup(
             name="info_dialogs",

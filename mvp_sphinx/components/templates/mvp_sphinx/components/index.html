@@ -1,0 +1,65 @@
+{% extends "mvp_sphinx/components/base.html" %}
+{% block title %}Components{% endblock title %}
+{% block content %}
+  <c-mvp.page>
+    <c-mvp.container width="medium">
+      <c-mvp.page.content class="pt-4 md:pt-8 pb-4" gap="8">
+        <c-mvp.page.title :title="page.title_args.title" :lead="page.title_args.lead" only />
+
+        {% if missing %}
+          <c-alert variant="warning" soft>
+            <span>
+              There is no component named <code class="font-mono">&lt;c-{{ missing }}&gt;</code>.
+              {% if suggestions %}
+                Did you mean
+                {% for name in suggestions %}<a class="link font-mono" href="{% url 'components:component' name %}">&lt;c-{{ name }}&gt;</a>{% if not forloop.last %}, {% endif %}{% endfor %}?
+              {% endif %}
+            </span>
+          </c-alert>
+        {% endif %}
+
+        <section class="flex flex-col gap-2" aria-labelledby="find-heading">
+          <h2 id="find-heading" class="text-lg font-semibold">Find a component</h2>
+          {% include "mvp_sphinx/components/picker.html" with picker_class="cdoc-picker-lg" %}
+          <p class="text-sm text-base-content/70">
+            Type part of a name or a word from its description. Press <kbd class="kbd kbd-xs">/</kbd> from anywhere on these pages to come back here.
+          </p>
+        </section>
+
+        <section class="flex flex-col gap-3" aria-labelledby="browse-heading">
+          <div class="flex items-baseline justify-between gap-4">
+            <h2 id="browse-heading" class="text-lg font-semibold">Browse by package</h2>
+            <span class="text-sm text-base-content/70">{{ total }} components</span>
+          </div>
+          <div class="flex flex-wrap gap-2" role="list">
+            {% for name, count in packages %}
+              <a role="listitem"
+                 href="?package={{ name|urlencode }}"
+                 class="btn btn-sm {% if name == package %}btn-primary{% else %}btn-ghost border border-base-300{% endif %}"
+                 {% if name == package %}aria-current="true"{% endif %}>
+                {{ name }} <span class="badge badge-sm {% if name == package %}badge-ghost{% endif %}">{{ count }}</span>
+              </a>
+            {% endfor %}
+          </div>
+
+          {% if package %}
+            <c-list class="cdoc-list bg-base-100 rounded-box border border-base-300">
+              {% for item in listed %}
+                <c-list.row class="cdoc-list-row">
+                  <div class="list-col-grow min-w-0">
+                    <a class="font-mono font-semibold link link-hover" href="{% url 'components:component' item.name %}">&lt;c-{{ item.name }}&gt;</a>
+                    <p class="text-sm text-base-content/70 truncate">{{ item.summary }}</p>
+                  </div>
+                </c-list.row>
+              {% empty %}
+                <c-list.row><span class="text-base-content/70">No components in {{ package }}.</span></c-list.row>
+              {% endfor %}
+            </c-list>
+          {% else %}
+            <p class="text-sm text-base-content/70">Choose a package to list its components.</p>
+          {% endif %}
+        </section>
+      </c-mvp.page.content>
+    </c-mvp.container>
+  </c-mvp.page>
+{% endblock content %}

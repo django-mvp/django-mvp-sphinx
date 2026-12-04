@@ -1,0 +1,8 @@
+{% if uses %}
+  {{ uses|length }} template{{ uses|pluralize }}
+  <ul class="cdoc-uses font-mono text-xs">
+    {% for path in uses %}<li>{{ path }}</li>{% endfor %}
+  </ul>
+{% else %}
+  No template writes its tag. A dynamic <code>&lt;c-component is="…"&gt;</code> is not counted.
+{% endif %}

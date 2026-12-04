@@ -24,6 +24,8 @@ CSRF_COOKIE_SECURE = False
 INSTALLED_APPS = [
     "demo",
     "mvp_sphinx",
+    # PROTOTYPE: component documentation pages.
+    "mvp_sphinx.components",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -141,6 +143,9 @@ EASY_ICONS = {
         "icons": {
             "overview": "bi bi-house",
             "book": "bi bi-book",
+            # PROTOTYPE: component documentation.
+            "components": "bi bi-grid-1x2",
+            "sliders": "bi bi-sliders",
         },
     },
 }
@@ -153,6 +158,9 @@ MVP_CONFIG = {
         },
         # The site's search, in place of each documentation app's own: the
         # documentation apps are kinds of result in it.
+        # PROTOTYPE: the component pages draw their props form in the right
+        # sidebar, which needs to sit beside the canvas on a laptop too.
+        "secondary_sidebar": {"breakpoint": "lg", "label": "Props", "width": "20rem"},
         "navbar": {
             "end": [
                 "mvp.actions.search",

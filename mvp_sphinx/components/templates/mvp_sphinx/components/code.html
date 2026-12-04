@@ -1,0 +1,15 @@
+{# The Code and HTML tabs, for the values the props form holds now. #}
+<div id="panel-code" role="tabpanel" aria-labelledby="tab-code" class="cdoc-pane" x-show="tab === 'code'">
+  <p class="cdoc-pane-caption">The tag that drew the canvas. Paste it into a template.</p>
+  <div class="cdoc-code" data-copy data-copy-text="{{ cotton_text }}">{{ cotton_html|safe }}</div>
+</div>
+<div id="panel-html" role="tabpanel" aria-labelledby="tab-html" class="cdoc-pane" x-show="tab === 'html'">
+  {% if failed %}
+    <p class="cdoc-pane-caption text-error">It failed to render: {{ failed }}</p>
+  {% elif html_html %}
+    <p class="cdoc-pane-caption">What the browser receives, indented.</p>
+    <div class="cdoc-code" data-copy data-copy-text="{{ html_text }}">{{ html_html|safe }}</div>
+  {% else %}
+    <p class="cdoc-pane-caption">The component drew nothing with these values.</p>
+  {% endif %}
+</div>

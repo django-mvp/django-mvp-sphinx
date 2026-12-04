@@ -1,0 +1,71 @@
+{# Everything the template's annotations say, in one place. #}
+<div class="cdoc-reference">
+  <section aria-labelledby="ref-props">
+    <h3 id="ref-props" class="cdoc-ref-heading">Props</h3>
+    {% if parsed.props %}
+      <c-table aria-label="Props" class="cdoc-ref-table">
+        <thead>
+          <tr><th>Name</th><th>Type</th><th>Default</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+          {% for prop in parsed.props %}
+            <tr>
+              <td class="font-mono whitespace-nowrap">
+                {{ prop.name }}
+                {% if prop.required %}<span class="badge badge-xs badge-warning badge-soft ms-1">required</span>{% endif %}
+                {% if prop.hidden %}<span class="badge badge-xs ms-1">hidden</span>{% endif %}
+              </td>
+              <td class="font-mono text-xs">
+                {{ prop.type }}{% if prop.options %}<div class="text-base-content/70 whitespace-normal">{{ prop.options|join:" · " }}</div>{% endif %}
+              </td>
+              <td class="font-mono text-xs">{% if prop.has_default %}{{ prop.default }}{% else %}—{% endif %}</td>
+              <td>
+                {% firstof prop.description "—" %}
+                {% if prop.deprecated %}<div class="text-warning text-xs mt-1">Deprecated: {{ prop.deprecated }}</div>{% endif %}
+                {% if prop.example %}<div class="text-xs text-base-content/70 mt-1">For example <code>{{ prop.example }}</code></div>{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </c-table>
+    {% else %}
+      <p class="text-sm text-base-content/70">None declared.</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="ref-slots">
+    <h3 id="ref-slots" class="cdoc-ref-heading">Slots</h3>
+    {% if parsed.slots %}
+      <c-table aria-label="Slots" class="cdoc-ref-table">
+        <thead><tr><th>Name</th><th>Description</th><th>Example content</th></tr></thead>
+        <tbody>
+          {% for slot in parsed.slots %}
+            <tr>
+              <td class="font-mono whitespace-nowrap">{% firstof slot.name "(default)" %}</td>
+              <td>{% firstof slot.description "—" %}</td>
+              <td class="font-mono text-xs">{% if slot.content %}{{ slot.content }}{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </c-table>
+    {% else %}
+      <p class="text-sm text-base-content/70">None declared.</p>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="ref-more">
+    <h3 id="ref-more" class="cdoc-ref-heading">More</h3>
+    <dl class="cdoc-facts">
+      <dt>Extra attributes</dt>
+      <dd>{% if parsed.accepts_attrs %}Passed to its element{% else %}Not passed on{% endif %}</dd>
+      <dt>Package</dt>
+      <dd>{{ package }}{% if overrides %}, in place of the copy in {{ overrides|join:", " }}{% endif %}</dd>
+      <dt>File</dt>
+      <dd class="font-mono text-xs break-all">{{ source_path }}</dd>
+      <dt>Used in</dt>
+      <dd hx-get="{{ uses_url }}" hx-trigger="intersect once" hx-swap="innerHTML">
+        <span class="loading loading-dots loading-xs" aria-label="Looking"></span>
+      </dd>
+    </dl>
+  </section>
+</div>

@@ -1,0 +1,95 @@
+{% comment %}
+  The bottom panel. Closed, it is one row of tabs at the foot of the page; a
+  tab opens it, the chevron or Escape closes it, and its handle drags it taller
+  or shorter on a wide screen. Which tab, whether it is open and how tall are
+  remembered in the browser.
+{% endcomment %}
+<section id="component-panel"
+         class="cdoc-panel"
+         aria-label="Code and reference"
+         x-data="cdocPanel"
+         x-bind:class="open && 'is-open'"
+         x-bind:style="open && height ? `--cdoc-panel-h: ${height}px` : ''"
+         x-on:keydown.escape="close()">
+  <div class="cdoc-panel-handle"
+       role="separator"
+       aria-orientation="horizontal"
+       aria-label="Resize the panel"
+       tabindex="0"
+       x-show="open"
+       x-on:pointerdown="startDrag($event)"
+       x-on:keydown.up.prevent="nudge(40)"
+       x-on:keydown.down.prevent="nudge(-40)"></div>
+  <div class="cdoc-panel-bar">
+    <c-tabs size="sm" class="cdoc-tabs" role="tablist" aria-label="Panel">
+      <c-tabs.tab text="Code" id="tab-code" role="tab" aria-controls="panel-code" x-bind:aria-selected="open && tab === 'code'" x-bind:class="open && tab === 'code' && 'tab-active'" x-on:click="show('code')" />
+      <c-tabs.tab text="HTML" id="tab-html" role="tab" aria-controls="panel-html" x-bind:aria-selected="open && tab === 'html'" x-bind:class="open && tab === 'html' && 'tab-active'" x-on:click="show('html')" />
+      <c-tabs.tab text="Slots" id="tab-slots" role="tab" aria-controls="panel-slots" x-bind:aria-selected="open && tab === 'slots'" x-bind:class="open && tab === 'slots' && 'tab-active'" x-on:click="show('slots')">
+        <span class="badge badge-xs ms-1">{{ slots|length }}</span>
+      </c-tabs.tab>
+      <c-tabs.tab text="Reference" id="tab-reference" role="tab" aria-controls="panel-reference" x-bind:aria-selected="open && tab === 'reference'" x-bind:class="open && tab === 'reference' && 'tab-active'" x-on:click="show('reference')" />
+      <c-tabs.tab text="Source" id="tab-source" role="tab" aria-controls="panel-source" x-bind:aria-selected="open && tab === 'source'" x-bind:class="open && tab === 'source' && 'tab-active'" x-on:click="show('source')" />
+    </c-tabs>
+    <div class="cdoc-panel-tools">
+      <button type="button"
+              class="btn btn-xs btn-ghost"
+              x-show="open && ['code', 'html', 'source'].includes(tab)"
+              x-on:click="copy()"
+              x-text="copied ? 'Copied' : 'Copy'">Copy</button>
+      <button type="button"
+              class="btn btn-xs btn-ghost btn-square"
+              x-on:click="toggle()"
+              x-bind:aria-expanded="open"
+              x-bind:aria-label="open ? 'Close the panel' : 'Open the panel'">
+        <span class="cdoc-chevron" aria-hidden="true">⌃</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="cdoc-panel-body" x-show="open" x-cloak>
+    {# Code and HTML: refreshed after every render, for the same values. #}
+    <div id="cdoc-code"
+         hx-get="{{ code_url }}"
+         hx-include="#{{ form_id }}"
+         hx-trigger="component-rendered from:body"
+         class="contents">
+    </div>
+
+    <div id="panel-slots" role="tabpanel" aria-labelledby="tab-slots" class="cdoc-pane cdoc-pane-padded" x-show="tab === 'slots'">
+      {% if slots %}
+        <div class="cdoc-slots">
+          {% for slot in slots %}
+            <div class="cdoc-slot">
+              <div class="flex items-baseline justify-between gap-2">
+                <label class="font-medium text-sm" for="slot-{{ forloop.counter }}">
+                  {% if slot.named %}<code class="font-mono">{{ slot.label }}</code>{% else %}{{ slot.label }}{% endif %}
+                </label>
+                <button type="button" class="btn btn-xs btn-ghost" x-on:click="resetSlot('slot-{{ forloop.counter }}')">Reset</button>
+              </div>
+              {% if slot.description %}<p class="text-xs text-base-content/70">{{ slot.description }}</p>{% endif %}
+              <textarea id="slot-{{ forloop.counter }}"
+                        name="{{ slot.field }}"
+                        form="{{ form_id }}"
+                        class="cdoc-slot-input textarea textarea-sm w-full font-mono"
+                        rows="3"
+                        spellcheck="false"
+                        data-default="{{ slot.default }}">{{ slot.value }}</textarea>
+            </div>
+          {% endfor %}
+        </div>
+        <p class="text-xs text-base-content/60 mt-3">Slot content is a template: it can hold other components, such as <code>&lt;c-icon name="star" /&gt;</code>.</p>
+      {% else %}
+        <p class="text-sm text-base-content/70">This component declares no slots. Add a <code>@slot</code> comment to its template to give it one.</p>
+      {% endif %}
+    </div>
+
+    <div id="panel-reference" role="tabpanel" aria-labelledby="tab-reference" class="cdoc-pane cdoc-pane-padded" x-show="tab === 'reference'">
+      {% include "mvp_sphinx/components/reference.html" %}
+    </div>
+
+    <div id="panel-source" role="tabpanel" aria-labelledby="tab-source" class="cdoc-pane" x-show="tab === 'source'">
+      <p class="cdoc-pane-caption font-mono">{{ source_path }}</p>
+      <div class="cdoc-code" data-copy>{{ source_html|safe }}</div>
+    </div>
+  </div>
+</section>

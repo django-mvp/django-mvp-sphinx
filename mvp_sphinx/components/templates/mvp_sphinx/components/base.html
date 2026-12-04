@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load static %}
+{% block styles %}
+  {{ block.super }}
+  {{ picker_form.media.css }}
+  <link rel="stylesheet" href="{% static 'mvp_sphinx/components/components.css' %}">
+  {{ picker_form.media.js }}
+  <script src="{% static 'mvp_sphinx/components/components.js' %}"
+          data-search-url="{% url 'components:search' %}"
+          data-page-url="{% url 'components:component' '__name__' %}"></script>
+{% endblock styles %}
