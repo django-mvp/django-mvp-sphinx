@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- django-mvp 0.46 is now allowed, up from below 0.46, and the django-mvp, daisy-cotton and django-mvp-forms locks move to their latest releases (0.46.0, 0.3.1 and 0.11.3). Nothing else changes for a project.
+
 ## [v0.12.1] - 2026-12-04
 
 ### Changed
