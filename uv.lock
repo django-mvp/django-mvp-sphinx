@@ -638,7 +638,7 @@ wheels = [
 
 [[package]]
 name = "django-mvp"
-version = "0.45.4"
+version = "0.46.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "coloraide" },
@@ -658,9 +658,9 @@ dependencies = [
     { name = "modelsearch" },
     { name = "tinycss2" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/8c/98/4b68633f1738e7605d2399147030a51537fcaa84a7c679a085ec6b9bb5f2/django_mvp-0.45.4.tar.gz", hash = "sha256:a8303558747788f572bb2ce84ccaff58df1baa769c6e32bb7fff0df50a470e50", size = 401443, upload-time = "2026-12-03T10:45:34.282Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1c/d2/5e647438b513cad3be03fec86058783126f6aaaff0a6c00c892db8268d64/django_mvp-0.46.0.tar.gz", hash = "sha256:0e588a19279a664d8adec9a539d0fbcdbee76699b578d644c529a37055e5d077", size = 403293, upload-time = "2026-12-05T10:16:53.711Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/06/6e/80b8f9e7dc21886a5f564cd37507591bf5c9fe1d3fee94d1ce7ed5d6450d/django_mvp-0.45.4-py3-none-any.whl", hash = "sha256:250a75089b835a1a0dc44c7d18d2d63180812584ae1236bc23fcf03cbcfc9b26", size = 476771, upload-time = "2026-12-03T10:45:32.591Z" },
+    { url = "https://files.pythonhosted.org/packages/f3/0f/6626b55b0feabe67f92f45d46e88b8e674bd8633502be5a0e2cf1c8b342b/django_mvp-0.46.0-py3-none-any.whl", hash = "sha256:13cd9dfcedc1cc1dd10387f53785993149c0258cecaaf5a082320bb02cc2785a", size = 480988, upload-time = "2026-12-05T10:16:52.173Z" },
 ]
 
 [[package]]
@@ -696,7 +696,7 @@ wheels = [
 
 [[package]]
 name = "django-mvp-sphinx"
-version = "0.12.1"
+version = "0.12.2"
 source = { editable = "." }
 dependencies = [
     { name = "django" },
@@ -719,7 +719,7 @@ dev = [
 requires-dist = [
     { name = "django", specifier = ">=5.2" },
     { name = "django-flex-menus", specifier = ">=0.4.5,<0.5" },
-    { name = "django-mvp", specifier = ">=0.37.0,<0.46" },
+    { name = "django-mvp", specifier = ">=0.37.0,<0.47" },
     { name = "snowballstemmer", specifier = ">=2.2" },
     { name = "sphinx-daisyui", specifier = ">=0.3.0,<0.4" },
 ]
