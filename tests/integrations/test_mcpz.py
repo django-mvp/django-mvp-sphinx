@@ -1,5 +1,9 @@
 """The tools a documentation app adds to a project's django-mcpz server."""
 
+import os
+import subprocess
+import sys
+
 import pytest
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy as _
@@ -103,3 +107,39 @@ class TestToolsListedByAServer:
 
         with pytest.raises(ImproperlyConfigured):
             DocumentationApp(build_dir=tmp_path, namespace="docs", mcp_server=server)
+
+
+class TestWithoutDjangoMcpz:
+    SCRIPT = """
+import sys
+
+sys.modules["django_mcpz"] = None  # an import of it now raises ImportError
+
+import django
+
+django.setup()
+
+from mvp_sphinx.mounted import DocumentationApp
+
+DocumentationApp(build_dir="/nonexistent", namespace="plain")
+DocumentationApp(build_dir="/nonexistent", namespace="other", mcp_server=None)
+loaded = [
+    name
+    for name, module in sys.modules.items()
+    if name.split(".")[0] == "django_mcpz" and module is not None
+]
+assert loaded == [], loaded
+print("ok")
+"""
+
+    def test_apps_without_a_server_work_and_never_import_it(self) -> None:
+        result = subprocess.run(  # noqa: S603 our own interpreter and script
+            [sys.executable, "-c", self.SCRIPT],
+            env={**os.environ, "DJANGO_SETTINGS_MODULE": "tests.settings"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert result.returncode == 0, result.stderr[-800:]
+        assert result.stdout.strip() == "ok"
