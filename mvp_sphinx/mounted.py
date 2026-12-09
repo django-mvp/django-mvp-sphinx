@@ -1,6 +1,7 @@
 """The documentation app a host project mounts to serve its docs build."""
 
 import logging
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
@@ -26,6 +27,25 @@ from mvp_sphinx.search import DocsSearch
 from mvp_sphinx.views import BranchView, PageView, SearchView
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class PageMarkup:
+    """A page of the docs build as markup, as ``DocumentationApp.page_markup`` gives it.
+
+    Attributes:
+        title: The page's title, or the section's, as plain text.
+        url: The page's address in the documentation app, with ``#`` and the
+            anchor for a section.
+        markup: The page's body without its title, links rewritten to lead
+            under the app's prefix.
+        build: The docs build the page was read from.
+    """
+
+    title: str
+    url: str
+    markup: str
+    build: DocsBuild
 
 
 class DocumentationApp(MountedApp):
@@ -211,8 +231,12 @@ class DocumentationApp(MountedApp):
             return self.build_dir(request)
         return LanguageBuilds(self.build_dir).build_for(get_language(), self.source_dir)
 
-    def page_extract(self, address: str, request: HttpRequest) -> PageExtract | None:
-        """Return a page of the docs build, for use outside the documentation app.
+    def page_markup(self, address: str, request: HttpRequest) -> "PageMarkup | None":
+        """Return a page of the docs build as markup, for code that reshapes it.
+
+        The title heading is left out, and links are rewritten to lead under the
+        app's prefix. Nothing is wrapped in styles: ``page_extract`` and the
+        assistant's read tool each build on this.
 
         Args:
             address: The page's address below the app's prefix, such as
@@ -222,9 +246,10 @@ class DocumentationApp(MountedApp):
             request: The request being served.
 
         Returns:
-            The page's extract, or ``None`` when the reader may not read the
-            app, or the build or the page is missing or broken. A page that is
-            missing or can't be read is logged as a warning.
+            The page's title, address and markup, or ``None`` when the reader
+            may not read the app, or the build or the page is missing or
+            broken. A page that is missing or can't be read is logged as a
+            warning.
         """
         if not self.has_permission(request):
             return None
@@ -257,23 +282,51 @@ class DocumentationApp(MountedApp):
             markup = body[: found.heading_start] + body[found.start :]
         page_url = self.address(page_path)
         linked = LinkRewriter.rewrite(markup, page_url)
+        if anchor:
+            return PageMarkup(
+                title=found.title,
+                url=f"{page_url}#{anchor}",
+                markup=linked,
+                build=build,
+            )
+        return PageMarkup(
+            title=plain_text(page.get("title", "")),
+            url=page_url,
+            markup=linked,
+            build=build,
+        )
+
+    def page_extract(self, address: str, request: HttpRequest) -> PageExtract | None:
+        """Return a page of the docs build, for use outside the documentation app.
+
+        Args:
+            address: The page's address below the app's prefix, such as
+                ``"reference/accounts"``, with a section's anchor after ``#`` or
+                not. The trailing slash may be left out. The empty address is
+                the front page.
+            request: The request being served.
+
+        Returns:
+            The page's extract, or ``None`` when the reader may not read the
+            app, or the build or the page is missing or broken. A page that is
+            missing or can't be read is logged as a warning.
+        """
+        page = self.page_markup(address, request)
+        if page is None:
+            return None
         # Live examples need the documentation app's own page around them.
         kept = "".join(
-            str(part["html"]) for part in LiveExamples.parts(linked) if "html" in part
+            str(part["html"])
+            for part in LiveExamples.parts(page.markup)
+            if "html" in part
         )
         content = format_html(
             '{}<link rel="stylesheet" href="{}"><div class="daisy-sphinx-content">{}</div>',
-            self.theme_stylesheet_link(build),
+            self.theme_stylesheet_link(page.build),
             static("mvp_sphinx/page.css"),
             mark_safe(kept),  # noqa: S308 the host's own docs build
         )
-        if anchor:
-            return PageExtract(
-                content=content, title=found.title, url=f"{page_url}#{anchor}"
-            )
-        return PageExtract(
-            content=content, title=plain_text(page.get("title", "")), url=page_url
-        )
+        return PageExtract(content=content, title=page.title, url=page.url)
 
 
 class DocumentationPages:
