@@ -120,7 +120,10 @@ class TestCodeBlocks:
         assert convert("<pre>a\n    b</pre>") == "```\na\n    b\n```"
 
     def test_line_number_span_is_dropped(self):
-        html = '<pre><span class="linenos">1</span>a\n<span class="linenos">2</span>b</pre>'
+        html = (
+            '<pre><span class="linenos">1</span>a\n'
+            '<span class="linenos">2</span>b</pre>'
+        )
         assert convert(html) == "```\na\nb\n```"
 
     def test_line_number_table_keeps_only_the_code(self):
