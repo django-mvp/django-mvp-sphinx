@@ -53,3 +53,17 @@ keeps the anchor in the path it gives, and reading it returns the whole page, so
 back.
 
 **ADR:** none — local to the read tool.
+
+## D7 — Review corrections to this feature's own tests
+
+The code review found three tests in `tests/integrations/test_mcpz.py` that did not hold the
+behaviour the spec asks for:
+- The link pattern in the every-page read-back test missed link text holding escaped brackets.
+- One test asserted that a section anchor reads only the section, where the spec's edge case says
+  the whole page.
+- One test accepted a bare `#anchor` link.
+
+All three were written in this feature and corrected to the spec. The read-back test and the
+whole-page test fail on the code before the fix.
+
+**ADR:** none — corrections to this feature's own tests.
