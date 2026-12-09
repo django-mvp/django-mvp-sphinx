@@ -1425,20 +1425,20 @@ Pass your server as `mcp_server` where you create the app:
 
 ```python
 # yourproject/mounted.py
+from django.conf import settings
 from django_mcpz.server import MCPServer, public
-from mvp.mounted import mount
 
 from mvp_sphinx.mounted import DocumentationApp
 
 server = MCPServer(name="yourproject", version="1.0", auth=public)
 
 guide = DocumentationApp(
-    build_dir=BASE_DIR / "docs" / "_build" / "json",
+    build_dir=settings.BASE_DIR / "docs" / "_build" / "json",
     description="How to use the site, for the people who use it.",
     mcp_server=server,
 )
 handbook = DocumentationApp(
-    build_dir=BASE_DIR / "handbook" / "_build" / "json",
+    build_dir=settings.BASE_DIR / "handbook" / "_build" / "json",
     name="Staff handbook",
     description="How the team runs the site day to day.",
     namespace="handbook",
@@ -1474,8 +1474,8 @@ a page.
 Search returns `{"results": [{"title", "path", "passage"}]}`, where `path` is the
 page's path below the app's prefix, with `#anchor` when the match is in a
 section. Read takes that path, or the page's address on the site with or without
-host, anchor or trailing slash, and returns the page as Markdown, headed by its
-title. Given no page it returns the guide's contents as a nested list of
+host, anchor or trailing slash, and returns the whole page as Markdown, headed by
+its title, whatever the anchor names. Given no page it returns the guide's contents as a nested list of
 `[title](path)`, the front page first as `index`. A link to a page of the same
 guide becomes that page's path, so the assistant can pass it straight back to
 read. Images, downloads, pages of another guide and links elsewhere become full
