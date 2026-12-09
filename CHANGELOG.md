@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A project's AI assistant can search and read its guides. Pass a django-mcpz `MCPServer` as `mcp_server` when you create a `DocumentationApp`, and the server lists a search tool and a read tool for the guide, named from its namespace (`search_guides` and `read_guide` for `docs`). A guide created without a server stays out of the assistant's reach, and django-mcpz is imported only when you pass one. See "Giving an AI assistant the guides" in the README.
+- A project's AI assistant can search and read its guides. Pass a django-mcpz `MCPServer` as `mcp_server` when you create a `DocumentationApp`, and the server lists a search tool and a read tool for the guide, named from its namespace (`search_guides` and `read_guide` for `docs`). A guide created without a server stays out of the assistant's reach, and django-mcpz is imported only when you pass one. The read tool takes a page path or a site address, returns the contents when given no page, and writes links within the guide as page paths. See "Giving an AI assistant the guides" in the README.
 - `DocumentationApp.page_markup(address, request)` returns a page, or one section of it, as its title, address and markup without the title heading, with links leading under the app's prefix. `page_extract` is built on it and returns the same extracts as before.
 - `mvp_sphinx.markdown.to_markdown(body, link)` converts a page body from the docs build to Markdown, and you can call it yourself.
 

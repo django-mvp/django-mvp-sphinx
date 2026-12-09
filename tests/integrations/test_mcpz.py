@@ -270,8 +270,8 @@ class TestReadTool:
             "/docs/page/",
             "/docs/page",
             "http://testserver/docs/page/",
-            "https://example.test:8000/docs/page/#top",
-            "/docs/page/#top",
+            "https://example.test:8000/docs/page/#top-level-page",
+            "/docs/page/#top-level-page",
         ],
     )
     def test_a_site_address_reads_the_same_page(
@@ -426,7 +426,9 @@ class TestReadTool:
 class TestEveryPageOfTheDemoGuides:
     """SC-002 and SC-003: no markup is left, and every page path leads to its page."""
 
-    TAG = re.compile(r"</?[A-Za-z][^>]*>")
+    # Pages Sphinx makes for itself, which hold no section of the guide's own.
+    GENERATED = ("genindex/", "py-modindex/", "search/", "_modules/")
+    TAG = re.compile(r"(?<!\\)</?[A-Za-z][^>]*>")
     LEFTOVERS = re.compile(r"\{%|\{\{|\{#|^\s*:::|```\{|^\s*\.\. \w+::|:\w+:`")
 
     @staticmethod
@@ -442,7 +444,8 @@ class TestEveryPageOfTheDemoGuides:
 
     @staticmethod
     def without_code(markdown):
-        return re.sub(r"^(```|~~~).*?^\1", "", markdown, flags=re.S | re.M)
+        fenced = re.sub(r"^(```|~~~).*?^\1", "", markdown, flags=re.S | re.M)
+        return re.sub(r"(`+)[^`].*?\1", "", fenced)
 
     @pytest.mark.parametrize(
         ("build", "app"),
@@ -464,7 +467,11 @@ class TestEveryPageOfTheDemoGuides:
         GuideTools(guide, server)
         docs_build = DocsBuild(directory)
         problems = []
-        pages = [a for a in self.addresses(directory) if docs_build.page(a)]
+        pages = [
+            address
+            for address in self.addresses(directory)
+            if docs_build.page(address) and not address.startswith(self.GENERATED)
+        ]
 
         for address in pages:
             result = call(assistant, read, page=address or "index")
@@ -488,7 +495,7 @@ class TestEveryPageOfTheDemoGuides:
                     problems.append(f"{address!r}: {link!r} does not read")
 
         assert pages
-        assert problems == []
+        assert not problems, "\n".join(problems)
 
 
 class TestReaderRule:

@@ -1473,8 +1473,14 @@ a page.
 
 Search returns `{"results": [{"title", "path", "passage"}]}`, where `path` is the
 page's path below the app's prefix, with `#anchor` when the match is in a
-section. Read takes that path and returns the page as Markdown, headed by its
-title.
+section. Read takes that path, or the page's address on the site with or without
+host, anchor or trailing slash, and returns the page as Markdown, headed by its
+title. Given no page it returns the guide's contents as a nested list of
+`[title](path)`, the front page first as `index`. A link to a page of the same
+guide becomes that page's path, so the assistant can pass it straight back to
+read. Images, downloads, pages of another guide and links elsewhere become full
+addresses. Reading an address that belongs to another guide on the same server
+gives an error naming that guide's read tool.
 
 Pages are converted from the docs build by `mvp_sphinx.markdown.to_markdown(body,
 link)`, which you can call yourself. `body` is a page's body as Sphinx wrote it,

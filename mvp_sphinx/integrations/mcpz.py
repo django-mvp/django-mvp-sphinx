@@ -5,12 +5,14 @@ project without django-mcpz never imports it.
 """
 
 from typing import TYPE_CHECKING, Any
+from urllib.parse import quote, unquote, urlsplit
 
 import msgspec
 from django.http import HttpRequest
 from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 from django_mcpz.server import ToolError
+from mvp.mounted import MountedApp
 
 from mvp_sphinx.docs_build import DocsBuild
 from mvp_sphinx.markdown import to_markdown
@@ -34,7 +36,9 @@ class ReadArgs(msgspec.Struct):
     """What the read tool is called with.
 
     Attributes:
-        page: The page's path, as search returns it.
+        page: The page's path, as search returns it, or its address on the
+            site with or without host, anchor or trailing slash. Empty for the
+            guide's contents.
     """
 
     page: str = ""
@@ -149,17 +153,128 @@ class GuideTools:
 
         Args:
             request: The assistant's request.
-            params: The page's path, as search returns it.
+            params: The page's path or address, or nothing for the contents.
 
         Returns:
-            The page as Markdown, headed by its title.
+            The page as Markdown, headed by its title, or the guide's contents
+            as a nested list of ``[title](path)`` when no page is given.
 
         Raises:
-            ToolError: The reader may not read the guide, it is not built, or
-                it has no such page.
+            ToolError: The reader may not read the guide, it is not built, it
+                has no such page, or the address belongs to another guide.
         """
-        self.build(request)
-        page = self.app.page_markup(params.page, request)
+        build = self.build(request)
+        if not params.page.strip():
+            return self.contents(build)
+        address = self.page_address(params.page.strip(), request)
+        page = self.app.page_markup(address, request)
+        if page is None and "#" in address:
+            # The anchor may name a place in the page that is not a section.
+            page = self.app.page_markup(address.partition("#")[0], request)
         if page is None:
             raise ToolError(_("There is no such page in this guide."))
-        return f"# {page.title}\n\n{to_markdown(page.markup, lambda href: href)}"
+        body = to_markdown(page.markup, lambda href: self.link(href, build, request))
+        return f"# {page.title}\n\n{body}"
+
+    def locate(
+        self, path: str, request: HttpRequest
+    ) -> tuple["DocumentationApp | None", str]:
+        """Find the guide a site path belongs to, and the path below its prefix.
+
+        Args:
+            path: A path on the site, starting with ``/``.
+            request: The assistant's request.
+
+        Returns:
+            The guide whose prefix is the longest one ``path`` starts with, among
+            this guide and the others on the same server, and the rest of the
+            path. ``None`` and the whole path when no guide's prefix matches.
+        """
+        found = [(self.app.address(""), self.app)]
+        for mount in MountedApp.mounts(request):
+            other = mount.app
+            if (
+                other is not self.app
+                and hasattr(other, "mcp_server")
+                and other.mcp_server is self.server
+            ):
+                found.append((other.address(""), other))
+        for prefix, app in sorted(found, key=lambda pair: len(pair[0]), reverse=True):
+            if path.startswith(prefix):
+                return app, path[len(prefix) :]
+        return None, path
+
+    def page_address(self, given: str, request: HttpRequest) -> str:
+        """Turn what the assistant passed to read into a page address of this guide.
+
+        Args:
+            given: A page path, or a site address with or without host and anchor.
+            request: The assistant's request.
+
+        Returns:
+            The path below this guide's prefix, with ``#`` and the anchor when
+            there was one. The front page is the empty string.
+
+        Raises:
+            ToolError: The address is another guide's, or no guide's.
+        """
+        parts = urlsplit(given)
+        path = unquote(parts.path)
+        if parts.scheme or parts.netloc or path.startswith("/"):
+            app, path = self.locate(path, request)
+            if app is None:
+                raise ToolError(_("There is no such page in this guide."))
+            if app is not self.app:
+                raise ToolError(
+                    format_lazy(
+                        _("That page is in another guide: read it with {tool}."),
+                        tool=self.names(app.namespace)[1],
+                    )
+                )
+        if path.rstrip("/") == "index":
+            path = ""
+        return f"{path}#{parts.fragment}" if parts.fragment else path
+
+    def link(self, href: str, build: DocsBuild, request: HttpRequest) -> str:
+        """Return what a link in a page becomes for the assistant.
+
+        Args:
+            href: An address from the page, a path on the site when it was
+                relative.
+            build: The docs build the page was read from.
+            request: The assistant's request.
+
+        Returns:
+            The page path, with its anchor, for a page of this guide, and the
+            full address for a file of the guide, a page of another guide, or
+            anything outside the site.
+        """
+        parts = urlsplit(href)
+        if parts.scheme or parts.netloc or not parts.path.startswith("/"):
+            return href
+        app, rest = self.locate(unquote(parts.path), request)
+        if app is not self.app or build.file(rest) is not None:
+            return request.build_absolute_uri(href)
+        path = quote(rest) if rest else "index"
+        return f"{path}#{parts.fragment}" if parts.fragment else path
+
+    def contents(self, build: DocsBuild) -> str:
+        """Return the guide's contents as a nested Markdown list.
+
+        Args:
+            build: The docs build to read the contents of.
+
+        Returns:
+            One ``[title](path)`` item for the front page, then one for each
+            page in the guide's navigation, indented under the page above it.
+        """
+        lines = [f"- [{build.front_page_title() or self.app.name}](index)"]
+
+        def add(entries: list[dict[str, Any]], depth: int) -> None:
+            for entry in entries:
+                lines.append(f"{'  ' * depth}- [{entry['title']}]({entry['url']})")
+                add(entry["children"], depth + 1)
+
+        for group in build.navigation() or []:
+            add(group["entries"], 0)
+        return "\n".join(lines) + "\n"
