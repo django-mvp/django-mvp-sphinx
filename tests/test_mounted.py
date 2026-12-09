@@ -1246,3 +1246,52 @@ class TestFallbackThroughTheClient:
         title = get_as(client, "it", "/docs/").context["page_data"]["title"]
 
         assert title == built_title(translated_build, "en")
+
+
+class TestPageMarkup:
+    @pytest.fixture
+    def reader(self, rf):
+        request = rf.get("/")
+        request.user = AnonymousUser()
+        return request
+
+    def test_a_page_gives_its_title_address_and_body_without_the_title_heading(
+        self, extracts_app, reader
+    ) -> None:
+        page = extracts_app.page_markup("screens/", reader)
+
+        assert page.title == "Screens"
+        assert page.url == "/docs/screens/"
+        soup = BeautifulSoup(page.markup, "html.parser")
+        assert not soup.find("h1")
+        assert soup.find(id="search-filters")
+
+    def test_the_trailing_slash_may_be_left_out(self, extracts_app, reader) -> None:
+        page = extracts_app.page_markup("screens", reader)
+
+        assert page.url == "/docs/screens/"
+
+    def test_an_anchor_gives_that_section_only(self, extracts_app, reader) -> None:
+        page = extracts_app.page_markup("screens/#search-filters", reader)
+
+        assert page.url == "/docs/screens/#search-filters"
+        soup = BeautifulSoup(page.markup, "html.parser")
+        assert not soup.find(id="first-section")
+        assert not soup.find(id="search-filters")
+
+    def test_links_are_rewritten_under_the_apps_prefix(
+        self, extracts_app, reader
+    ) -> None:
+        page = extracts_app.page_markup("screens/", reader)
+
+        hrefs = [
+            a["href"] for a in BeautifulSoup(page.markup, "html.parser")("a", href=True)
+        ]
+        assert hrefs
+        assert not [h for h in hrefs if h.startswith("../") or h.endswith(".html")]
+
+    def test_a_missing_page_gives_none(self, extracts_app, reader) -> None:
+        assert extracts_app.page_markup("no-such-page/", reader) is None
+
+    def test_a_reader_the_app_refuses_gets_none(self, staff_guide_app, reader) -> None:
+        assert staff_guide_app.page_markup("", reader) is None
