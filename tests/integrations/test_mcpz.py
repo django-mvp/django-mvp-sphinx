@@ -2,13 +2,17 @@
 
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy as _
 
+from mvp_sphinx.docs_build import DocsBuild
 from mvp_sphinx.integrations.mcpz import GuideTools
 from mvp_sphinx.mounted import DocumentationApp
 
@@ -113,6 +117,7 @@ class TestToolsListedByAServer:
 class TestWithoutDjangoMcpz:
     SCRIPT = """
 import sys
+from pathlib import Path
 
 sys.modules["django_mcpz"] = None  # an import of it now raises ImportError
 
@@ -225,3 +230,262 @@ class TestSearchTool:
 
         assert result["isError"] is True
         assert "not been built" in text(result)
+
+
+MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]*)\)")
+
+
+def targets(markdown):
+    return MARKDOWN_LINK.findall(markdown)
+
+
+@pytest.fixture
+def extracts_app(extracts_build, server, monkeypatch):
+    from demo.mounted import docs
+
+    monkeypatch.setattr(docs, "build_dir", extracts_build)
+    GuideTools(docs, server)
+    return docs
+
+
+@pytest.fixture
+def examples_tools(examples_app, server):
+    GuideTools(examples_app, server)
+    return examples_app
+
+
+class TestReadTool:
+    def test_a_page_path_reads_the_page_headed_by_its_title(
+        self, assistant, tools
+    ) -> None:
+        body = text(call(assistant, "read_guide", page="page/"))
+
+        assert body.startswith("# Top-level page\n")
+        assert "This page sits beside the front page." in body
+
+    @pytest.mark.parametrize(
+        "address",
+        [
+            "page",
+            "/docs/page/",
+            "/docs/page",
+            "http://testserver/docs/page/",
+            "https://example.test:8000/docs/page/#top",
+            "/docs/page/#top",
+        ],
+    )
+    def test_a_site_address_reads_the_same_page(
+        self, assistant, tools, address
+    ) -> None:
+        result = call(assistant, "read_guide", page=address)
+
+        assert result["isError"] is False
+        assert text(result).startswith("# Top-level page\n")
+
+    def test_an_anchor_reads_the_section(self, assistant, extracts_app) -> None:
+        body = text(call(assistant, "read_guide", page="/docs/screens/#details"))
+
+        assert body.startswith("# Details\n")
+
+    def test_the_front_page_is_read_from_its_site_address(
+        self, assistant, tools
+    ) -> None:
+        body = text(call(assistant, "read_guide", page="/docs/"))
+
+        assert body.startswith("# The guide front page\n")
+
+    def test_an_unknown_page_is_the_no_such_page_error(self, assistant, tools) -> None:
+        result = call(assistant, "read_guide", page="nowhere/")
+
+        assert result["isError"] is True
+        assert "no such page" in text(result)
+
+    def test_an_address_outside_every_guide_is_the_no_such_page_error(
+        self, assistant, tools
+    ) -> None:
+        result = call(assistant, "read_guide", page="/elsewhere/page/")
+
+        assert result["isError"] is True
+        assert "no such page" in text(result)
+
+    def test_another_guides_address_names_its_read_tool(
+        self, assistant, tools, handbook_app, server, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(handbook_app, "mcp_server", server)
+        GuideTools(handbook_app, server)
+
+        result = call(assistant, "read_guide", page="/manuals/admin/backups/")
+
+        assert result["isError"] is True
+        assert "read_handbook_guide" in text(result)
+
+    def test_an_address_of_a_guide_on_another_server_is_no_such_page(
+        self, assistant, tools, handbook_app
+    ) -> None:
+        result = call(assistant, "read_guide", page="/manuals/admin/backups/")
+
+        assert result["isError"] is True
+        assert "read_handbook_guide" not in text(result)
+
+    def test_no_page_returns_the_contents_as_a_nested_list(
+        self, assistant, tools
+    ) -> None:
+        body = text(call(assistant, "read_guide"))
+
+        assert body == (
+            "- [The guide front page](index)\n"
+            "- [Top-level page](page/)\n"
+            "- [The section folder](section/)\n"
+            "  - [Nested page](section/nested/page/)\n"
+        )
+
+    def test_a_link_within_the_guide_is_a_page_path(
+        self, assistant, extracts_app
+    ) -> None:
+        body = text(call(assistant, "read_guide", page="screens/"))
+
+        assert "(other/)" in body
+        assert "(#details)" in body or "(screens/#details)" in body
+
+    def test_a_link_to_the_front_page_reads_back_the_front_page(
+        self, assistant, tools
+    ) -> None:
+        links = targets(text(call(assistant, "read_guide", page="page/")))
+
+        assert "index" in links
+        assert text(call(assistant, "read_guide", page="index")).startswith(
+            "# The guide front page\n"
+        )
+
+    def test_an_image_and_a_download_are_full_addresses(self, assistant, tools) -> None:
+        links = targets(text(call(assistant, "read_guide", page="page/")))
+
+        assert "http://testserver/docs/_images/pixel.png" in links
+        assert any(
+            link.startswith("http://testserver/docs/_downloads/") for link in links
+        )
+
+    def test_a_link_to_another_site_is_a_full_address(
+        self, assistant, extracts_app
+    ) -> None:
+        links = targets(text(call(assistant, "read_guide", page="screens/")))
+
+        assert "https://example.com/a?b=1&c=2" in links
+
+    def test_a_link_to_another_guide_is_a_full_address(
+        self, assistant, tools, tmp_path
+    ) -> None:
+        # A guide page links to the other guide by its site address.
+        page = Path(tools.build_dir) / "page.fjson"
+        data = json.loads(page.read_text())
+        data["body"] += '<p><a href="/manuals/admin/backups/">backups</a></p>'
+        page.write_text(json.dumps(data))
+
+        links = targets(text(call(assistant, "read_guide", page="page/")))
+
+        assert "http://testserver/manuals/admin/backups/" in links
+
+    def test_a_live_example_arrives_as_its_code(
+        self, assistant, examples_tools
+    ) -> None:
+        body = text(call(assistant, "read_guide", page="single/"))
+
+        assert "class ContactForm" in body
+        assert "```" in body
+
+    def test_a_rebuild_is_read_without_a_restart(
+        self, assistant, tools, tmp_path, guide_build, monkeypatch
+    ) -> None:
+        build = shutil.copytree(guide_build, tmp_path / "build")
+        monkeypatch.setattr(tools, "build_dir", build)
+        before = text(call(assistant, "read_guide", page="page/"))
+        page = build / "page.fjson"
+        data = json.loads(page.read_text())
+        data["body"] = data["body"].replace(
+            "This page sits beside", "This page was rebuilt beside"
+        )
+        page.write_text(json.dumps(data))
+
+        after = text(call(assistant, "read_guide", page="page/"))
+
+        assert "sits beside" in before
+        assert "was rebuilt beside" in after
+
+    def test_a_missing_build_is_the_not_built_error(
+        self, assistant, server, empty_build
+    ) -> None:
+        GuideTools(empty_build, server)
+
+        for page in ["", "page/"]:
+            result = call(assistant, "read_guide", page=page)
+
+            assert result["isError"] is True
+            assert "not been built" in text(result)
+
+
+class TestEveryPageOfTheDemoGuides:
+    """SC-002 and SC-003: no markup is left, and every page path leads to its page."""
+
+    TAG = re.compile(r"</?[A-Za-z][^>]*>")
+    LEFTOVERS = re.compile(r"\{%|\{\{|\{#|^\s*:::|```\{|^\s*\.\. \w+::|:\w+:`")
+
+    @staticmethod
+    def addresses(build):
+        for file in sorted(build.rglob("*.fjson")):
+            name = file.relative_to(build).with_suffix("").as_posix()
+            if name == "index":
+                yield ""
+            elif name.endswith("/index"):
+                yield name[: -len("index")]
+            else:
+                yield f"{name}/"
+
+    @staticmethod
+    def without_code(markdown):
+        return re.sub(r"^(```|~~~).*?^\1", "", markdown, flags=re.S | re.M)
+
+    @pytest.mark.parametrize(
+        ("build", "app"),
+        [
+            ("demo_docs_json_build", "docs"),
+            ("demo_staff_guide_json_build", "staff_guide"),
+        ],
+    )
+    def test_every_page_is_plain_markdown_and_every_page_path_reads_back(
+        self, assistant, server, request, monkeypatch, build, app, user
+    ) -> None:
+        from demo import mounted
+
+        directory = request.getfixturevalue(build)
+        guide = getattr(mounted, app)
+        monkeypatch.setattr(guide, "build_dir", directory)
+        monkeypatch.setattr(guide, "check", True)
+        read = GuideTools.names(guide.namespace)[1]
+        GuideTools(guide, server)
+        docs_build = DocsBuild(directory)
+        problems = []
+        pages = [a for a in self.addresses(directory) if docs_build.page(a)]
+
+        for address in pages:
+            result = call(assistant, read, page=address or "index")
+            body = text(result)
+            if result["isError"]:
+                problems.append(f"{address!r}: {body}")
+                continue
+            plain = self.without_code(body)
+            for pattern in (self.TAG, self.LEFTOVERS):
+                if found := pattern.search(plain):
+                    problems.append(f"{address!r}: {found.group(0)!r}")
+            for link in targets(body):
+                if re.match(r"[a-z][a-z0-9+.-]*:|#|$", link):
+                    continue
+                path = link.partition("#")[0]
+                if path == "index":
+                    path = ""
+                if path and docs_build.page(path) is None:
+                    problems.append(f"{address!r}: {link!r} is no page")
+                elif call(assistant, read, page=link or "index")["isError"]:
+                    problems.append(f"{address!r}: {link!r} does not read")
+
+        assert pages
+        assert problems == []
