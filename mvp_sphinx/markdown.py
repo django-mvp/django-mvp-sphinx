@@ -103,8 +103,48 @@ class _Node:
 
     @property
     def classes(self) -> set[str]:
-        """The element's class names."""
+        """The element's class names.
+
+        Returns:
+            The names in the element's ``class`` attribute.
+        """
         return set(self.attrs.get("class", "").split())
+
+    def is_dropped(self) -> bool:
+        """Whether the element and everything in it is left out.
+
+        Returns:
+            True for scripts, styles, icons, line numbers and permalinks.
+        """
+        return self.tag in DROPPED_TAGS or bool(self.classes & DROPPED_CLASSES)
+
+    def is_block(self) -> bool:
+        """Whether the element starts a block of its own.
+
+        Returns:
+            True for a block-level element that is not dropped.
+        """
+        return self.tag in BLOCK_TAGS and not self.is_dropped()
+
+    def raw_text(self) -> str:
+        """The text in the element as written, line breaks included.
+
+        Nothing is escaped, and dropped elements are left out.
+
+        Returns:
+            The text of the element's children, a line break as a newline.
+        """
+        parts = []
+        for child in self.children:
+            if isinstance(child, str):
+                parts.append(child)
+            elif child.is_dropped():
+                continue
+            elif child.tag == "br":
+                parts.append("\n")
+            else:
+                parts.append(child.raw_text())
+        return "".join(parts)
 
 
 class _TreeBuilder(HTMLParser):
@@ -157,30 +197,6 @@ def to_markdown(body: str, link: Callable[[str], str]) -> str:
     return _Converter(link).blocks_text(builder.root.children)
 
 
-def _is_dropped(node: _Node) -> bool:
-    """Whether an element and everything in it is left out.
-
-    Args:
-        node: The element.
-
-    Returns:
-        True for scripts, styles, icons, line numbers and permalinks.
-    """
-    return node.tag in DROPPED_TAGS or bool(node.classes & DROPPED_CLASSES)
-
-
-def _is_block(node: "_Node | str") -> bool:
-    """Whether a node starts a block of its own.
-
-    Args:
-        node: An element or a piece of text.
-
-    Returns:
-        True for a block-level element that is not dropped.
-    """
-    return isinstance(node, _Node) and node.tag in BLOCK_TAGS and not _is_dropped(node)
-
-
 def _indent(text: str, prefix: str) -> str:
     """Prefix every line that holds text.
 
@@ -218,28 +234,6 @@ def _escape(text: str) -> str:
     return ESCAPED.sub(r"\\\1", text)
 
 
-def _raw_text(nodes) -> str:
-    """The text of nodes as written, line breaks included, nothing escaped.
-
-    Args:
-        nodes: Elements and pieces of text.
-
-    Returns:
-        Their text, a line break as a newline.
-    """
-    parts = []
-    for node in nodes:
-        if isinstance(node, str):
-            parts.append(node)
-        elif _is_dropped(node):
-            continue
-        elif node.tag == "br":
-            parts.append("\n")
-        else:
-            parts.append(_raw_text(node.children))
-    return "".join(parts)
-
-
 def _fence_for(text: str, minimum: int = 3) -> str:
     """Choose a backtick fence that nothing inside can close.
 
@@ -271,6 +265,9 @@ class _Converter:
 
     A block is a ``(kind, text)`` pair. The kind lets a list item keep a nested list
     on the lines directly below its own text.
+
+    Args:
+        link: Turns an address from the page into the one written in the Markdown.
     """
 
     def __init__(self, link: Callable[[str], str]):
@@ -279,11 +276,27 @@ class _Converter:
     # Blocks
 
     def blocks_text(self, nodes) -> str:
-        """Render nodes as blocks, separated by blank lines."""
+        """Render nodes as blocks, separated by blank lines.
+
+        Args:
+            nodes: Elements and pieces of text.
+
+        Returns:
+            The blocks' text, a blank line between each.
+        """
         return "\n\n".join(text for _, text in self.blocks(nodes))
 
     def blocks(self, nodes, language: str = "") -> list[tuple[str, str]]:
-        """Render nodes as blocks, wrapping loose inline content in paragraphs."""
+        """Render nodes as blocks, wrapping loose inline content in paragraphs.
+
+        Args:
+            nodes: Elements and pieces of text.
+            language: The language of any code block in them, from an enclosing
+                ``highlight-`` class.
+
+        Returns:
+            The ``(kind, text)`` blocks, in order.
+        """
         blocks: list[tuple[str, str]] = []
         run: list = []
 
@@ -294,7 +307,7 @@ class _Converter:
                 blocks.append(("p", self.escape_leading(text)))
 
         for node in nodes:
-            if _is_block(node):
+            if isinstance(node, _Node) and node.is_block():
                 flush()
                 blocks.extend(self.block(node, language))
             else:
@@ -303,7 +316,15 @@ class _Converter:
         return blocks
 
     def block(self, node: _Node, language: str) -> list[tuple[str, str]]:
-        """Render one block-level element."""
+        """Render one block-level element.
+
+        Args:
+            node: The element.
+            language: The language of any code block in it.
+
+        Returns:
+            The element's blocks, none when it holds no text.
+        """
         tag = node.tag
         if re.fullmatch(r"h[1-6]", tag):
             text = self.inline(node.children).strip()
@@ -334,7 +355,14 @@ class _Converter:
         return self.blocks(node.children, language)
 
     def list_block(self, node: _Node) -> list[tuple[str, str]]:
-        """Render an ordered or unordered list."""
+        """Render an ordered or unordered list.
+
+        Args:
+            node: The ``ul`` or ``ol`` element.
+
+        Returns:
+            One list block, none when the list has no items.
+        """
         ordered = node.tag == "ol"
         try:
             number = int(node.attrs.get("start", "1"))
@@ -350,7 +378,15 @@ class _Converter:
         return [("list", "\n".join(items))] if items else []
 
     def list_item(self, item: _Node, marker: str) -> str:
-        """Render one list item, indenting what nests in it to its marker."""
+        """Render one list item, indenting what nests in it to its marker.
+
+        Args:
+            item: The ``li`` element.
+            marker: The item's marker, ``"- "`` or a number and a full stop.
+
+        Returns:
+            The item's text, the marker first.
+        """
         text = ""
         previous = ""
         for kind, block in self.blocks(item.children):
@@ -366,13 +402,28 @@ class _Converter:
         )
 
     def code_block(self, node: _Node, language: str) -> list[tuple[str, str]]:
-        """Render a ``pre`` element as a fenced block."""
-        text = _raw_text(node.children).strip("\n")
+        """Render a ``pre`` element as a fenced block.
+
+        Args:
+            node: The ``pre`` element.
+            language: The language to name on the fence, empty for none.
+
+        Returns:
+            One code block.
+        """
+        text = node.raw_text().strip("\n")
         fence = _fence_for(text)
         return [("code", f"{fence}{language}\n{text}\n{fence}")]
 
     def definition_list(self, node: _Node) -> list[tuple[str, str]]:
-        """Render a definition list as bold terms with indented definitions."""
+        """Render a definition list as bold terms with indented definitions.
+
+        Args:
+            node: The ``dl`` element.
+
+        Returns:
+            One definition-list block, none when it holds no text.
+        """
         entries: list[list[str]] = []
         after_definition = True
         for child in node.children:
@@ -396,7 +447,15 @@ class _Converter:
         return [("dl", text)] if text else []
 
     def table_block(self, node: _Node, language: str) -> list[tuple[str, str]]:
-        """Render a table as a pipe table, or a layout table as its content."""
+        """Render a table as a pipe table, or a layout table as its content.
+
+        Args:
+            node: The ``table`` element.
+            language: The language of any code block in it.
+
+        Returns:
+            The table's blocks, none when it has no cells.
+        """
         if "highlighttable" in node.classes:
             return self.blocks(self.cells_of(node), language)
         rows = self.rows_of(node)
@@ -412,20 +471,34 @@ class _Converter:
         return [("table", "\n".join(lines))]
 
     def cells_of(self, table: _Node) -> list:
-        """The children of every cell of a table, in order, for layout tables."""
+        """Collect the children of every cell of a table, for layout tables.
+
+        Args:
+            table: The ``table`` element.
+
+        Returns:
+            The children of its cells, in order, dropped cells left out.
+        """
         found: list = []
         for row in self.row_nodes(table):
             for cell in row.children:
                 if (
                     isinstance(cell, _Node)
                     and cell.tag in ("td", "th")
-                    and not _is_dropped(cell)
+                    and not cell.is_dropped()
                 ):
                     found.extend(cell.children)
         return found
 
     def row_nodes(self, node: _Node) -> list[_Node]:
-        """The rows of a table or of its sections, in order."""
+        """Find the rows of a table or of its sections.
+
+        Args:
+            node: The ``table``, ``thead``, ``tbody`` or ``tfoot`` element.
+
+        Returns:
+            The ``tr`` elements, in order.
+        """
         rows = []
         for child in node.children:
             if not isinstance(child, _Node):
@@ -437,14 +510,21 @@ class _Converter:
         return rows
 
     def rows_of(self, table: _Node) -> list[list[str]]:
-        """The rendered cells of every row, a spanning cell followed by empty ones."""
+        """Render the cells of every row, a spanning cell followed by empty ones.
+
+        Args:
+            table: The ``table`` element.
+
+        Returns:
+            One list of cell text for each row that has cells.
+        """
         rows = []
         for row in self.row_nodes(table):
             cells: list[str] = []
             for cell in row.children:
                 if not isinstance(cell, _Node) or cell.tag not in ("td", "th"):
                     continue
-                if _is_dropped(cell):
+                if cell.is_dropped():
                     continue
                 text = " ".join(self.blocks_text(cell.children).split())
                 cells.append(text.replace("|", "\\|"))
@@ -460,20 +540,41 @@ class _Converter:
     # Inline content
 
     def escape_leading(self, text: str) -> str:
-        """Escape a marker that would turn a paragraph into a heading, quote or list."""
+        """Escape a marker that would turn a paragraph into a heading, quote or list.
+
+        Args:
+            text: The paragraph's text.
+
+        Returns:
+            The text, its first marker escaped.
+        """
         return LEADING_MARKER.sub(lambda match: "\\" + match.group(0), text, count=1)
 
     def inline(self, nodes) -> str:
-        """Render nodes as one line of text, line breaks aside."""
+        """Render nodes as one line of text, line breaks aside.
+
+        Args:
+            nodes: Elements and pieces of text.
+
+        Returns:
+            Their inline Markdown, runs of spaces collapsed.
+        """
         text = "".join(self.inline_node(node) for node in nodes)
         return re.sub(r"[ \t]{2,}", " ", text)
 
     def inline_node(self, node: "_Node | str") -> str:
-        """Render one node as inline text."""
+        """Render one node as inline text.
+
+        Args:
+            node: An element or a piece of text.
+
+        Returns:
+            Its Markdown, nothing for a dropped element.
+        """
         if isinstance(node, str):
             text = TEMPLATE_REMNANT.sub("", node)
             return _escape(re.sub(r"\s+", " ", text))
-        if _is_dropped(node):
+        if node.is_dropped():
             return ""
         tag = node.tag
         if tag == "br":
@@ -493,7 +594,15 @@ class _Converter:
         return self.inline(node.children)
 
     def wrapped(self, node: _Node, marker: str) -> str:
-        """Render an element's text between markers, spaces outside them."""
+        """Render an element's text between markers, spaces outside them.
+
+        Args:
+            node: The element.
+            marker: The Markdown emphasis marker to put on each side.
+
+        Returns:
+            The marked text, or the text alone when it is blank.
+        """
         text = self.inline(node.children)
         inner = text.strip()
         if not inner:
@@ -503,8 +612,15 @@ class _Converter:
         return f"{start}{marker}{inner}{marker}{end}"
 
     def code_span(self, node: _Node) -> str:
-        """Render an element's text as inline code."""
-        text = re.sub(r"\s+", " ", _raw_text(node.children)).strip()
+        """Render an element's text as inline code.
+
+        Args:
+            node: The element.
+
+        Returns:
+            A code span, empty when the element has no text.
+        """
+        text = re.sub(r"\s+", " ", node.raw_text()).strip()
         if not text:
             return ""
         fence = _fence_for(text, minimum=1)
@@ -513,7 +629,14 @@ class _Converter:
         return f"{fence}{text}{fence}"
 
     def image(self, node: _Node) -> str:
-        """Render an image through the link callback."""
+        """Render an image through the link callback.
+
+        Args:
+            node: The ``img`` element.
+
+        Returns:
+            The image as Markdown, empty when it has no source.
+        """
         source = node.attrs.get("src")
         if not source:
             return ""
