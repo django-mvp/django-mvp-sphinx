@@ -25,5 +25,6 @@ Importance is a tag on each goal, not a ranking:
 | G7 | The project can build its docs from the site's own management commands | Aspirational | | |
 | G8 | A page can show a working example running live next to its source code | Aspirational | | |
 | G9 | Developer docs look right too: API reference pages and maths render properly in the host's theme | Aspirational | | |
+| G10 | A project's AI assistant can search and read its guides | Aspirational | | |
 
 _Written 2026-09-29. Revise as the goals change._

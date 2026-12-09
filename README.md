@@ -1417,6 +1417,76 @@ context processor. A template rendered without
 `ImproperlyConfigured`: both are mistakes in the code rather than the
 documentation, so they fail where you will see them.
 
+### Giving an AI assistant the guides
+
+If your project runs an MCP server with [django-mcpz](https://pypi.org/project/django-mcpz/),
+a documentation app can give its guide to the assistant that connects to it.
+Pass your server as `mcp_server` where you create the app:
+
+```python
+# yourproject/mounted.py
+from django.conf import settings
+from django_mcpz.server import MCPServer, public
+
+from mvp_sphinx.mounted import DocumentationApp
+
+server = MCPServer(name="yourproject", version="1.0", auth=public)
+
+guide = DocumentationApp(
+    build_dir=settings.BASE_DIR / "docs" / "_build" / "json",
+    description="How to use the site, for the people who use it.",
+    mcp_server=server,
+)
+handbook = DocumentationApp(
+    build_dir=settings.BASE_DIR / "handbook" / "_build" / "json",
+    name="Staff handbook",
+    description="How the team runs the site day to day.",
+    namespace="handbook",
+    mcp_server=server,
+)
+```
+
+The server now lists two tools for each guide, a search and a read, named from
+the app's `namespace`:
+
+| Namespace | Search tool | Read tool |
+|-----------|-------------|-----------|
+| `docs` (the default) | `search_guides` | `read_guide` |
+| `handbook` | `search_handbook_guides` | `read_handbook_guide` |
+
+A hyphen or a full stop in the namespace becomes an underscore, so `staff-guide`
+gives `search_staff_guide_guides`. Each tool's description holds the app's
+`description`, or its `name` when it has none, so the assistant can tell the
+guides apart. Both tools are read-only. A guide created without `mcp_server`, the
+default, stays out of the assistant's reach, and a project that never passes one
+never imports django-mcpz.
+
+django-mcpz must be installed to create a server, and the package adds nothing
+to your requirements for it. Two apps with the same namespace on one server
+raise `ImproperlyConfigured`, because the second tool name is taken.
+
+The tools follow the rules a page does. The app's `check` is asked about the
+assistant's request, which django-mcpz authenticates and gives a user, and a
+reader it excludes gets an error saying the guide is not available to them. The
+language is the one Django has chosen for that request, with the same fallbacks as
+a page.
+
+Search returns `{"results": [{"title", "path", "passage"}]}`, where `path` is the
+page's path below the app's prefix, with `#anchor` when the match is in a
+section. Read takes that path, or the page's address on the site with or without
+host, anchor or trailing slash, and returns the whole page as Markdown, headed by
+its title, whatever the anchor names. Given no page it returns the guide's contents as a nested list of
+`[title](path)`, the front page first as `index`. A link to a page of the same
+guide becomes that page's path, so the assistant can pass it straight back to
+read. Images, downloads, pages of another guide and links elsewhere become full
+addresses. Reading an address that belongs to another guide on the same server
+gives an error naming that guide's read tool.
+
+Pages are converted from the docs build by `mvp_sphinx.markdown.to_markdown(body,
+link)`, which you can call yourself. `body` is a page's body as Sphinx wrote it,
+and `link` is called with every link and image address in it and returns the
+address to write in its place. It uses only the standard library.
+
 ## Public surface
 
 These are the names a project can use, grouped the way a project meets them.
@@ -1433,7 +1503,7 @@ These are the names a project can use, grouped the way a project meets them.
   you mount it at. Its keyword options are `build_dir` (required: a folder, or a
   function of the request that returns one), `source_dir`, `name`, `icon` (which
   also marks the front page in the breadcrumbs), `namespace`, `view_class`,
-  `check` and `edit_url`.
+  `check`, `edit_url` and `mcp_server`.
 - `edit_address(source)` returns where a page's source file is edited, from
   `edit_url`, or `""` when the app has no `edit_url` or the page no source.
 - `build_dir_for(request)` returns the folder that serves `request`.
@@ -1443,6 +1513,13 @@ These are the names a project can use, grouped the way a project meets them.
   sidebar.
 - `page_extract(address, request)` returns a page of the build as a
   `PageExtract`, or `None`. See "Showing a page somewhere else".
+- `page_markup(address, request)` returns the same page as a `PageMarkup`, with
+  `title`, `url` and `markup`: the body without its title and with its links
+  leading under the app's prefix, before any styles are put round it. It returns
+  `None` where `page_extract` does. `page_extract` and the assistant's read tool
+  are built on it.
+- `mcp_server` is the django-mcpz server the app adds its search and read tools
+  to, or `None`. See "Giving an AI assistant the guides".
 - Its URL names are `<namespace>:front_page`, `<namespace>:page` (which takes
   `path`) and `<namespace>:search`.
 - `address(path, anchor="")` returns the address of a page of the app, at a
@@ -1451,6 +1528,21 @@ These are the names a project can use, grouped the way a project meets them.
 - `search_kind` is the name of the app's kind in django-mvp's site search, and
   `in_site_search()` says whether the site's search stands in for the app's own.
   See "In the site's search".
+
+### The assistant's tools
+
+- `mvp_sphinx.integrations.mcpz.GuideTools(app, server)` registers a documentation
+  app's search and read tools on a django-mcpz server. `DocumentationApp` creates
+  one when it is given `mcp_server`, so a project does not. `GuideTools.names(namespace)`
+  returns the two tool names.
+- `SearchArgs` (`query`) and `ReadArgs` (`page`) are the arguments the two tools
+  take, and the shape of their input schemas.
+
+### Markdown
+
+- `mvp_sphinx.markdown.to_markdown(body, link)` returns a page body as Markdown.
+  `link` is called with every link and image address and returns the address to
+  write in its place.
 
 ### Template tags
 
