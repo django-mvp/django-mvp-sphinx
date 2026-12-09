@@ -33,3 +33,11 @@ Both stories return the converter's output, so it is built before either.
 - [ ] T011 [US2] Tests for read through `tools/call`: site address with and without host and anchor; an unknown page; another guide's address naming its read tool; no page returns the contents; links within the guide become page paths; images and downloads become full addresses; links elsewhere become full addresses; a live example arrives as its code; a rebuild is read without restart; a missing build returns the "not built" error; and over every page of both demo builds, every page-path link reads back to its page, in `tests/integrations/test_mcpz.py`
 - [ ] T012 [US2] Tests that a reader rule refusing the request's user gets the tool error and no content from search, read, read with no page, and read of another guide's address; that a guide with one build per language answers from the request's language; and that calling both tools leaves `sphinx` out of `sys.modules`, in `tests/integrations/test_mcpz.py`
 - [ ] T013 [US2] Implement the remaining read and search behaviour in `mvp_sphinx/integrations/mcpz.py` to pass T010–T012
+
+## Phase 4: Review fixes
+
+- [ ] T014 [US2] Links in a returned page to anything the read tool cannot read (Sphinx's generated pages: `_modules/`, `genindex`, `py-modindex`, `search`) become full addresses; the every-page read-back test's link pattern handles escaped brackets in link text and fails on the code before the fix
+- [ ] T015 [US1] The README example defines everything it uses (`settings.BASE_DIR`, as the README's other examples do) and drops the unused import, and is run against the branch
+- [ ] T016 [US2] Reading a path with a section anchor returns the whole page, as the spec's edge case says; the test asserting the section-only result is corrected
+- [ ] T017 [US1] The converter's methods carry Args/Returns docstrings per the documentation standard, and `_is_dropped`, `_is_block` and `_raw_text` move onto the node class
+- [ ] T018 [US2] The test accepting `(#details)` as a same-page link asserts the rewritten page path instead
