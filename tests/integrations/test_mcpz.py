@@ -282,10 +282,10 @@ class TestReadTool:
         assert result["isError"] is False
         assert text(result).startswith("# Top-level page\n")
 
-    def test_an_anchor_reads_the_section(self, assistant, extracts_app) -> None:
+    def test_an_anchor_reads_the_whole_page(self, assistant, extracts_app) -> None:
         body = text(call(assistant, "read_guide", page="/docs/screens/#details"))
 
-        assert body.startswith("# Details\n")
+        assert body.startswith("# Screens\n")
 
     def test_the_front_page_is_read_from_its_site_address(
         self, assistant, tools
@@ -345,7 +345,8 @@ class TestReadTool:
         body = text(call(assistant, "read_guide", page="screens/"))
 
         assert "(other/)" in body
-        assert "(#details)" in body or "(screens/#details)" in body
+        assert "(screens/#details)" in body
+        assert "(#details)" not in body
 
     def test_a_link_to_the_front_page_reads_back_the_front_page(
         self, assistant, tools

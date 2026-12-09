@@ -160,7 +160,7 @@ class GuideTools:
             params: The page's path or address, or nothing for the contents.
 
         Returns:
-            The page as Markdown, headed by its title, or the guide's contents
+            The whole page as Markdown, headed by its title, or the guide's contents
             as a nested list of ``[title](path)`` when no page is given.
 
         Raises:
@@ -171,10 +171,9 @@ class GuideTools:
         if not params.page.strip():
             return self.contents(build)
         address = self.page_address(params.page.strip(), request)
-        page = self.app.page_markup(address, request)
-        if page is None and "#" in address:
-            # The anchor may name a place in the page that is not a section.
-            page = self.app.page_markup(address.partition("#")[0], request)
+        # An anchor says where in the page a link or search result points; the
+        # assistant reads the whole page.
+        page = self.app.page_markup(address.partition("#")[0], request)
         if page is None:
             raise ToolError(_("There is no such page in this guide."))
         body = to_markdown(page.markup, lambda href: self.link(href, build, request))
