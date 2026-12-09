@@ -114,6 +114,20 @@ class GuideTools:
         return build
 
     def search(self, request: HttpRequest, params: SearchArgs) -> dict[str, Any]:
+        """Search the guide, as the assistant's search tool.
+
+        Args:
+            request: The assistant's request.
+            params: The query.
+
+        Returns:
+            ``{"results": [...]}``, one entry per matching page with its
+            ``title``, its ``path`` (with ``#anchor`` when the match is in a
+            section) and a ``passage``. The list is empty when nothing matches.
+
+        Raises:
+            ToolError: The reader may not read the guide, or it is not built.
+        """
         found = DocsSearch(self.build(request)).results(params.query)
         if found is None:
             raise ToolError(_("This guide has not been built."))
@@ -131,6 +145,19 @@ class GuideTools:
         }
 
     def read(self, request: HttpRequest, params: ReadArgs) -> str:
+        """Read a page of the guide, as the assistant's read tool.
+
+        Args:
+            request: The assistant's request.
+            params: The page's path, as search returns it.
+
+        Returns:
+            The page as Markdown, headed by its title.
+
+        Raises:
+            ToolError: The reader may not read the guide, it is not built, or
+                it has no such page.
+        """
         self.build(request)
         page = self.app.page_markup(params.page, request)
         if page is None:
