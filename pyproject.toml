@@ -68,6 +68,7 @@ include = ["/mvp_sphinx", "/README.md", "/LICENSE"]
 # pytest, pytest-django, pytest-xdist, factory-boy, coverage and django-stubs.
 dev = [
     "babel>=2.18.0",
+    "django-mcpz>=1.2.0,<2",
     "mvp-shared[dev,test]",
     "myst-parser>=5.2.0",
     "sphinx>=8.1",
