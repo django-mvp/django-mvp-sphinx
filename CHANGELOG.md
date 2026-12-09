@@ -22,6 +22,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- django-mvp 0.48 is now allowed, up from below 0.48, and the django-mvp and django-flex-menus locks move to their latest releases (0.48.0 and 0.4.7). Nothing else changes for a project.
+
+### Fixed
+
+- With django-mvp 0.48, a page of the contents with pages under it was marked as the page being read whenever one of those pages was read. Only the page itself is marked again.
+
 ## [v0.12.3] - 2026-12-09
 
 ### Changed
