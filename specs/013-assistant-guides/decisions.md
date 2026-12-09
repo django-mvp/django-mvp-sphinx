@@ -20,3 +20,13 @@ needs nothing beyond the standard library and keeps serving free of Sphinx (Arti
 
 django-mcpz is not declared as an extra. The integration lives in its own module, imported only by a
 documentation app given a server, so a project without django-mcpz never imports it.
+
+## Design review changes
+
+The design review asked for one class for the django-mcpz code, no module-level registry (other
+guides are found from the mounts at call time), a shared `page_markup` method in place of the read
+tool repeating `page_extract`, the converter as a foundational phase, and an output check over every
+page that ignores code. All are adopted in `plan.md` and `tasks.md`.
+
+It also asked to drop the new goal G10. It stays: Sam confirmed it with the rest of the feature on
+2026-12-09. The approved spec is not edited for it.

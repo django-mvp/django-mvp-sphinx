@@ -4,31 +4,32 @@
 
 Tests come first in every task. Each group leaves the tree green.
 
-## Phase 1: User Story 2 - A user's assistant answers from the guide (Priority: P1), the converter
+## Phase 1: Foundational, the Markdown converter
 
-The converter is built first, because the read tool that User Story 1 registers returns its output.
+Both stories return the converter's output, so it is built before either.
 
 ### Group 1
 
-- [ ] T001 [US2] Tests for `to_markdown` covering headings and permalink removal, paragraphs and inline markup, nested lists, code blocks with language, admonitions, tables, images, links through the `link` callback, definition lists, and dropped `script`/`style` in `tests/test_markdown.py`
-- [ ] T002 [US2] Implement `mvp_sphinx/markdown.py` `to_markdown(body, link)` to pass T001
-- [ ] T003 [US2] Test that the demo's kitchen-sink page, converted, holds no HTML tag, MyST directive, reStructuredText role or template syntax, in `tests/test_markdown.py`, and fix the converter for whatever it finds
+- [ ] T001 Tests for `to_markdown` per element and rule in plan.md: headings and permalink removal, paragraphs and inline markup, escaping of Markdown-significant characters, nested lists, code blocks with language and line numbers dropped, admonitions, block content nested in list items, admonitions and definitions, tables with a cell spanning columns, images, links through the `link` callback, definition lists, and dropped `script`/`style`, in `tests/test_markdown.py`
+- [ ] T002 Implement `mvp_sphinx/markdown.py` `to_markdown(body, link)` to pass T001
+- [ ] T003 Test over every page of both demo builds that the converted page, with fenced code removed, holds no HTML tag, template syntax, MyST directive or role, or reStructuredText role, in `tests/test_markdown.py`, and fix the converter for whatever it finds
 
 ## Phase 2: User Story 1 - A developer gives their project's assistant its guides (Priority: P1)
 
 ### Group 1
 
-- [ ] T004 [US1] Tests for `tool_names`: default namespace, a named namespace, hyphen and full stop, in `tests/integrations/test_mcpz.py`
-- [ ] T005 [US1] Tests through a real `MCPServer` `tools/list`: a documentation app given a server lists both tools; two guides on one server each list their pair; a guide without a server lists none; the description holds the app's description and falls back to its name; tools are annotated read-only; a duplicate namespace on one server raises `ImproperlyConfigured`, in `tests/integrations/test_mcpz.py`
-- [ ] T006 [US1] Implement `mvp_sphinx/integrations/__init__.py`, `integrations/mcpz.py` (`tool_names`, `add_guide_tools`, the argument structs, the search tool and a read tool that reads a page path through `to_markdown`), and `DocumentationApp.mcp_server` with the import inside `__init__`, to pass T004–T005
-- [ ] T007 [US1] Import-isolation test: with `django_mcpz` unimportable, creating documentation apps without a server works and leaves `django_mcpz` out of `sys.modules`, in `tests/integrations/test_mcpz.py`
-- [ ] T008 [US1] Documentation: the README section "Giving an AI assistant the guides", the `mcp_server` attribute in `DocumentationApp`'s docstring, G10 in `GOALS.md` and the spec's `Serves` line, and the CHANGELOG entry
+- [ ] T004 [US1] Tests for `DocumentationApp.page_markup`: whole page without title, a section by anchor, trailing slash added, links rewritten, missing page returns `None`; and `page_extract`'s existing tests stay green on it, in `tests/test_mounted.py`
+- [ ] T005 [US1] Implement `DocumentationApp.page_markup` and rebuild `page_extract` on it
+- [ ] T006 [US1] Tests for `GuideTools.names` and, through a real `MCPServer` `tools/list` with a new server per test: an app given a server lists both tools; two guides on one server each list their pair; an app without a server lists none; the description holds the app's description and falls back to its name; tools are annotated read-only; a duplicate namespace on one server raises `ImproperlyConfigured`, in `tests/integrations/test_mcpz.py`
+- [ ] T007 [US1] Implement `mvp_sphinx/integrations/__init__.py`, `integrations/mcpz.py` `GuideTools` (names, registration, argument structs, `build`, search, and read by page path through `page_markup` and `to_markdown`), `DocumentationApp.mcp_server` with the import inside `__init__`, and the deptry ignores, to pass T006
+- [ ] T008 [US1] Import-isolation test in a subprocess: with `django_mcpz` unimportable, creating documentation apps without a server works and leaves `django_mcpz` out of `sys.modules`, in `tests/integrations/test_mcpz.py`
+- [ ] T009 [US1] Documentation: the README section "Giving an AI assistant the guides", the `mcp_server` attribute and `page_markup` in `DocumentationApp`'s docstrings, G10 in `GOALS.md`, and the CHANGELOG entry
 
-## Phase 3: User Story 2 - A user's assistant answers from the guide (Priority: P1), the tools
+## Phase 3: User Story 2 - A user's assistant answers from the guide (Priority: P1)
 
-### Group 2
+### Group 1
 
-- [ ] T009 [US2] Tests for search through `tools/call`: matches return title, path with anchor, and passage; no match returns an empty list; a missing build returns a tool error, in `tests/integrations/test_mcpz.py`
-- [ ] T010 [US2] Tests for read through `tools/call`: page path with and without trailing slash; site address with and without host and anchor; an unknown page; another guide's address naming its read tool; no page returns the contents; links within the guide become page paths that read back to their page; links elsewhere and images become full addresses; a live example arrives as its source code; a rebuild is read without restart, in `tests/integrations/test_mcpz.py`
-- [ ] T011 [US2] Tests that a reader rule refusing the request's user gets a tool error and no content from both tools, and that a guide with one build per language answers from the request's language, in `tests/integrations/test_mcpz.py`
-- [ ] T012 [US2] Implement the remaining read and search behaviour in `mvp_sphinx/integrations/mcpz.py` to pass T009–T011
+- [ ] T010 [US2] Tests for search through `tools/call`: matches return title, path with anchor, and passage; no match returns an empty list; a missing build and a directory without `globalcontext.json` return the "not built" tool error, in `tests/integrations/test_mcpz.py`
+- [ ] T011 [US2] Tests for read through `tools/call`: site address with and without host and anchor; an unknown page; another guide's address naming its read tool; no page returns the contents; links within the guide become page paths; images and downloads become full addresses; links elsewhere become full addresses; a live example arrives as its code; a rebuild is read without restart; a missing build returns the "not built" error; and over every page of both demo builds, every page-path link reads back to its page, in `tests/integrations/test_mcpz.py`
+- [ ] T012 [US2] Tests that a reader rule refusing the request's user gets the tool error and no content from search, read, read with no page, and read of another guide's address; that a guide with one build per language answers from the request's language; and that calling both tools leaves `sphinx` out of `sys.modules`, in `tests/integrations/test_mcpz.py`
+- [ ] T013 [US2] Implement the remaining read and search behaviour in `mvp_sphinx/integrations/mcpz.py` to pass T010–T012
