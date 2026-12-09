@@ -489,3 +489,95 @@ class TestEveryPageOfTheDemoGuides:
 
         assert pages
         assert problems == []
+
+
+class TestReaderRule:
+    @pytest.fixture
+    def refused(self, tools, handbook_app, server, monkeypatch):
+        monkeypatch.setattr(tools, "check", False)
+        monkeypatch.setattr(handbook_app, "mcp_server", server)
+        GuideTools(handbook_app, server)
+        return tools
+
+    @pytest.mark.parametrize(
+        ("tool", "arguments"),
+        [
+            ("search_guides", {"query": "front"}),
+            ("read_guide", {"page": "page/"}),
+            ("read_guide", {}),
+            ("read_guide", {"page": "/manuals/admin/backups/"}),
+        ],
+    )
+    def test_a_refused_reader_gets_the_not_available_error_and_no_content(
+        self, assistant, refused, tool, arguments
+    ) -> None:
+        result = call(assistant, tool, **arguments)
+
+        assert result["isError"] is True
+        assert text(result) == "This guide is not available to you."
+        assert "structuredContent" not in result
+
+    def test_a_reader_the_rule_admits_gets_the_page(
+        self, assistant, tools, monkeypatch, user, client
+    ) -> None:
+        monkeypatch.setattr(tools, "check", lambda request: request.user.is_staff)
+        user.is_staff = True
+        user.save()
+        client.force_login(user)
+
+        result = call(assistant, "read_guide", page="page/")
+
+        assert result["isError"] is False
+
+
+class TestLanguage:
+    def test_the_requests_language_picks_the_build(
+        self, assistant, translated_app, server, client
+    ) -> None:
+        GuideTools(translated_app, server)
+
+        english = text(call(assistant, "read_guide", page="page/"))
+        client.defaults["HTTP_ACCEPT_LANGUAGE"] = "de"
+        german = text(call(assistant, "read_guide", page="page/"))
+        found = results(call(assistant, "search_guides", query="Katzen"))
+
+        assert "Cats are welcome here." in english
+        assert "Katzen sind hier willkommen." in german
+        assert [hit["path"] for hit in found] == ["page/"]
+
+
+class TestWithoutSphinx:
+    SCRIPT = """
+import sys
+
+import django
+
+django.setup()
+
+from django.test import RequestFactory
+from django_mcpz.server import MCPServer, public
+
+from mvp_sphinx.integrations.mcpz import GuideTools, ReadArgs, SearchArgs
+from mvp_sphinx.mounted import DocumentationApp
+
+app = DocumentationApp(build_dir=sys.argv[1], namespace="docs")
+tools = GuideTools(app, MCPServer(name="t", version="1", auth=public))
+request = RequestFactory().get("/mcp/")
+assert tools.search(request, SearchArgs(query="front"))["results"]
+assert tools.read(request, ReadArgs(page="page/")).startswith("# ")
+assert tools.read(request, ReadArgs())
+assert "sphinx" not in sys.modules
+print("ok")
+"""
+
+    def test_calling_both_tools_never_imports_sphinx(self, guide_build) -> None:
+        result = subprocess.run(  # noqa: S603 our own interpreter and script
+            [sys.executable, "-c", self.SCRIPT, str(guide_build)],
+            env={**os.environ, "DJANGO_SETTINGS_MODULE": "tests.settings"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert result.returncode == 0, result.stderr[-800:]
+        assert result.stdout.strip() == "ok"
