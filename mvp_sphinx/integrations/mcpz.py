@@ -58,6 +58,10 @@ class GuideTools:
             which is what two guides under one namespace come to.
     """
 
+    # First path segments of the pages Sphinx generates, which hold no section of
+    # the guide's own and so cannot be read.
+    GENERATED = ("_modules", "genindex", "py-modindex", "search")
+
     def __init__(self, app: "DocumentationApp", server: Any) -> None:
         self.app = app
         self.server = server
@@ -246,14 +250,19 @@ class GuideTools:
 
         Returns:
             The page path, with its anchor, for a page of this guide, and the
-            full address for a file of the guide, a page of another guide, or
-            anything outside the site.
+            full address for a file of the guide, a page Sphinx generates (the
+            source listings and the indexes) that the read tool cannot read, a
+            page of another guide, or anything outside the site.
         """
         parts = urlsplit(href)
         if parts.scheme or parts.netloc or not parts.path.startswith("/"):
             return href
         app, rest = self.locate(unquote(parts.path), request)
-        if app is not self.app or build.file(rest) is not None:
+        if (
+            app is not self.app
+            or build.file(rest) is not None
+            or rest.split("/", 1)[0] in self.GENERATED
+        ):
             return request.build_absolute_uri(href)
         path = quote(rest) if rest else "index"
         return f"{path}#{parts.fragment}" if parts.fragment else path

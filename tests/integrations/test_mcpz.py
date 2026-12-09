@@ -232,7 +232,7 @@ class TestSearchTool:
         assert "not been built" in text(result)
 
 
-MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(([^)\s]*)\)")
+MARKDOWN_LINK = re.compile(r"!?\[(?:\\.|[^\]\\])*\]\(([^)\s]*)\)")
 
 
 def targets(markdown):
