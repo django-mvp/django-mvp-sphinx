@@ -1,5 +1,6 @@
 """The tools a documentation app adds to a project's django-mcpz server."""
 
+import json
 import os
 import subprocess
 import sys
@@ -143,3 +144,84 @@ print("ok")
 
         assert result.returncode == 0, result.stderr[-800:]
         assert result.stdout.strip() == "ok"
+
+
+def call(assistant, tool, **arguments):
+    """Call a tool as a client does and return the result of ``tools/call``."""
+    return assistant.call("tools/call", {"name": tool, "arguments": arguments})[
+        "result"
+    ]
+
+
+def text(result):
+    return result["content"][0]["text"]
+
+
+def results(result):
+    return json.loads(text(result))["results"]
+
+
+@pytest.fixture
+def tools(server, docs_app):
+    """The guide's tools, on this test's server, over the guide build."""
+    GuideTools(docs_app, server)
+    return docs_app
+
+
+@pytest.fixture
+def empty_build(tmp_path, monkeypatch):
+    """Point the demo guide at a directory that holds no build."""
+    from demo.mounted import docs
+
+    monkeypatch.setattr(docs, "build_dir", tmp_path)
+    return docs
+
+
+class TestSearchTool:
+    def test_a_match_returns_its_title_path_and_passage(
+        self, assistant, search_app, server
+    ) -> None:
+        GuideTools(search_app, server)
+
+        found = results(call(assistant, "search_guides", query="quetzal"))
+
+        assert [hit["path"] for hit in found] == ["lanterns/"]
+        assert found[0]["title"]
+        assert "quetzal" in found[0]["passage"].lower()
+
+    def test_a_match_in_a_section_carries_the_anchor(
+        self, assistant, search_app, server
+    ) -> None:
+        GuideTools(search_app, server)
+
+        found = results(call(assistant, "search_guides", query="gasket"))
+
+        assert found
+        assert all("#" in hit["path"] for hit in found)
+
+    def test_no_match_is_an_empty_list_not_an_error(self, assistant, tools) -> None:
+        result = call(assistant, "search_guides", query="zzzqqq")
+
+        assert result["isError"] is False
+        assert results(result) == []
+
+    def test_a_missing_build_directory_is_the_not_built_error(
+        self, assistant, server, tmp_path
+    ) -> None:
+        app = DocumentationApp(build_dir=tmp_path / "nowhere", namespace="gone")
+        GuideTools(app, server)
+
+        result = call(assistant, "search_gone_guides", query="word")
+
+        assert result["isError"] is True
+        assert "not been built" in text(result)
+
+    def test_a_directory_without_globalcontext_is_the_not_built_error(
+        self, assistant, server, empty_build
+    ) -> None:
+        GuideTools(empty_build, server)
+
+        result = call(assistant, "search_guides", query="word")
+
+        assert result["isError"] is True
+        assert "not been built" in text(result)
