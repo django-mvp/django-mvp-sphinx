@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.12.3] - 2026-12-09
+
 ### Changed
 
 - django-mvp 0.47 is now allowed, up from below 0.47, and the django-mvp lock moves to its latest release (0.47.0). Nothing else changes for a project.
