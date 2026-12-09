@@ -96,9 +96,21 @@ class DocumentationApp(MountedApp):
             directory, such as ``guide/install.rst``. With it, every page made
             from a source file links there as "Edit this page". Without it, the
             default, no page does.
+        mcp_server: A django-mcpz ``MCPServer`` to give the guide to, so a
+            project's AI assistant can search and read it. The app adds a search
+            tool and a read tool to the server, named from ``namespace``:
+            ``search_guides`` and ``read_guide`` for ``docs``, otherwise
+            ``search_<namespace>_guides`` and ``read_<namespace>_guide`` with
+            each hyphen and full stop turned into an underscore. Their
+            descriptions hold the app's ``description``, or its ``name`` without
+            one. The reader rule and the language are asked for the assistant's
+            request, as they are for a page. django-mcpz must be installed to
+            pass one, and nothing from it is imported without one. Without it,
+            the default, the guide stays out of the assistant's reach.
 
     Raises:
-        ImproperlyConfigured: ``build_dir`` was not given.
+        ImproperlyConfigured: ``build_dir`` was not given, or ``mcp_server``
+            already holds a tool of the name this app would add.
 
     Example::
 
@@ -113,6 +125,7 @@ class DocumentationApp(MountedApp):
     build_dir: Any = None
     source_dir: Any = None
     edit_url: str = ""
+    mcp_server: Any = None
     view_class = PageView
     urls: Any = []
 
@@ -143,6 +156,11 @@ class DocumentationApp(MountedApp):
                 label=self.name,
                 icon=self.icon,
             )
+        if self.mcp_server is not None:
+            # Imported here so a project without django-mcpz never loads it.
+            from mvp_sphinx.integrations.mcpz import GuideTools
+
+            GuideTools(self, self.mcp_server)
 
     def in_site_search(self) -> bool:
         """Say whether django-mvp's site search stands in for the app's own.

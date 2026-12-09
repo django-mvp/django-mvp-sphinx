@@ -43,7 +43,7 @@ def server():
 
 
 @pytest.fixture
-def assistant(server, client, settings):
+def assistant(server, client, settings, db):
     from tests.integrations import urls
 
     settings.ROOT_URLCONF = "tests.integrations.urls"

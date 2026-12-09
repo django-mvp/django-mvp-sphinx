@@ -157,10 +157,13 @@ extend_exclude = ["tests/", "demo/", "docs/"]
 [tool.deptry.per_rule_ignores]
 # mvp_sphinx.navigation only ever runs inside the host's own Sphinx build, so
 # Sphinx is never a runtime dependency of this package (Article XII).
-DEP004 = ["sphinx"]
+# django-mcpz is an optional integration: only a project that passes mcp_server
+# imports it, and it is in the development group alone.
+DEP004 = ["sphinx", "django_mcpz"]
 # The live-example directive runs in that same build, where Sphinx has already
-# installed docutils and Pygments.
-DEP003 = ["docutils", "pygments"]
+# installed docutils and Pygments. msgspec arrives with django-mcpz, the only
+# code that imports it.
+DEP003 = ["docutils", "pygments", "msgspec"]
 # The daisyui theme is named by html_theme in the host's conf.py and loaded by
 # Sphinx through its entry point, so no module of this package imports it.
 DEP002 = ["sphinx-daisyui"]
