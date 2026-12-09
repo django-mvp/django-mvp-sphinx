@@ -1,5 +1,8 @@
 """Tests for the converter that turns a page body into Markdown."""
 
+import json
+import re
+
 import pytest
 
 from mvp_sphinx.markdown import to_markdown
@@ -237,3 +240,52 @@ class TestDroppedContent:
 
     def test_empty_body_is_empty(self):
         assert convert("") == ""
+
+
+FENCED_CODE = re.compile(r"^( *)(`{3,})[^\n]*\n.*?^\1\2 *$", re.DOTALL | re.MULTILINE)
+LEFTOVERS = {
+    "an HTML tag": re.compile(r"(?<!\\)</?[A-Za-z][^>\n]*>"),
+    "template syntax": re.compile(r"\{%|\{\{"),
+    "a MyST fence": re.compile(r"^\s*(:{3,}|`{3,})\s*\{", re.MULTILINE),
+    "a MyST directive or role": re.compile(r"\{[A-Za-z][\w:+-]*\}"),
+    "a reStructuredText role": re.compile(r":[A-Za-z][\w:+-]*:`"),
+}
+
+
+def leftovers(markdown):
+    """Name what a page's Markdown still holds that belongs to its source."""
+    prose = FENCED_CODE.sub("", markdown)
+    return [name for name, pattern in LEFTOVERS.items() if pattern.search(prose)]
+
+
+class TestDemoBuilds:
+    @pytest.mark.parametrize(
+        "build", ["demo_docs_json_build", "demo_staff_guide_json_build"]
+    )
+    def test_no_page_keeps_markup_from_its_source(self, build, request):
+        root = request.getfixturevalue(build)
+        pages = sorted(root.rglob("*.fjson"))
+        assert pages
+        found = {}
+        for page in pages:
+            body = json.loads(page.read_text(encoding="utf-8")).get("body", "")
+            if problems := leftovers(to_markdown(body, link)):
+                found[str(page.relative_to(root))] = problems
+        assert not found
+
+    @pytest.mark.parametrize(
+        "markdown",
+        [
+            "<div>x</div>",
+            "{% if x %}",
+            "{{ x }}",
+            ":::{note}\nx\n:::",
+            "see {ref}`x`",
+            "see :ref:`x`",
+        ],
+    )
+    def test_the_check_finds_markup_left_in_prose(self, markdown):
+        assert leftovers(markdown)
+
+    def test_the_check_ignores_fenced_code_and_escaped_angle_brackets(self):
+        assert not leftovers("```html\n<div>{{ x }}</div>\n```\n\n\\<name>")

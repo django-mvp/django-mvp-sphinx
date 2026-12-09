@@ -290,3 +290,20 @@ def without_site_search(monkeypatch):
     monkeypatch.setitem(
         navbar, "end", [name for name in navbar["end"] if name != "mvp.actions.search"]
     )
+
+
+def build_demo_json(tmp_path_factory, source):
+    out = tmp_path_factory.mktemp(f"{source.name}-json-build")
+    status = build_main(["-b", "json", "-q", "-W", str(source), str(out)])
+    assert status == 0
+    return out
+
+
+@pytest.fixture(scope="session")
+def demo_docs_json_build(tmp_path_factory):
+    return build_demo_json(tmp_path_factory, DEMO_GUIDE)
+
+
+@pytest.fixture(scope="session")
+def demo_staff_guide_json_build(tmp_path_factory):
+    return build_demo_json(tmp_path_factory, DEMO_GUIDE.parent / "staff_guide")
