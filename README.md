@@ -1304,7 +1304,7 @@ class AccountsView(MVPTemplateView):
         return docs.page_extract("reference/accounts/", self.request)
 
     def get_page_info(self):
-        return self.extract or ""
+        return {"text": self.extract.content} if self.extract else {}
 
     def get_page_info_actions(self):
         if not self.extract:
@@ -1331,8 +1331,8 @@ is the front page. With several documentation apps mounted, ask the one the
 page belongs to: each gives addresses under its own prefix, and none gives an
 extract of another's pages.
 
-The extract renders as its content, so `page_info` takes it as it is, and
-`extract or ""` gives a page with nothing to show an empty `page_info`, which
+The extract's `content` is markup, so it goes in `page_info` as its `text`, and
+an empty dictionary gives a page with nothing to show an empty `page_info`, which
 draws no info icon. An extract is read from the docs build each time it is asked
 for, so a rebuild shows without a restart, and it works where Sphinx is not
 installed. Maths is left as Sphinx wrote it and a live example is left out. The
@@ -1378,7 +1378,7 @@ that can't be read, also log a warning that names the documentation app and the
 address, so a mistyped address does not fail without a trace. The warning comes
 from the `logger` of `mvp_sphinx.mounted`, so a project's `LOGGING` setting
 can route it by that name. A page with nothing to show, such as one holding only
-a table of contents, gives an extract that is false, so `extract or ""` handles
+a table of contents, gives an extract that is false, so an `if extract` check handles
 it the same way. In every case the view renders as if it had set no `page_info`.
 
 #### Placing a page from a template
