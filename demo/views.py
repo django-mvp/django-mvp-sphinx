@@ -48,7 +48,8 @@ class InfoDialogView(MVPTemplateView):
 
     def get_page_info(self):
         """Show the page in the dialog, or no icon when it can't be had."""
-        return self.get_extract() or ""
+        extract = self.get_extract()
+        return {"text": extract.content} if extract else {}
 
     def get_page_info_actions(self):
         """Offer the full page from the foot of the dialog."""

@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- django-mvp 0.51 is now allowed, up from below 0.51, and the django-mvp and django-mvp-forms locks move to their latest releases (0.51.0 and 0.12.0). Nothing else changes for a project.
+- django-mvp 0.51 is now allowed, up from below 0.51, and the django-mvp and django-mvp-forms locks move to their latest releases (0.51.0 and 0.12.0). A view that set `page_info` to a page extract as it was must now set `{"text": extract.content}`, because django-mvp 0.51 takes `page_info` as a dictionary and draws no dialog for anything else. The README's example shows it.
 
 ## [v0.13.2] - 2026-12-12
 

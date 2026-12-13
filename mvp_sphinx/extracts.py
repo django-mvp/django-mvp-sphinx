@@ -30,9 +30,9 @@ def plain_text(markup: str) -> str:
 class PageExtract:
     """What a page of a documentation app holds, ready to place in a template.
 
-    It renders as its content, so it can be set as a view's ``page_info`` as it is.
-    It is false when its content holds no text and no image, so ``extract or ""``
-    gives a view an empty ``page_info``, which draws no info icon.
+    Its ``content`` is markup, so ``{"text": extract.content}`` is a view's
+    ``page_info``. It is false when its content holds no text and no image, so
+    ``if extract`` gives a view an empty ``page_info``, which draws no info icon.
 
     Attributes:
         content: The page's body without its title, wrapped in the documentation
