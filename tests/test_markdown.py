@@ -28,6 +28,13 @@ class TestHeadings:
         )
         assert convert(html) == "## Title"
 
+    def test_an_eyebrow_is_its_own_line_above_the_title(self):
+        html = (
+            '<hgroup class="daisy-sphinx-title-group"><p class="daisy-sphinx-eyebrow">'
+            "Eine Fahrkarte kaufen</p><h1>Buy a ticket</h1>\n</hgroup>\n<p>Lead.</p>"
+        )
+        assert convert(html) == "Eine Fahrkarte kaufen\n\n# Buy a ticket\n\nLead."
+
 
 class TestInline:
     def test_paragraph_with_emphasis_strong_and_code(self):

@@ -22,6 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- sphinx-daisyui 0.5 is allowed, as well as 0.4.
+
+### Fixed
+
+- Under sphinx-daisyui 0.5, a whole page shown in an info dialog leaves out the page's eyebrow
+  along with its title. The theme writes the two in one heading group, and the eyebrow was left
+  standing alone at the top of the dialog.
+- Under sphinx-daisyui 0.5, a page's Markdown copy puts its eyebrow on a line of its own above
+  the title, where it was run into the title's text.
+
 ## [v0.13.4] - 2026-12-14
 
 ### Changed

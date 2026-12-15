@@ -67,6 +67,7 @@ BLOCK_TAGS = frozenset(
         "h5",
         "h6",
         "header",
+        "hgroup",
         "hr",
         "html",
         "li",

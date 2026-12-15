@@ -243,6 +243,35 @@ class TestSectionFinder:
 
         assert self.BODY[found.start : found.end] == "\n<p>One.</p>\n"
 
+    GROUPED = (
+        '<section id="page">\n<hgroup class="daisy-sphinx-title-group">'
+        '<p class="daisy-sphinx-eyebrow" lang="de">Seite</p>'
+        '<h1>Page<a class="headerlink" href="#page">¶</a></h1>\n</hgroup>\n'
+        "<p>Lead.</p>\n</section>\n"
+    )
+
+    def test_a_title_s_eyebrow_is_cut_out_with_it(self) -> None:
+        found = SectionFinder(self.GROUPED)
+        rest = self.GROUPED[: found.heading_start] + self.GROUPED[found.start :]
+
+        assert found.title == "Page"
+        assert rest == '<section id="page">\n\n<p>Lead.</p>\n</section>\n'
+
+    def test_a_title_group_without_a_heading_is_forgotten(self) -> None:
+        body = (
+            '<section id="page">\n<hgroup class="daisy-sphinx-title-group"><p>x</p>'
+            "</hgroup>\n<p>Lead.</p>\n<h2>Next</h2>\n</section>\n"
+        )
+        found = SectionFinder(body)
+
+        assert body[found.heading_start :].startswith("<h2>")
+
+    def test_a_plain_hgroup_is_not_taken_for_the_title_group(self) -> None:
+        body = self.GROUPED.replace("daisy-sphinx-title-group", "other")
+        found = SectionFinder(body)
+
+        assert body[found.heading_start :].startswith("<h1>")
+
     def test_a_body_with_no_such_section_has_no_offsets(self) -> None:
         found = SectionFinder(self.BODY, "two")
 

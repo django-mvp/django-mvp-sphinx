@@ -65,9 +65,10 @@ class SectionFinder(HTMLParser):
 
     Attributes:
         heading_start: The offset of the start tag of the section's heading, or
-            ``None`` when the body has no such section.
+            of the heading group holding it with its eyebrow, or ``None`` when
+            the body has no such section.
         start: The offset just after the end tag of the section's heading, or
-            ``None`` when the body has no such section.
+            of its heading group, or ``None`` when the body has no such section.
         end: The offset of the section's end tag, or ``None`` when there is no
             such section or it never closes.
         title: The heading's text, from after its start tag up to its heading
@@ -80,6 +81,8 @@ class SectionFinder(HTMLParser):
     """
 
     HEADINGS = frozenset(["h1", "h2", "h3", "h4", "h5", "h6"])
+    # sphinx-daisyui 0.5 writes a page's eyebrow and its title in one hgroup.
+    TITLE_GROUP = "daisy-sphinx-title-group"
 
     def __init__(self, body: str, anchor: str = "") -> None:
         super().__init__(convert_charrefs=False)
@@ -94,6 +97,7 @@ class SectionFinder(HTMLParser):
         self.heading_from = 0
         self.heading_to: int | None = None
         self.heading_start: int | None = None
+        self.group_start: int | None = None
         self.start: int | None = None
         self.end: int | None = None
         self.title = ""
@@ -115,13 +119,22 @@ class SectionFinder(HTMLParser):
             ):
                 self.section_depth = self.depth
         elif (
+            tag == "hgroup"
+            and self.TITLE_GROUP in (attributes.get("class") or "").split()
+            and self.section_depth == self.depth
+            and self.heading_start is None
+        ):
+            self.group_start = self.position()
+        elif (
             tag in self.HEADINGS
             and self.section_depth == self.depth
             and self.start is None
             and self.end is None
         ):
             self.in_heading = True
-            self.heading_start = self.position()
+            self.heading_start = (
+                self.position() if self.group_start is None else self.group_start
+            )
             self.heading_from = self.position() + len(self.get_starttag_text() or "")
         elif (
             self.in_heading
@@ -138,6 +151,11 @@ class SectionFinder(HTMLParser):
             self.start = self.body.index(">", here) + 1
             heading = self.body[self.heading_from : self.heading_to or here]
             self.title = plain_text(heading).strip()
+        elif tag == "hgroup" and self.group_start is not None:
+            # The eyebrow goes with the title it stands over.
+            if self.start is not None:
+                self.start = self.body.index(">", self.position()) + 1
+            self.group_start = None
         elif tag == "section":
             if self.depth == self.section_depth and self.end is None:
                 self.end = self.position()
