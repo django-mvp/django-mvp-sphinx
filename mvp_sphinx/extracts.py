@@ -151,11 +151,10 @@ class SectionFinder(HTMLParser):
             self.start = self.body.index(">", here) + 1
             heading = self.body[self.heading_from : self.heading_to or here]
             self.title = plain_text(heading).strip()
-        elif (
-            tag == "hgroup" and self.group_start is not None and self.start is not None
-        ):
+        elif tag == "hgroup" and self.group_start is not None:
             # The eyebrow goes with the title it stands over.
-            self.start = self.body.index(">", self.position()) + 1
+            if self.start is not None:
+                self.start = self.body.index(">", self.position()) + 1
             self.group_start = None
         elif tag == "section":
             if self.depth == self.section_depth and self.end is None:

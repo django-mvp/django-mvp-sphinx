@@ -19,7 +19,6 @@ VOID_TAGS = frozenset(
         "br",
         "col",
         "embed",
-        "hgroup",
         "hr",
         "img",
         "input",

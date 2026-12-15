@@ -257,6 +257,15 @@ class TestSectionFinder:
         assert found.title == "Page"
         assert rest == '<section id="page">\n\n<p>Lead.</p>\n</section>\n'
 
+    def test_a_title_group_without_a_heading_is_forgotten(self) -> None:
+        body = (
+            '<section id="page">\n<hgroup class="daisy-sphinx-title-group"><p>x</p>'
+            "</hgroup>\n<p>Lead.</p>\n<h2>Next</h2>\n</section>\n"
+        )
+        found = SectionFinder(body)
+
+        assert body[found.heading_start :].startswith("<h2>")
+
     def test_a_plain_hgroup_is_not_taken_for_the_title_group(self) -> None:
         body = self.GROUPED.replace("daisy-sphinx-title-group", "other")
         found = SectionFinder(body)
