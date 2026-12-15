@@ -750,7 +750,7 @@ requires-dist = [
     { name = "django-flex-menus", specifier = ">=0.4.5,<0.5" },
     { name = "django-mvp", specifier = ">=0.51.0,<0.53" },
     { name = "snowballstemmer", specifier = ">=2.2" },
-    { name = "sphinx-daisyui", specifier = ">=0.4.0,<0.5" },
+    { name = "sphinx-daisyui", specifier = ">=0.4.0,<0.6" },
 ]
 
 [package.metadata.requires-dev]
@@ -2253,7 +2253,7 @@ wheels = [
 
 [[package]]
 name = "sphinx-daisyui"
-version = "0.4.0"
+version = "0.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "docutils" },
@@ -2262,9 +2262,9 @@ dependencies = [
     { name = "sphinx" },
     { name = "sphinxcontrib-serializinghtml" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/17/5e/05316ef85e168b311e42772f4b9cdfdaa117f26757690f7478072d594899/sphinx_daisyui-0.4.0.tar.gz", hash = "sha256:a8a2ff98ee01bec3a5c78c92e9c1c196086d492423426a91060d050bbdee520a", size = 129253, upload-time = "2026-12-11T19:22:25.904Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d6/bb/f3813ec696b2614574256f680f7b4e4a183963ba8f97af6640947f7d5cc3/sphinx_daisyui-0.5.0.tar.gz", hash = "sha256:3e61043477d2c8cc6e1ab17eab637778f38ad0041995cba61706871c49d9cd4e", size = 131834, upload-time = "2026-12-15T17:59:08.226Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/27/c1/a32419fff834d418ba23348717ec6813e06fdaae693b64783b46fc87ba8b/sphinx_daisyui-0.4.0-py3-none-any.whl", hash = "sha256:eb9582a88759cffc6eecbc6f9caba2177dff54a2fe06940e36deb07b5df72021", size = 129886, upload-time = "2026-12-11T19:22:24.797Z" },
+    { url = "https://files.pythonhosted.org/packages/3e/d7/e27294f3f0e929a9a8437c5671cedfc10e77804e75f964914f67438417e8/sphinx_daisyui-0.5.0-py3-none-any.whl", hash = "sha256:aae4fb32dd9057ecbfb9fa9f029f6dafc77d6c7c30285f152adf71347059b25c", size = 132935, upload-time = "2026-12-15T17:59:07.047Z" },
 ]
 
 [[package]]
