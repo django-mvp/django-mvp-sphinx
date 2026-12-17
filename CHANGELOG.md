@@ -22,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.13.6] - 2026-12-17
+
 ### Changed
 
 - sphinx-daisyui 0.6 is allowed, as well as 0.4 and 0.5.
