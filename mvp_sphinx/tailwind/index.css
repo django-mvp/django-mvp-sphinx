@@ -1,0 +1,7 @@
+/* The classes django-mvp-sphinx writes, for a project's Tailwind build to import.
+   MvpSphinxConfig.tailwind_css names this file. It defines no rule of its own and
+   carries no theme or daisyUI: the importing build supplies both. The package's
+   stylesheets under static/ are linked by its templates and are not part of it. */
+
+/* Every class written in the templates and the Python. */
+@source "..";
