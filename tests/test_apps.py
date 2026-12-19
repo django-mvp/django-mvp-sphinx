@@ -1,4 +1,4 @@
-"""The Tailwind file a project imports lists every class the package writes."""
+"""The app configuration, and the Tailwind file it names for a project's build."""
 
 import re
 import shutil
@@ -110,7 +110,7 @@ def tailwind(tmp_path_factory):
     subprocess.run(install, cwd=root, check=True, capture_output=True)  # noqa: S603
 
     def build(name, imports):
-        """Build an entry stylesheet that imports these files, and return its classes."""
+        """Build an entry stylesheet importing these files, and return its classes."""
         entry = root / name / "entry.css"
         entry.parent.mkdir()
         lines = ['@import "tailwindcss" source(none);', '@plugin "daisyui";']
