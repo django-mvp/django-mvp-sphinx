@@ -96,6 +96,28 @@ It draws every menu exactly as django-mvp's does, and draws the contents' entrie
 with the toggles that open them. The project won't start with another sidebar
 renderer, unless it is a subclass of this one.
 
+The package's templates use Tailwind and daisyUI classes, so your project's
+Tailwind build has to produce them. The package ships
+`mvp_sphinx/tailwind/index.css`, a Tailwind source file that scans the installed
+package for every class it writes, and `MvpSphinxConfig.tailwind_css` names it.
+A project built with django-mvp's `mvp_tailwind` command picks it up from
+`INSTALLED_APPS` on its next build, with nothing to configure:
+
+```bash
+python manage.py mvp_tailwind build
+```
+
+A project with a Tailwind build of its own imports the file from its entry
+stylesheet instead, with the path from that stylesheet to the installed package:
+
+```css
+@import "../.venv/lib/python3.13/site-packages/mvp_sphinx/tailwind/index.css";
+```
+
+The file lists classes and defines no rules of its own, and it carries no daisyUI
+or theme: your build supplies both. The package's own stylesheets, such as
+`mvp_sphinx/page.css`, are linked by its templates and are not part of it.
+
 ### 2. Set up Sphinx
 
 Add the package's extension and the theme to your Sphinx project's `docs/conf.py`:
@@ -1692,6 +1714,10 @@ uv sync
 uv run pytest
 uv run pre-commit install
 ```
+
+The test of the Tailwind source file installs Tailwind and daisyUI from npm and
+builds the file, so it needs Node and the network. It is skipped where `npm` is
+not installed.
 
 ### The demo
 
