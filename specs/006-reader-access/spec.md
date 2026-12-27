@@ -1,237 +1,126 @@
-# Feature Specification: Let the project decide who can read its documentation
+# FS-006: Who can read the documentation
 
-**Feature Branch**: `006-reader-access`
+**Serves**: G5 (The project decides who may read its docs, public or signed-in)
 
-**Created**: 2026-09-30
+A host project decides, for each documentation app it mounts, who may read it: everyone, which is the default, only signed-in people, or people who pass a rule of its own, such as belonging to a group or holding a permission. The rule is the `check` every django-mvp mounted app already has, so limiting the docs to signed-in people is one import and one keyword, and the package adds no setting of its own. A reader the rule admits sees the documentation exactly as if there were no rule. A reader it excludes finds no trace of it: no menu entry, no contents, no name in the application shell, and no page, image or download at any address under the documentation app, answered the same way whatever is behind the address. A visitor who isn't signed in is sent to sign in and brought back to the page they asked for; a signed-in person the rule excludes gets the site's ordinary forbidden page. The rule is asked on every request, so a change in someone's standing counts on their next request, and a rule that raises is a server error, never a page served on a guess. Two audiences are two documentation apps, each with its own rule.
 
-**Status**: Draft
+## User stories
 
-**Serves**: G5 · **Roadmap**: R5 · **Issue**: [#9](https://github.com/django-mvp/django-mvp-sphinx/issues/9)
+### US-1 — A developer chooses who may read a documentation app
 
-**Input**: "Some projects publish their user guide, while others keep it for signed-in people or a
-particular group. The project should be able to choose, and people it excludes should see neither
-the pages nor the menu entry that leads to them."
+**Acceptance scenarios**
 
-## Overview
+1. **Given** a documentation app created without a `check`, **When** a visitor who isn't signed in requests its front page, a page, an image or a download, **Then** each is served, and the host project's pages show the app's menu entry.
+2. **Given** a documentation app created with `check=user_is_authenticated` from `flex_menu.checks`, **When** a signed-in person and a visitor who isn't signed in request its pages, **Then** the signed-in person is served and the visitor is not.
+3. **Given** a documentation app created with `check=user_in_any_group("<group>")`, **When** a member of the group and a signed-in person outside it request its pages, images and downloads, **Then** the member is served and the other is refused.
+4. **Given** a documentation app created with `check=user_has_any_permission("<permission>")`, **When** a person granted the permission and one without it request a page, **Then** the first is served and the second is refused.
+5. **Given** a documentation app created with `check=user_is_staff`, or any function of the request of the host project's own, **When** readers request its pages, **Then** each is admitted or refused as the function answers for their request.
+6. **Given** a documentation app created with `check=False`, **When** a superuser requests a page, **Then** they are refused, and no host page offers them the app's menu entry.
+7. **Given** any rule, **When** a member of staff or a superuser the rule does not admit requests a page, **Then** they are refused like anyone else.
 
-A host project decides, for each documentation app it mounts, who may read it: everyone, only
-signed-in people, or people who pass a rule of its own, such as belonging to a group. A reader the
-rule lets in sees the documentation exactly as before. A reader it excludes finds no trace of it in
-the site: no menu entry, no contents, and no page, image or download at any address under the
-documentation app. A visitor who isn't signed in is asked to sign in and brought back to the page
-they wanted. A signed-in person the rule excludes gets the site's ordinary forbidden response.
+### US-2 — A developer serves different documentation to different readers
 
-A documentation app with no rule set stays readable by everyone, as it is today.
+**Acceptance scenarios**
 
-This feature limits access to what the documentation app serves. It builds on the pages served by
-[#4](https://github.com/django-mvp/django-mvp-sphinx/issues/4). The contents in the sidebar
-([#5](https://github.com/django-mvp/django-mvp-sphinx/issues/5)) and search
-([#10](https://github.com/django-mvp/django-mvp-sphinx/issues/10)) are their own features. This one
-only requires that an excluded reader never reaches them.
+1. **Given** two documentation apps mounted at their own prefixes, one open to everyone and one limited to staff, **When** a visitor who isn't signed in, a signed-in person and a member of staff each view a host page, **Then** the visitor and the signed-in person see only the open app's menu entry and the member of staff sees both.
+2. **Given** the same two apps, **When** each of those readers requests a page of each app, **Then** the open app serves all three, and the staff app serves the member of staff, sends the visitor to sign in and gives the signed-in person the forbidden page.
+3. **Given** two documentation apps with different rules, **When** either rule admits or refuses a reader, **Then** the other app and the host project's own pages answer that reader as they would without it.
 
-## Clarifications
+### US-3 — A reader the rule admits reads the documentation as if there were no rule
 
-### Session 2026-09-30
+**Acceptance scenarios**
 
-- Q: What does a reader the rule excludes get when they request a documentation address? → A: A
-  visitor who isn't signed in is sent to the host project's sign-in page and, once signed in, back
-  to the address they asked for. A signed-in person the rule excludes gets the host project's
-  ordinary forbidden response. Neither gets a page, an image or a download. Integrated into FR-005
-  and FR-006 and User Story 2.
-- Q: Who can read a documentation app whose host project sets no rule? → A: Everyone, which is how
-  pages are served before this feature. Integrated into FR-002 and User Story 1.
-- Q: Can different pages of one documentation app have different readers? → A: No. The rule covers
-  the whole documentation app. A project whose docs have different audiences mounts one
-  documentation app per audience, each with its own docs build and its own rule. Integrated into
-  FR-001 and FR-011.
-- Q: Do the images and downloads a page links to follow the rule? → A: Yes. Every address under the
-  documentation app follows it, files included, so a reader excluded from a page can't fetch its
-  screenshots or downloads by address either. Integrated into FR-004.
-- Q: When does a change in a person's standing, such as signing in or joining a group, change what
-  they can read? → A: On their next request. The rule is asked on every request and nothing it
-  answered is remembered, so no restart and no fresh session is needed. Integrated into FR-009.
+1. **Given** a documentation app limited to signed-in people, **When** a signed-in person requests its front page, a page, an image or a download, **Then** each is the same response the app gives with no rule.
+2. **Given** a documentation app whose rule admits members of a group, **When** a member requests its front page, a page, an image or a download, **Then** each is served.
+3. **Given** a reader the rule admits, **When** they view any page of the host project, **Then** the app's menu entry is present and leads to the app's front page.
+4. **Given** a reader the rule admits, **When** they search the documentation app, **Then** the results page is served.
 
-## User Scenarios & Testing *(mandatory)*
+### US-4 — A visitor who isn't signed in is asked to sign in and brought back
 
-### User Story 1 - Keep the documentation for signed-in people (Priority: P1)
+**Acceptance scenarios**
 
-A host project whose user guide is for its own users, not the public, sets its documentation app
-to signed-in people only. A signed-in person reads the docs as before. A visitor who isn't signed in
-sees no menu entry for the docs, and a documentation address they have been given sends them to
-sign in, then on to the page.
+1. **Given** a documentation app whose rule refuses visitors who aren't signed in, **When** such a visitor requests its front page, a page, a nested page, an address with a query string, an image or a download, **Then** they are sent to the host project's sign-in page with the address they asked for, and the response carries none of the requested content.
+2. **Given** that visitor on the sign-in page, **When** they sign in, **Then** they arrive at the address they first asked for, its query string included.
+3. **Given** the same app, **When** the visitor requests an address with no page behind it, a page address without its trailing slash, or any address while the docs build does not exist yet, **Then** the answer is the same sign-in redirect, so it reveals nothing about which pages exist.
+4. **Given** a documentation app whose rule is a group or a rule of the host project's own, **When** a visitor who isn't signed in requests any of its pages, **Then** they are sent to sign in in the same way.
+5. **Given** the same app, **When** the visitor requests its results page, with or without a search, **Then** they are sent to sign in, as from any page.
 
-**Why this priority**: This is the choice most host projects with a private user guide need, and it
-is expressed without writing any code. It also establishes everything an excluded reader must not
-see, which the other stories reuse.
+### US-5 — A signed-in reader the rule excludes gets the site's forbidden page
 
-**Independent Test**: Mount a documentation app limited to signed-in people and request its front
-page, a nested page, an image and a download, first without signing in and then signed in. Render
-a host page in both states and look for the documentation's menu entry.
+**Acceptance scenarios**
 
-**Acceptance Scenarios**:
+1. **Given** a documentation app with a rule that refuses a signed-in person, **When** that person requests its front page, a page, a nested page, an image or a download, **Then** the response is the host project's ordinary forbidden page, with the forbidden status, and carries none of the requested content.
+2. **Given** the same app, **When** that person requests an address with no page behind it, a page address without its trailing slash, or any address while the docs build does not exist yet, **Then** the answer is the same forbidden page.
+3. **Given** the same app, **When** that person requests its results page, **Then** the answer is the forbidden page, with no result's title or passage in it.
 
-1. **Given** a documentation app the host project has not limited, **When** a visitor who isn't
-   signed in requests any of its pages, **Then** the page is served, and the menu entry is shown on
-   the host project's pages.
-2. **Given** a documentation app limited to signed-in people, **When** a signed-in person requests
-   any of its pages, images or downloads, **Then** each is served exactly as it is without a rule.
-3. **Given** the same app, **When** a visitor who isn't signed in requests any of its pages,
-   **Then** they are sent to the host project's sign-in page, and the response carries none of the
-   page's content.
-4. **Given** that visitor, **When** they sign in, **Then** they arrive at the documentation address
-   they first requested.
-5. **Given** the same app, **When** a visitor who isn't signed in views any page of the host
-   project, **Then** the documentation app's menu entry is absent.
-6. **Given** the same app, **When** a signed-in person views any page of the host project, **Then**
-   the menu entry is present and leads to the front page.
+### US-6 — A reader the rule excludes finds no trace of the documentation
 
----
+**Acceptance scenarios**
 
-### User Story 2 - Keep the documentation for a particular group (Priority: P2)
+1. **Given** a documentation app limited to signed-in people, **When** a visitor who isn't signed in views any page of the host project, **Then** the app's menu entry is absent.
+2. **Given** a documentation app whose rule a signed-in person fails, **When** that person views any page of the host project, **Then** the app's menu entry is absent.
+3. **Given** a signed-in person the rule excludes, **When** they are given the forbidden page, **Then** the application shell draws neither the documentation app's name nor its menu as the current app.
+4. **Given** a reader the rule excludes, **When** the sidebar, a page extract, the site's search or an AI assistant's tool asks for the app's pages on their behalf, **Then** nothing of the documentation is given.
 
-A host project whose documentation is for some of its users only, such as staff or members of a
-group, gives its documentation app a rule of its own. People who pass it read the docs. A
-signed-in person who doesn't pass it sees no menu entry, and a documentation address gets them the
-site's ordinary forbidden response.
+### US-7 — A reader whose standing changes is admitted on their next request
 
-**Why this priority**: The issue names a particular group as a case the project must be able to
-choose, but fewer host projects need it than need signed-in only, and User Story 1 already covers
-what an excluded reader must not see.
+**Acceptance scenarios**
 
-**Independent Test**: Mount a documentation app with a rule admitting members of one group. Request
-its pages and files as a member, as a signed-in person outside the group, and as a visitor who
-isn't signed in, and render a host page as each.
+1. **Given** a visitor refused by a rule that admits signed-in people, **When** they sign in and make their next request, **Then** the documentation is served and the menu entry appears, with no restart of the site.
+2. **Given** a signed-in person refused by a rule that admits members of a group, **When** they are added to the group and make their next request, **Then** the documentation is served and the menu entry appears.
 
-**Acceptance Scenarios**:
+### US-8 — A developer sees a rule that fails as a server error
 
-1. **Given** a documentation app with a rule of the host project's own, **When** a person the rule
-   admits requests any of its pages, images or downloads, **Then** each is served.
-2. **Given** the same app, **When** a signed-in person the rule excludes requests any of its pages,
-   images or downloads, **Then** the response is the host project's ordinary forbidden response,
-   with the forbidden status, and carries none of the requested content.
-3. **Given** the same app, **When** a visitor who isn't signed in and whom the rule excludes
-   requests any of its pages, **Then** they are sent to the sign-in page, as in User Story 1.
-4. **Given** the same app, **When** a person the rule excludes views any page of the host project,
-   **Then** the documentation app's menu entry is absent, and a person the rule admits sees it.
-5. **Given** a rule of the host project's own that admits people by a permission rather than a
-   group, **When** people with and without that permission request a page, **Then** each is
-   admitted or refused as the rule says.
+**Acceptance scenarios**
 
----
+1. **Given** a documentation app whose rule raises an error, **When** a reader requests any of its pages, **Then** the request fails as a server error and no page is served.
+2. **Given** the same app, **When** a reader views a host page that draws the app's menu entry, **Then** that page fails as a server error too.
 
-### User Story 3 - Different documentation for different readers (Priority: P3)
+## Behaviour
 
-A host project with a user guide for everyone and an administrator's guide for staff mounts two
-documentation apps, each with its own rule. Each reader sees the documentation meant for them and
-no trace of the other.
+### The rule
 
-**Why this priority**: Two audiences are a less common need, and they follow from giving each
-documentation app its own rule. The single-app stories above work without it.
+- `DocumentationApp` (`mvp_sphinx/mounted.py`) is a django-mvp `MountedApp`, and its reader rule is the inherited `check`, passed by keyword: `DocumentationApp(build_dir=..., check=...)`. It takes `True` (everyone, the default), `False` (no one), or a function of the request. The ready-made functions are those in `flex_menu.checks` from django-flex-menus, already a dependency: `user_is_authenticated`, `user_is_staff`, and the factories `user_in_any_group(*groups)` and `user_has_any_permission(*perms)`. The package adds no setting, wrapper, alias or rule function of its own (ADR 0004).
+- A `check` that is not a function is read as yes or no, so a non-empty string such as `"staff"` admits everyone (README "Choosing who can read it").
+- django-mvp calls the rule through `MountedApp.has_permission` on every request, and often more than once in one, since the menu entry asks it as well as the page. Nothing it answers is kept beyond the request, so a change in standing counts on the next request. There is no staff or superuser bypass.
+- A rule that needs the documentation app itself overrides `has_permission` on a `DocumentationApp` subclass (ADR 0004, "Revisit if").
 
-**Independent Test**: Mount two documentation apps, one open to everyone and one limited to staff,
-and request pages of each and render a host page as a visitor, a signed-in person and a staff
-member.
+### What a refused reader gets
 
-**Acceptance Scenarios**:
+- django-mvp's `MountedApp.bind` wraps every view the mount resolves and asks `MountedApp.refusal` before the view runs, so every address under the prefix is covered: the front page, every page, `_images/` and `_downloads/` files, the results page at `search/` (FS-007), the sidebar's `contents/` address (FS-002) and any address a later feature adds. The view never runs for a refused reader, so the answer cannot depend on what the build holds or whether it exists, and a page address without its slash is refused before `PageView.get` could redirect it.
+- A refused visitor who isn't signed in gets `redirect_to_login(request.get_full_path())`, Django's redirect to `LOGIN_URL` with `next` set; Django's `LoginView` sends them back to it once signed in. A refused signed-in person gets `PermissionDenied`, which the host project's 403 handler answers.
+- The host project's `CommonMiddleware` redirects the prefix without its slash (`/docs`) to `/docs/` for every reader before any documentation app runs, and `/docs/` is then refused as usual.
+- An error the rule raises propagates as a server error. The menu entry asks the same rule, so the error also shows on every host page that draws the entry, the sign-in page included.
 
-1. **Given** two documentation apps with different rules, **When** a reader one admits and the
-   other excludes views the host project's pages, **Then** only the admitting app's menu entry is
-   present.
-2. **Given** the same two apps, **When** that reader requests pages of each, **Then** the admitting
-   app's pages are served and the excluding app's pages are refused, each as its own rule says.
-3. **Given** a person whose standing changes between two requests, such as signing in or being
-   added to the admitting group, **When** they make the next request, **Then** what they can read
-   and which menu entries they see follow their new standing, with no restart of the site.
+### Where the reader never sees the documentation
 
----
+- `DocumentationApp.menu_item()`, django-mvp's, shows the entry only when the rule admits the request. `MountedApp.for_request` drops a refused app, so a refused request, the forbidden page included, draws no app name, title segment or app menu, and `claiming_menu` skips it, so the app's menu, which holds the contents (FS-002), never claims a host page for a refused reader.
+- Code that gives the app's pages outside its own addresses asks the rule itself: `DocumentationPages` for the site's search (FS-007), `DocumentationApp.page_markup` for page extracts (FS-009), and the assistant's tools (FS-012).
 
-### Edge Cases
+## Decisions
 
-- An address under a documentation app with no page behind it is refused to an excluded reader in
-  the same way as an address with a page, so the refusal never reveals which pages exist.
-- A documentation app whose docs build doesn't exist yet refuses an excluded reader in the same way
-  as one whose build exists.
-- An address without its trailing slash is refused to an excluded reader rather than redirected, so
-  the redirect never confirms that a page exists.
-- An excluded reader never sees the documentation's contents, its page titles or its name in any
-  part of the application shell, including on the host project's own pages.
-- A rule that admits no one hides the documentation app from every reader, without the host project
-  having to unmount it.
-- A rule raising an error is a fault in the host project. It fails as a server error, never as
-  serving the page.
+Full reasoning, rejected alternatives and history: [decisions.md](decisions.md). Research: [research.md](research.md).
 
-## Requirements *(mandatory)*
+- **The reader rule is django-mvp's `check`**, with no setting of the package's own, so a documentation app is refused exactly as every other mounted app in the host project (ADR 0004).
+- **Three choices: everyone (the default), signed-in people, or a rule of the host's own**; a group or a permission is a rule of the host's own, using `flex_menu.checks`.
+- **One rule per documentation app**, never per page; two audiences are two apps, each with its own build (`CONSTITUTION.md` Article XII).
+- **Sign-in for visitors, the forbidden page for signed-in people**, rather than "not found", so a shared link works for anyone who can sign in.
+- **Files follow the rule**, and a refusal never reveals what exists.
+- **Asked on every request**; **no staff or superuser bypass**; **a failing rule is a server error**, on the app's pages and on every host page that draws its menu entry.
+- **The prefix without its slash is the host's redirect**, the same for every reader.
 
-### Functional Requirements
+## Out of scope
 
-- **FR-001**: The host project MUST be able to set who may read each documentation app, separately
-  for each one it mounts. (US1, US2, US3)
-- **FR-002**: A documentation app with no rule set MUST be readable by everyone, signed in or not.
-  (US1)
-- **FR-003**: The host project MUST be able to limit a documentation app to signed-in people by
-  choosing that option, without writing a rule of its own. It MUST also be able to supply a rule of
-  its own that decides from the request, which covers group membership, permissions and anything
-  else the request tells it. (US1, US2)
-- **FR-004**: The rule MUST apply to every address under the documentation app: every page, the
-  front page, every image and every download, and any address later features add to the
-  documentation app. (US1, US2)
-- **FR-005**: A request the rule refuses from a visitor who isn't signed in MUST be sent to the host
-  project's sign-in page, which returns the visitor to the requested address once they sign in.
-  (US1, US2)
-- **FR-006**: A request the rule refuses from a signed-in person MUST get the host project's
-  ordinary forbidden response, with the forbidden status. (US2)
-- **FR-007**: A refused request MUST NOT return any content from the docs build, and MUST be
-  answered the same way whether or not a page or file exists at the address, whether or not the
-  docs build exists, and whether or not the address has its trailing slash. (US1, US2)
-- **FR-008**: A reader the rule excludes MUST NOT be shown the documentation app's menu entry, its
-  contents, or any page title or name from it, on any page of the host project. A reader the rule
-  admits MUST see the menu entry wherever the host project placed it. (US1, US2, US3)
-- **FR-009**: The rule MUST be asked on every request, so a change in a person's standing takes
-  effect on their next request without restarting the site. (US3)
-- **FR-010**: A reader the rule admits MUST be served every page, image and download exactly as the
-  same documentation app serves it without a rule. (US1, US2)
-- **FR-011**: Each documentation app's rule MUST affect only that documentation app's addresses and
-  menu entry, never another documentation app's or the host project's other pages. (US3)
-- **FR-012**: An error raised by the host project's rule MUST surface as a server error and MUST NOT
-  cause the request to be served. (US2)
+- Serving the pages, images and downloads the rule admits: FS-001.
+- The contents in the sidebar, and its `contents/` address: FS-002.
+- How searching works, and the site's search leaving out an app a reader may not read: FS-007.
+- Page extracts shown elsewhere: FS-009. The assistant's tools: FS-012. Live examples, whose own pages keep the host's own rules: FS-008.
+- The demo's staff guide and its sign-in page: FS-013.
+- Different readers for different pages of one documentation app: not offered; mount one app per audience.
+- The host project's sign-in page, and its own pages that link into the documentation: the host project's concern.
 
-### Key Entities
+## Code
 
-- **Documentation app**: the mounted app that serves one docs build under one URL prefix. This
-  feature gives it a rule for who may read it, which defaults to everyone.
-- **Reader rule**: the host project's answer, for one request, to whether the person making it may
-  read the documentation app. It is one of: everyone, signed-in people only, or a rule of the host
-  project's own that decides from the request.
-- **Excluded reader**: a person the documentation app's rule refuses on a given request. They are
-  either not signed in (and are asked to) or signed in and refused.
-
-## Success Criteria *(mandatory)*
-
-### Measurable Outcomes
-
-- **SC-001**: A host project can make its documentation public, limit it to signed-in people, or
-  limit it by a rule of its own such as group membership, and each takes one setting on the
-  documentation app. Limiting to signed-in people needs no code.
-- **SC-002**: For every choice, a reader the rule excludes receives no page, image or download from
-  any address under the documentation app, and no response to them differs by whether the address
-  has something behind it.
-- **SC-003**: On every page of the host project, the documentation app's menu entry is present for
-  every reader the rule admits and absent for every reader it excludes.
-- **SC-004**: A documentation app mounted without a rule serves every page, image and download to
-  everyone, exactly as before this feature.
-- **SC-005**: A visitor who isn't signed in and follows a link to a limited page reaches that page
-  after signing in, with no other navigation.
-
-## Assumptions
-
-- The host project has a sign-in page wherever it limits documentation to signed-in people or to a
-  rule that excludes visitors who aren't signed in. Providing one is the host project's concern.
-- The rule covers a whole documentation app. Different readers for different pages means mounting
-  one documentation app per audience (CONSTITUTION.md Article XII, one docs build per documentation
-  app).
-- The rule is the only thing that decides. Staff and superusers get no bypass unless the host
-  project's rule admits them.
-- The host project's own pages that link into the documentation, outside the documentation app and
-  its menu entry, are the host project's concern.
-- Search results ([#10](https://github.com/django-mvp/django-mvp-sphinx/issues/10)) are served under
-  the documentation app, so this rule already governs who can search. Search itself is #10's.
+- `mvp_sphinx/mounted.py` (`DocumentationApp`, its `check` option as documented in the class docstring; `DocumentationApp.page_markup` and `DocumentationPages.__call__`, which call `has_permission`)
+- django-mvp `mvp/mounted.py` (`MountedApp.check`, `MountedApp.bind`, `MountedApp.has_permission`, `MountedApp.refusal`, `MountedApp.menu_item`, `MountedApp.for_request`, `MountedApp.claiming_menu`); django-flex-menus `flex_menu/checks.py` (`user_is_authenticated`, `user_is_staff`, `user_in_any_group`, `user_has_any_permission`)
+- Docs: `README.md` ("Choosing who can read it", "Several documentation apps"), `CONTEXT.md` (**Reader rule**), `CONSTITUTION.md` Article XII, `docs/adr/0004-a-documentation-apps-reader-rule-is-its-mounted-app-check.md`

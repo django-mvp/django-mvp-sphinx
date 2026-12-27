@@ -1,10 +1,24 @@
-# Research — 006 Let the project decide who can read its documentation
+# FS-006 research
 
-Every claim about a dependency is read from the code the project resolves: the worktree's
+Built from:
+
+- https://github.com/django-mvp/django-mvp-sphinx/blob/fe4971310a6b8da328bf0dff7ffea8d41477ac26/specs/006-reader-access/research.md (all of it: the opening and R1 to R5)
+
+Each section below keeps its own numbers. An R-number or D-number, and an FR-, SC- or US-number, belongs to the old specification named in its section's "From" line: 006, letting the project decide who can read its documentation, now FS-006. "#4", "#5", "#9" and "#10" are issues of this repository: #9 is the issue 006 was written for, #4 serving pages, #5 the contents in the sidebar and #10 search; pull request #49 delivered 006. An "Article" is an article of `CONSTITUTION.md`. Line numbers belong to the package versions the research names (django-mvp 0.25.0, django-flex-menus 0.4.5 and 0.4.6, Django 6.1.1); what the code does now is in [decisions.md](decisions.md), "Where the code differs".
+
+## How this research was done
+
+From 006.
+
+Every claim about a dependency is read from the code the project resolves: the project's virtual environment,
 `.venv/lib/python3.13/site-packages/` (django-mvp 0.25.0, django-flex-menus 0.4.6, Django 6.1.1),
 plus the django-flex-menus 0.4.5 wheel from the package index for the declared floor.
 
-## R1 — `MountedApp.check` already is a reader rule
+## django-mvp's `check` and the refusal
+
+From 006.
+
+### R1 — `MountedApp.check` already is a reader rule
 
 `mvp/mounted.py` (django-mvp 0.25.0):
 
@@ -33,7 +47,29 @@ plus the django-flex-menus 0.4.5 wheel from the package index for the declared f
 The django-mvp docs (`docs/mounted-apps.md`, *Limiting who can reach an app*) describe the same
 contract, so this package can point at it rather than restate it.
 
-## R2 — `flex_menu.checks` gives the no-code choices
+### R4 — The sign-in round trip is Django's
+
+`redirect_to_login(next, login_url=None)` (`django/contrib/auth/views.py` l. 184) builds
+`LOGIN_URL?next=<address>`. `LoginView.get_success_url()` → `get_redirect_url()` (l. 40–58) honours
+`next` when `url_has_allowed_host_and_scheme` passes, which a same-site path does. The demo and the
+suite leave `LOGIN_URL` at its default `/accounts/login/`, served by
+`django.contrib.auth.urls` in `demo/urls.py`. SC-005 is demonstrable through the demo's own
+sign-in view.
+
+### R5 — Why `/docs` is not the app's to answer
+
+`mount("docs/", ...)` builds a `RoutePattern("docs/")` (`mvp/mounted.py` l. 439–448), which `/docs`
+does not match. With nothing matching, `CommonMiddleware.process_response` sees the 404 and, since
+`/docs/` resolves, redirects there (`django/middleware/common.py` l. 62, 100). That runs for every
+reader, whatever is mounted and whatever the build holds, so it reveals nothing about pages. The
+next request, `/docs/`, is refused as usual. Every address the documentation app itself answers
+starts with the prefix and its slash.
+
+## The ready-made rules
+
+From 006.
+
+### R2 — `flex_menu.checks` gives the no-code choices
 
 `flex_menu/checks.py`, identical names in 0.4.5 (wheel) and 0.4.6 (installed):
 
@@ -50,7 +86,11 @@ the `**kwargs` signature accepts. flex-menus' own `MenuItem.check` calls `_check
 django-flex-menus is already a declared dependency, imported directly for each app's `Menu`
 (`pyproject.toml`), so pointing hosts at `flex_menu.checks` adds nothing to the dependency tree.
 
-## R3 — Probe on this branch's base (c1ae4f8)
+## What the base already did
+
+From 006.
+
+### R3 — Probe on this branch's base (c1ae4f8)
 
 A throwaway test module, deleted afterwards, mounted the demo's app with `check` set by
 `monkeypatch`:
@@ -68,21 +108,3 @@ A throwaway test module, deleted afterwards, mounted the demo's app with `check`
 
 So every requirement already holds on the base. The feature's work is to pin it with tests,
 document it, and show it in the demo.
-
-## R4 — The sign-in round trip is Django's
-
-`redirect_to_login(next, login_url=None)` (`django/contrib/auth/views.py` l. 184) builds
-`LOGIN_URL?next=<address>`. `LoginView.get_success_url()` → `get_redirect_url()` (l. 40–58) honours
-`next` when `url_has_allowed_host_and_scheme` passes, which a same-site path does. The demo and the
-suite leave `LOGIN_URL` at its default `/accounts/login/`, served by
-`django.contrib.auth.urls` in `demo/urls.py`. SC-005 is demonstrable through the demo's own
-sign-in view.
-
-## R5 — Why `/docs` is not the app's to answer
-
-`mount("docs/", ...)` builds a `RoutePattern("docs/")` (`mvp/mounted.py` l. 439–448), which `/docs`
-does not match. With nothing matching, `CommonMiddleware.process_response` sees the 404 and, since
-`/docs/` resolves, redirects there (`django/middleware/common.py` l. 62, 100). That runs for every
-reader, whatever is mounted and whatever the build holds, so it reveals nothing about pages. The
-next request, `/docs/`, is refused as usual. Every address the documentation app itself answers
-starts with the prefix and its slash.
