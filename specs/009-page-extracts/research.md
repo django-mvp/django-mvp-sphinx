@@ -1,12 +1,24 @@
-# Research: Show a documentation page in the page info dialog
+# FS-009 research
+
+Built from:
+
+- https://github.com/django-mvp/django-mvp-sphinx/blob/fe4971310a6b8da328bf0dff7ffea8d41477ac26/specs/010-page-extracts/research.md (the whole file: its opening, the note that there were no planning notes, what the screens need, what the sketch faked, the settled questions and what already existed)
+
+Each section below keeps its own numbers, and every one of them belongs to old specification 010 (showing a documentation page in the page info dialog, written for issue #100), named in each section's "From 010." line: a D-number is one of that specification's decisions, an FR- or SC-number one of its requirements or success criteria, and "User Story n" one of its stories, which are not this spec's US-numbers. A file named beside the text (`spec.md`, `plan.md`, `sketch.md`, `tasks.md`) belonged to that specification's own folder. Issue numbers are this repository's: #4 serving pages (FS-001), #9 the reader rule (FS-006) and #100 the issue 010 was written for. ADR 0003 is the decision, since replaced by ADR 0008 and then ADR 0009, that the package styled page content with its own stylesheet (`content.css`, scoped to `.mvp-sphinx-content`) and rewrote the body (`BodyRewriter`) for what CSS could not do. The text was written before and while the feature was built; what the code does now is in [decisions.md](decisions.md), "Where the code differs".
+
+## Where the findings were read
+
+From 010.
 
 Read against `main` at 4e92da3 and the approved sketch on this branch.
 
-## Planning notes
+### Planning notes
 
 The spec directory has no `planning-notes.md`. Nothing to answer.
 
 ## What the screens need, and how each is met
+
+From 010.
 
 From `sketch.md`, "What the screens need from the code".
 
@@ -43,13 +55,17 @@ From `sketch.md`, "What the screens need from the code".
 
 ## What the sketch faked, and what replaces it
 
+From 010.
+
 - **Extract code without tests** → rebuilt test-first in `mvp_sphinx/extracts.py`.
 - **Regular expression for links** → `HTMLParser` with offsets.
 - **Stylesheet link written into the content** → kept, as above. It is now a decision, not a fake.
 - **The demo screens** → kept as the demo's own pages. The demo is not distributed, and its screens
-  are where the walkthrough happens.
+  are where the feature is looked at in a browser.
 
 ## Settled questions
+
+From 010.
 
 - **Maths and live examples.** `LiveExamples.parts` already splits a body into markup and examples.
   The extract keeps the markup parts and drops the examples. Maths is left as Sphinx wrote it,
@@ -65,6 +81,8 @@ From `sketch.md`, "What the screens need from the code".
 - **The dialog's width** is django-mvp's and not this feature's (django-mvp/django-mvp#592).
 
 ## What already exists
+
+From 010.
 
 - `PageExtract` (the returned object): new code. Nothing in the repo or in django-mvp is a value
   carrying markup, a title and an address. A frozen dataclass from the standard library.
