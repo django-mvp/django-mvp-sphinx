@@ -1,8 +1,16 @@
-# Research — 001 Serve Sphinx documentation pages inside the application shell
+# FS-001 research
 
-**Spec**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md)
+Built from:
 
-## R1. What `sphinx-build -b json` writes
+- https://github.com/django-mvp/django-mvp-sphinx/blob/fe4971310a6b8da328bf0dff7ffea8d41477ac26/specs/001-serve-pages/research.md (all of it: R1 to R6)
+
+Each section below keeps its own numbers, and every one of them belongs to old specification 001 (serving pages), the one this spec was built from and named in each section's "From 001." line: a D-number is one of its decisions, an R-number from R1 to R6 a section of its research, an FR- or SC-number one of its requirements or success criteria, and "User Story n" or "US1" to "US6" one of its stories, which are not this spec's US-numbers. A T-number names a task in 001's task list, and DR-, COR- and SEC-numbers name findings of the reviews made while it was planned and built. A file named beside the text (`spec.md`, `plan.md`, `research.md`) belonged to 001's own folder. Issue numbers are this repository's: #4 is the issue 001 was written for, #5 the contents in the sidebar (FS-002), #6 On this page and previous and next (FS-003), #7 the styling of page content (FS-004), #8 the README quickstart and the demo (FS-013), #9 who may read (FS-006) and #10 search (FS-007). An "Article" is an article of `CONSTITUTION.md`, and G3 a goal in `GOALS.md`. The text was written before and while the feature was built; what the code does now where it differs is in [decisions.md](decisions.md), "Where the code differs".
+
+## What a docs build holds
+
+From 001.
+
+### R1. What `sphinx-build -b json` writes
 
 Probed with Sphinx 9.1.0 on a four-document project (front page with inline code in its title, a
 top-level page, a sub-folder index, a page nested two folders deep, an image, a `:download:`).
@@ -24,7 +32,11 @@ top-level page, a sub-folder index, a page nested two folders deep, an image, a 
   `objects.inv`, `last_build`, `.buildinfo`, `.doctrees/`, `_sources/*.txt` and `_static/`.
   `genindex.fjson` and `search.fjson` are ordinary page files (D12).
 
-## R2. The prototype and the dependency it drops
+## Where the serving code came from
+
+From 001.
+
+### R2. The prototype and the dependency it drops
 
 `wip/sphinx-docs-in-sidebar` on django-mvp (`mvp/integrations/sphinx_view/`) subclassed
 django-sphinx-view's `DocumentationView`. That view is 30 lines: it 404s any path without a
@@ -40,7 +52,11 @@ containment check, stripping markup from titles. What changes: the page lookup g
 containment check as files; the slash redirect fires only when the slashed address has a page
 (R5); parent links are made absolute; the contents menu and navigation extension stay out (#5).
 
-## R3. django-mvp's mounted apps (0.25.0)
+## Mounting in django-mvp, and several apps
+
+From 001.
+
+### R3. django-mvp's mounted apps (0.25.0)
 
 `mvp.mounted.MountedApp` takes keyword overrides only for attributes the class declares, builds
 its menu entry with `menu_item()` (current on every page of the app), and `mount(route, app)`
@@ -55,7 +71,11 @@ convention: each is derived from the app's namespace.
 Two mounts with the same instance namespace make `reverse()` ambiguous (Django warns with
 `urls.W005`), so each documentation app has its own `namespace`, defaulting to `docs`.
 
-## R4. The page heading and the shell's title
+## The page heading and the tab
+
+From 001.
+
+### R4. The page heading and the shell's title
 
 `page_view.html` draws `c-page.title`, an `<h1>`. The page body already opens with Sphinx's own
 `<h1>`, so the documentation template does not extend `page_view.html` and draws no
@@ -64,7 +84,11 @@ body, as the prototype did. `page.title` is still set, for the tab. django-mvp's
 already emits `.prose`, which gives the body readable defaults without any styling of Sphinx's
 own markup (that is #7).
 
-## R5. Addresses
+## Addresses and the boundary of the build
+
+From 001.
+
+### R5. Addresses
 
 - Django's `APPEND_SLASH` redirects only when the slashed address resolves. The documentation
   app's catch-all route resolves everything, so the view decides: it redirects a slashless
@@ -78,7 +102,11 @@ own markup (that is #7).
 - A page is only ever read as `.fjson` and rendered through the template. No other build file is
   returned as a file, whatever its name (FR-008).
 
-## R6. Sphinx in the development environment only
+## Serving without Sphinx
+
+From 001.
+
+### R6. Sphinx in the development environment only
 
 Tests build real docs with Sphinx (Article IV: exercise the package the way a host does, and the
 fixture then cannot drift from what Sphinx writes). Sphinx goes in the `dev` dependency group,
