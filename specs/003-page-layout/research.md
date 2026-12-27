@@ -1,11 +1,23 @@
-# Research — 003 Show a page's headings beside it, and links to the previous and next page
+# FS-003 research
 
-**Spec**: [spec.md](spec.md) · **Plan**: [plan.md](plan.md)
+Built from:
+
+- https://github.com/django-mvp/django-mvp-sphinx/blob/fe4971310a6b8da328bf0dff7ffea8d41477ac26/specs/003-page-headings-and-links/research.md (all of it: the opening and R1 to R6)
+
+Each section below keeps its own numbers. An R-number or D-number, and an FR-, SC- or US-number, belongs to the old specification named in its section's "From" line: 003, a page's headings and the links to the previous and next page, now FS-003. A T-number names a task in that specification's task list, and a file the text names beside it (`plan.md`, `tasks.md`) belonged to its own folder. Where the text names another specification as FS-001 (serving pages), FS-002 (the contents in the sidebar) or FS-004 (page content in the site's theme), it means the specification of that number now. "#4" to "#7" are issues of this repository: #6 is the issue 003 was written for, #4 serving pages, #5 the contents and #7 the styling of page content. An "Article" is an article of `CONSTITUTION.md`. The text was written before the page was laid out as sphinx-daisyui lays out its own; what the code does now is in [decisions.md](decisions.md), "Where the code differs".
+
+## How this research was done
+
+From 003.
 
 Premises read from the packages the project resolves: Sphinx 9.1.0, sphinxcontrib-serializinghtml
 2.0.0, django-mvp 0.25.0, django-cotton 2.6.1, all under `.venv/lib/python3.13/site-packages/`.
 
-## R1 — Sphinx already writes both pieces into every page's JSON
+## What the build already holds
+
+From 003.
+
+### R1 — Sphinx already writes both pieces into every page's JSON
 
 `sphinx/builders/html/__init__.py:564-642` (`get_doc_context`) returns, for every page:
 
@@ -22,7 +34,7 @@ navigation extension from FS-002: both pieces are per-page data already in the f
 **Consequence**: FR-011 holds by construction. The view reads two more keys of the page JSON it
 already loads.
 
-## R2 — The shape of `toc`
+### R2 — The shape of `toc`
 
 Probed against a scratch build (`sphinx-build -b json`, Sphinx 9.1.0):
 
@@ -57,7 +69,7 @@ A page with more than one top-level section (two `=====` headings) gives more th
 `<li>`. Sphinx takes the first as the page title (`env.titles`), so the first outer entry is the
 title and the others are headings below it.
 
-## R3 — The shape of `prev` / `next` links
+### R3 — The shape of `prev` / `next` links
 
 `sphinxcontrib/serializinghtml/__init__.py:68-73`: `get_target_uri` gives `''` for `index`,
 `folder/` for `folder/index`, and `name/` otherwise. `link` is that address made relative to the
@@ -78,7 +90,11 @@ Orphans and pages outside every toctree have no entry in `relations`, so `prev` 
 `None` (scenario 6). Hidden toctrees feed `relations` like visible ones (the demo's toctrees are
 all hidden and every page has neighbours).
 
-## R4 — What the shell's stylesheet provides
+## Drawing the page
+
+From 003.
+
+### R4 — What the shell's stylesheet provides
 
 The package ships no compiled Tailwind, and a class the packaged `mvp/static/css/django-mvp.css`
 does not emit does nothing (AGENTS.md, *The demo project*). Checked in that file: `xl:flex`,
@@ -89,7 +105,7 @@ does not emit does nothing (AGENTS.md, *The demo project*). Checked in that file
 are all emitted. `sm:col-start-2`, `top-20`, and arbitrary grid templates such as the prototype's
 `xl:grid-cols-[minmax(0,75ch)_13rem]` are **not**. The layout is built from emitted utilities only.
 
-## R5 — django-mvp's menu components cannot nest
+### R5 — django-mvp's menu components cannot nest
 
 `mvp/templates/cotton/menu/item.html` renders a `<li>` with one link and uses its slot only to
 decide a class; it draws no nested list. `menu/index.html` puts `role="navigation"` on a `<ul>`.
@@ -97,12 +113,12 @@ Neither can draw a heading tree. "On this page" is drawn with daisyUI's `menu` c
 a `<nav>` + nested `<ul>`, which daisyUI styles at every depth (`.menu li > ul`), in a component of
 this package.
 
-## R6 — The prototype
+### R6 — The prototype
 
 django-mvp branch `wip/sphinx-docs-in-sidebar`, `mvp/templates/mvp/sphinx_view/page.html`. It
 injected `doc.toc|safe` whole (title entry included) inside `<nav aria-labelledby>` and gated it on
 `display_toc`, and drew previous and next as two bordered link cards with `rel="prev"` /
-`rel="next"` under a `<nav aria-label>`. The owner reviewed the sketch and liked it. The plan keeps
+`rel="next"` under a `<nav aria-label>`. The owner reviewed the prototype and liked it. The plan keeps
 its placement and cards and changes two things: the title entry is dropped (FR-003), and the
 links are resolved against the request path, as the breadcrumbs already are (R3), rather than
 written out relative.
