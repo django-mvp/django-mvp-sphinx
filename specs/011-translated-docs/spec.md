@@ -6,7 +6,9 @@ A host project whose site is offered in several languages already lets Django ch
 
 ## User stories
 
-### US-1 — A developer builds translated documentation into one build for each language
+### US-1 — A developer builds translated documentation into one build for each language — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -21,7 +23,9 @@ A host project whose site is offered in several languages already lets Django ch
 9. **Given** catalogues for the language the documentation is written in, in its own form or a regional one, **When** the developer runs `build_docs`, **Then** that language is built once and the catalogues are not counted as a translation, so a source with only those is built straight into `build_dir`.
 10. **Given** two documentation apps, one translated and one not, **When** the developer runs `build_docs`, **Then** the translated one gets a build for each language and the other one build, and each is served.
 
-### US-2 — A developer's documentation app serves each request from the build for Django's active language
+### US-2 — A developer's documentation app serves each request from the build for Django's active language — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -32,7 +36,9 @@ A host project whose site is offered in several languages already lets Django ch
 5. **Given** a `build_dir` that is a function of the request, **When** a page is requested in any language, **Then** it is served from the folder the function returns, and the package makes no language choice of its own.
 6. **Given** language builds and an environment where Sphinx is not installed, **When** a reader requests a page, **Then** it is served.
 
-### US-3 — A developer changes between one build and language builds and is left with no old pages
+### US-3 — A developer changes between one build and language builds and is left with no old pages — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -44,14 +50,18 @@ A host project whose site is offered in several languages already lets Django ch
 6. **Given** a `build_dir` that holds no build, or holds a folder that is not a build, or a build of something else beside the language builds, **When** the developer runs `build_docs`, **Then** what is not the other layout is left where it is.
 7. **Given** a language folder in `build_dir` that is a link to another folder, **When** the developer runs `build_docs`, **Then** the link is removed and the folder it pointed to is left alone.
 
-### US-4 — A developer overrides the package's own words with the project's translation
+### US-4 — A developer overrides the package's own words with the project's translation — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** the package installed, **When** Django looks up the package's own strings in German, **Then** a German translation is found for every message the package shows.
 2. **Given** a project that puts its own translation of one of the package's strings in a `locale` folder ahead of the package's in `LOCALE_PATHS`, **When** that string is shown in that language, **Then** the project's translation is shown.
 
-### US-5 — A reader reads the documentation in the language they use for the site
+### US-5 — A reader reads the documentation in the language they use for the site — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -63,7 +73,9 @@ A host project whose site is offered in several languages already lets Django ch
 6. **Given** a page whose German catalogue leaves a paragraph untranslated, or a page with no catalogue at all, **When** a German reader opens it, **Then** the untranslated text appears in the source language within the German build.
 7. **Given** a reader who changes the site's language between two requests, **When** they open the next page, **Then** it is served from the build for the new language.
 
-### US-6 — A reader whose language has no build reads the nearest one
+### US-6 — A reader whose language has no build reads the nearest one — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -73,7 +85,9 @@ A host project whose site is offered in several languages already lets Django ch
 4. **Given** language builds and no build of the source language, such as an app with no `source_dir` serving documentation written in German, **When** any reader opens a page, **Then** it is served from the first language build, never answered as missing.
 5. **Given** Django's translation turned off, **When** a reader opens a page, **Then** it is served for the project's `LANGUAGE_CODE`, with the same fallback.
 
-### US-7 — A reader sees the package's own words around the page in their language
+### US-7 — A reader sees the package's own words around the page in their language — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 

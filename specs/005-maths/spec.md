@@ -6,7 +6,9 @@ Notation an author writes with Sphinx's `math` role or directive is typeset in t
 
 ## User stories
 
-### US-1 — A reader reads typeset maths in the site's theme
+### US-1 — A reader reads typeset maths in the site's theme — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -17,7 +19,9 @@ Notation an author writes with Sphinx's `math` role or directive is typeset in t
 5. **Given** typeset maths, **When** a screen-reader user reaches it, **Then** it is available to them as maths, not skipped or read as markup.
 6. **Given** a page with maths, **When** it is typeset, **Then** only what Sphinx marked as maths is read as notation, and a dollar sign or backslash elsewhere on the page, in the host project's shell included, is left as it is.
 
-### US-2 — A reader whose browser cannot typeset maths still reads it
+### US-2 — A reader whose browser cannot typeset maths still reads it — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -25,7 +29,9 @@ Notation an author writes with Sphinx's `math` role or directive is typeset in t
 2. **Given** a formula holding a command MathJax does not know, **When** the page is typeset, **Then** the command's name is shown in the theme's error colour, not MathJax's own red, and the rest of the formula and the other maths on the page are typeset.
 3. **Given** a formula MathJax cannot parse at all, **When** the page is typeset, **Then** that formula is marked as an error drawn from the theme's colours, and the other maths on the page is still typeset.
 
-### US-3 — A reader of a page with no maths loads nothing for it
+### US-3 — A reader of a page with no maths loads nothing for it — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -33,7 +39,9 @@ Notation an author writes with Sphinx's `math` role or directive is typeset in t
 2. **Given** a page of the host project's own, **When** a reader opens it, **Then** neither is loaded.
 3. **Given** a page whose only `\(` or `\[` is in a code sample, **When** a reader opens it, **Then** neither is loaded.
 
-### US-4 — A reader on a narrow screen reaches every part of a wide equation
+### US-4 — A reader on a narrow screen reaches every part of a wide equation — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -41,7 +49,9 @@ Notation an author writes with Sphinx's `math` role or directive is typeset in t
 2. **Given** an equation set out on its own line, **When** a keyboard-only reader moves focus through the page, **Then** they reach its scrolling region, named "Equation", or "Equation" and its number, and can scroll it, before typesetting and after.
 3. **Given** a numbered equation, **When** its region scrolls, **Then** the number stays outside the region, beside the equation.
 
-### US-5 — A reader follows a reference to a numbered equation
+### US-5 — A reader follows a reference to a numbered equation — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -49,7 +59,9 @@ Notation an author writes with Sphinx's `math` role or directive is typeset in t
 2. **Given** the number's link, **When** a screen-reader user reaches it, **Then** its name holds the number, such as "Link to this equation: (1)", so two equations' links have different names.
 3. **Given** a reference in the text to a numbered equation, **When** the reader follows it, **Then** the page shows that equation, below the shell's top bar.
 
-### US-6 — A developer gets maths typeset from a default Sphinx build, with nothing to add
+### US-6 — A developer gets maths typeset from a default Sphinx build, with nothing to add — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -58,7 +70,9 @@ Notation an author writes with Sphinx's `math` role or directive is typeset in t
 3. **Given** an environment where Sphinx cannot be imported, **When** a page with maths is requested, **Then** it is served with the library, as anywhere else.
 4. **Given** a build that renders maths as images, **When** a page with maths is served, **Then** the images are shown, and the library is loaded and finds nothing to typeset.
 
-### US-7 — A developer loads the typesetting library from a source of their own
+### US-7 — A developer loads the typesetting library from a source of their own — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 A project that does not accept a third-party script in its pages, which run with the reader's session, or that needs the library from another source, replaces the two script tags.
 

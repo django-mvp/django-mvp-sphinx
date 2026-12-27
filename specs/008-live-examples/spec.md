@@ -6,7 +6,9 @@ An author can put a live example on a page of the documentation: a page of the h
 
 ## User stories
 
-### US-1 — A developer puts a live example on a page with one directive
+### US-1 — A developer puts a live example on a page with one directive — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -18,7 +20,9 @@ An author can put a live example on a page of the documentation: a page of the h
 6. **Given** a docs build with no live examples in it, **When** its pages are requested, **Then** each page's body is served as Sphinx wrote it.
 7. **Given** an environment where Sphinx cannot be imported, **When** a page with a live example is requested, **Then** it renders the same as where Sphinx is installed.
 
-### US-2 — A reader uses a live example without leaving the documentation page
+### US-2 — A reader uses a live example without leaving the documentation page — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -29,7 +33,9 @@ An author can put a live example on a page of the documentation: a page of the h
 5. **Given** an example that is still loading, **When** the page is shown, **Then** the frame's place is held at its full height, and the source is already readable.
 6. **Given** a page read in the host's dark theme, **When** the example shows, **Then** it is in the dark theme too, because it is a page of the same site.
 
-### US-3 — A reader reads the code that makes the example
+### US-3 — A reader reads the code that makes the example — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -38,7 +44,9 @@ An author can put a live example on a page of the documentation: a page of the h
 3. **Given** a source in a language Sphinx highlights, **When** the page renders, **Then** its code is highlighted as a code block of that language is on the same page, and a `.html` file is highlighted as a Django template.
 4. **Given** a documentation app serving a docs build, **When** the host project changes a source file and rebuilds the docs, **Then** the next request for the page shows the new code without the site being restarted.
 
-### US-4 — A developer shows several files, or part of a file, beside an example
+### US-4 — A developer shows several files, or part of a file, beside an example — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -50,7 +58,9 @@ An author can put a live example on a page of the documentation: a page of the h
 6. **Given** one file named twice with different lines, **When** the page renders, **Then** each is named with its lines added, as `views.py 12-25`.
 7. **Given** an example whose source file changes, **When** the docs are rebuilt incrementally, **Then** the page is written again with the new code.
 
-### US-5 — A reader reaches both the example and its source at any width
+### US-5 — A reader reaches both the example and its source at any width — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -59,7 +69,9 @@ An author can put a live example on a page of the documentation: a page of the h
 3. **Given** an example asked to be stacked, **When** the page renders at any width, **Then** the source is under the frame.
 4. **Given** an example taller than its frame, or code taller than its pane, **When** the reader scrolls inside it, **Then** all of it can be read and used.
 
-### US-6 — A developer stacks one example, or every example of a build
+### US-6 — A developer stacks one example, or every example of a build — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -70,7 +82,9 @@ An author can put a live example on a page of the documentation: a page of the h
 5. **Given** a setting that is neither layout, **When** the docs are built, **Then** Sphinx warns and every example without the option is side by side.
 6. **Given** a docs build made before layouts existed, whose examples carry none, **When** a page is served, **Then** its examples are side by side.
 
-### US-7 — A developer writes the example's page without the application shell
+### US-7 — A developer writes the example's page without the application shell — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -80,7 +94,9 @@ An author can put a live example on a page of the documentation: a page of the h
 4. **Given** a page of the site whose template has the shell, **When** it is named as an example, **Then** it shows with the shell inside the frame.
 5. **Given** a host project's own `base.html` that extends `mvp/base.html`, **When** it uses live examples, **Then** that template does not change.
 
-### US-8 — A developer hears about a mistake in a directive when the docs are built
+### US-8 — A developer hears about a mistake in a directive when the docs are built — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -90,7 +106,9 @@ An author can put a live example on a page of the documentation: a page of the h
 4. **Given** a directive whose address is not a path of the site, such as `https://host/x`, `//host/x`, `/\host/x` or `host/x`, **When** the docs are built, **Then** Sphinx warns and the page gets no example and none of its sources.
 5. **Given** any of these, **When** Sphinx is run with `-W`, **Then** the build fails.
 
-### US-9 — A reader still has a working page when an example can't be shown
+### US-9 — A reader still has a working page when an example can't be shown — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 

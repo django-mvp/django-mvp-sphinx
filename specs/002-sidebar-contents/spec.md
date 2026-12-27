@@ -6,7 +6,9 @@ On every page of a documentation app, the app sidebar holds the contents: every 
 
 ## User stories
 
-### US-1 — A reader finds every page of the docs in the sidebar
+### US-1 — A reader finds every page of the docs in the sidebar — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -26,7 +28,9 @@ On every page of a documentation app, the app sidebar holds the contents: every 
 14. **Given** a documentation app mounted at a different address, **When** the contents is drawn, **Then** every entry leads to its page under that address, and every branch is fetched from it.
 15. **Given** a root document with no toctree at all, **When** a reader opens a page, **Then** the contents holds only the front page's entry.
 
-### US-2 — A reader opens any entry in place, and a page carries only the links it shows
+### US-2 — A reader opens any entry in place, and a page carries only the links it shows — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -38,7 +42,9 @@ On every page of a documentation app, the app sidebar holds the contents: every 
 6. **Given** a docs build with a page at `contents/`, **When** a reader asks for that address, **Then** the documentation app's branch fetching answers it, as `search/` belongs to its search, and the page is not served there.
 7. **Given** a reader the documentation app's reader rule turns away, **When** the sidebar asks for an entry's pages, **Then** the answer is the one any page of the app gives that reader.
 
-### US-3 — A reader sees where they are in the docs
+### US-3 — A reader sees where they are in the docs — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -51,7 +57,9 @@ On every page of a documentation app, the app sidebar holds the contents: every 
 7. **Given** a page's address with a query string, **When** the page renders, **Then** the same entry is marked as without one.
 8. **Given** a reader on a page whose entry is below the sidebar's fold, **When** the page loads, or the sidebar opens on a phone, **Then** the page's entry is scrolled into the middle of the sidebar.
 
-### US-4 — A reader sees a rebuilt docs build in the sidebar without a restart
+### US-4 — A reader sees a rebuilt docs build in the sidebar without a restart — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -63,7 +71,9 @@ On every page of a documentation app, the app sidebar holds the contents: every 
 6. **Given** a rebuild in progress when a request arrives, **When** the page is served, **Then** the contents is the old tree or the new one, never an error and never a mixture.
 7. **Given** a documentation app that serves a build for each language or each site, **When** requests for different builds alternate, **Then** each page draws the contents of the build it is served from, and each build's file is read once until it changes.
 
-### US-5 — A developer gets the contents from one Sphinx extension and one renderer setting
+### US-5 — A developer gets the contents from one Sphinx extension and one renderer setting — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -76,7 +86,9 @@ On every page of a documentation app, the app sidebar holds the contents: every 
 7. **Given** any page that draws the sidebar, **When** it renders, **Then** the contents' script and styles come with the sidebar.
 8. **Given** a server where Sphinx cannot be imported, **When** the project creates a documentation app and serves its pages, **Then** nothing fails for want of Sphinx.
 
-### US-6 — An author chooses how a page appears in the sidebar
+### US-6 — An author chooses how a page appears in the sidebar — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -93,7 +105,9 @@ On every page of a documentation app, the app sidebar holds the contents: every 
 11. **Given** a setting with a value it doesn't take, **When** the docs are built, **Then** the build fails, naming the page.
 12. **Given** a navigation file written before the extension recorded these settings, **When** the contents is drawn, **Then** every page is drawn as one with neither setting.
 
-### US-7 — A developer adds something to each entry
+### US-7 — A developer adds something to each entry — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -101,7 +115,9 @@ On every page of a documentation app, the app sidebar holds the contents: every 
 2. **Given** the same project, **When** a reader opens a closed entry, **Then** the fetched entries carry it too.
 3. **Given** the block, **When** it is drawn, **Then** it can read the entry's navigation data, its pages below it included, open or not, and the request the sidebar is drawn for.
 
-### US-8 — A developer adds entries of their own to the sidebar
+### US-8 — A developer adds entries of their own to the sidebar — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 

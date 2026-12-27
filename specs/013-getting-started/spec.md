@@ -6,7 +6,9 @@ The package's documentation is its README. A developer with a django-mvp project
 
 ## User stories
 
-### US-1 — A developer follows the quickstart to a documentation page in their own shell
+### US-1 — A developer follows the quickstart to a documentation page in their own shell — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -20,7 +22,9 @@ The package's documentation is its README. A developer with a django-mvp project
 8. **Given** a developer without a Sphinx source directory, **When** they read "Before you start", **Then** it points them to Sphinx's own `sphinx-quickstart`.
 9. **Given** a developer checking whether their project can use the package, **When** they read "Requirements" and "Before you start", **Then** the Python, Django and django-mvp versions named are the ones the package accepts.
 
-### US-2 — A developer looks up everything a project can use, in one list
+### US-2 — A developer looks up everything a project can use, in one list — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -30,7 +34,9 @@ The package's documentation is its README. A developer with a django-mvp project
 4. **Given** the README, **When** a developer reads it, **Then** it describes no feature as available that has not shipped.
 5. **Given** the README on the package index, **When** a developer follows a link in it, **Then** the link resolves, because every link is absolute.
 
-### US-3 — A contributor runs the demo from the README's instructions
+### US-3 — A contributor runs the demo from the README's instructions — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -40,7 +46,9 @@ The package's documentation is its README. A developer with a django-mvp project
 4. **Given** the demo site, **When** a contributor opens its overview page, **Then** it is drawn inside the application shell and the sidebar links the overview, the user guide, the staff guide for staff, the info dialog screens and a screen that places a section of the guide in the page.
 5. **Given** a page of the demo, **When** its tab title is read, **Then** it carries the site's name, django-mvp-sphinx, not `example.com`.
 
-### US-4 — A contributor signs in to the demo as a regular user, a member of staff or a superuser
+### US-4 — A contributor signs in to the demo as a regular user, a member of staff or a superuser — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -48,7 +56,9 @@ The package's documentation is its README. A developer with a django-mvp project
 2. **Given** accounts already made, **When** `seed_demo` runs again, **Then** it updates the three accounts, restoring their flags and password, and creates no others.
 3. **Given** `DEBUG` turned off, **When** `seed_demo` runs, **Then** it refuses with an error saying it only runs with `DEBUG` on.
 
-### US-5 — A contributor reaches every state the package draws from the demo guide's sidebar
+### US-5 — A contributor reaches every state the package draws from the demo guide's sidebar — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -57,14 +67,18 @@ The package's documentation is its README. A developer with a django-mvp project
 3. **Given** a page of the user guide, **When** it is read, **Then** it links both its previous and its next page.
 4. **Given** the demo, **When** a contributor opens an address under the user guide with no page behind it, **Then** they get the site's ordinary not-found page.
 
-### US-6 — A contributor judges the theme page by page in the kitchen sink
+### US-6 — A contributor judges the theme page by page in the kitchen sink — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** the demo's user guide, **When** a contributor opens "Page styles" in the sidebar, **Then** the kitchen sink lists one page for each kind of content a page can hold: typography, admonitions, code, tables, lists, media, design components, API reference and a deeper nest of pages.
 2. **Given** the kitchen sink, **When** a contributor compares it with sphinx-daisyui's own, **Then** the two match page for page.
 
-### US-7 — A member of staff opens the demo's staff guide, which others can't see
+### US-7 — A member of staff opens the demo's staff guide, which others can't see — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -72,7 +86,9 @@ The package's documentation is its README. A developer with a django-mvp project
 2. **Given** a member of staff, **When** they open the demo, **Then** both sidebars hold the staff guide's entry, the user guide's after its contents, and the staff guide's front page is served at `/staff-guide/`.
 3. **Given** a reader who is not staff, **When** they open an address of the staff guide, **Then** an anonymous one is asked to sign in, on django-mvp's sign-in page, and a signed-in one is shown the forbidden page.
 
-### US-8 — A reader of the demo switches to German and reads the guide in German
+### US-8 — A reader of the demo switches to German and reads the guide in German — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 

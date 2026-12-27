@@ -6,7 +6,9 @@ Everything Sphinx, MyST and sphinx-design write into a page's body reads as the 
 
 ## User stories
 
-### US-1 — A reader reads a page's text and admonitions in the site's theme
+### US-1 — A reader reads a page's text and admonitions in the site's theme — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -19,7 +21,9 @@ Everything Sphinx, MyST and sphinx-design write into a page's body reads as the 
 7. **Given** text on the page surface or the sunken surface the package sets, **When** a reader views it in django-mvp's default light or dark theme, **Then** it meets WCAG 2.2 AA contrast (4.5:1) against that surface.
 8. **Given** a host project with a documentation app and ordinary pages of its own, **When** a reader opens one of the ordinary pages, **Then** it links neither the theme's stylesheet nor `page.css`.
 
-### US-2 — A reader reads highlighted code in the site's theme
+### US-2 — A reader reads highlighted code in the site's theme — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -28,7 +32,9 @@ Everything Sphinx, MyST and sphinx-design write into a page's body reads as the 
 3. **Given** a code block with a caption, line numbers or emphasised lines, **When** a reader opens the page, **Then** the caption is the block's title bar and the numbers and emphasis are shown, readable in both themes.
 4. **Given** code in a language Sphinx could not highlight, **When** a reader opens the page, **Then** it is shown as plain code, readable in both themes.
 
-### US-3 — A reader on a narrow screen reaches wide content without the page scrolling sideways
+### US-3 — A reader on a narrow screen reaches wide content without the page scrolling sideways — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -39,7 +45,9 @@ Everything Sphinx, MyST and sphinx-design write into a page's body reads as the 
 5. **Given** a reference entry whose signature is wider than the reading area, **When** a reader opens the page on a narrow screen, **Then** the page does not scroll sideways and every part of the signature can be read.
 6. **Given** entries nested inside a class's entry, **When** a reader opens the page on a narrow screen, **Then** the nesting is still apparent and the nested entries' text stays inside the reading area.
 
-### US-4 — A reader copies a link to a section, a term or a reference entry
+### US-4 — A reader copies a link to a section, a term or a reference entry — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -50,7 +58,9 @@ Everything Sphinx, MyST and sphinx-design write into a page's body reads as the 
 5. **Given** the address of a heading, term or entry, **When** a reader opens it, **Then** the page opens with that element in view, below the shell's top bar.
 6. **Given** a reader who has asked their browser for reduced motion, **When** a link is revealed, **Then** it appears without a transition.
 
-### US-5 — A reader tells one reference entry from the next
+### US-5 — A reader tells one reference entry from the next — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 Reference entries are what `autodoc` writes and what an author writes by hand with directives such as `.. py:function::`, in any language Sphinx documents.
 
@@ -65,7 +75,9 @@ Reference entries are what `autodoc` writes and what an author writes by hand wi
 7. **Given** a reference entry written by hand and one generated from code, or entries of two languages, **When** a reader opens the page, **Then** they are drawn the same way.
 8. **Given** a reader viewing a reference page in the light theme, **When** they switch the site to the dark theme, **Then** every part of every entry follows without a reload and without any setting in the host project.
 
-### US-6 — A reader moves from a reference entry to related entries, the summary and the source
+### US-6 — A reader moves from a reference entry to related entries, the summary and the source — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -73,7 +85,9 @@ Reference entries are what `autodoc` writes and what an author writes by hand wi
 2. **Given** a docs build that links entries to their source code, **When** a reader opens the page, **Then** each entry carries its link to the source, reachable by keyboard, and the source listing it leads to is a page of the same documentation app.
 3. **Given** a summary table of documented objects, **When** a reader opens the page, **Then** it is drawn as the site's tables are, in a scrolling region, and each name leads to its entry on the page.
 
-### US-7 — A reader finds glossary terms, cross-references and interface references marked out
+### US-7 — A reader finds glossary terms, cross-references and interface references marked out — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -81,7 +95,9 @@ Reference entries are what `autodoc` writes and what an author writes by hand wi
 2. **Given** a cross-reference to another page or to a glossary term, **When** a reader opens the page, **Then** it is drawn as one of the site's links and leads to its target under the same documentation app.
 3. **Given** a page that refers to a keyboard key, an interface label or a menu path, **When** a reader opens it, **Then** each is marked out from the surrounding text, a key drawn as daisyUI's `kbd`.
 
-### US-8 — A reader opens and closes a contents list written into a page
+### US-8 — A reader opens and closes a contents list written into a page — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -89,7 +105,9 @@ Reference entries are what `autodoc` writes and what an author writes by hand wi
 2. **Given** an entry of that list with pages under it, **When** the reader presses its toggle, **Then** the pages under it close or open, and the toggle's `aria-expanded` says which.
 3. **Given** a reader who has asked their browser for reduced motion, **When** a toggle turns, **Then** its arrow turns without a transition.
 
-### US-9 — A developer gets page content styled from the docs build, with nothing to add to the site
+### US-9 — A developer gets page content styled from the docs build, with nothing to add to the site — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -99,7 +117,9 @@ Reference entries are what `autodoc` writes and what an author writes by hand wi
 4. **Given** a docs build made with another theme, **When** a page is served, **Then** it links no theme stylesheet, still links `page.css`, and is served as any other page.
 5. **Given** a page, **When** it renders, **Then** its body is in an element with the `daisy-sphinx-content` class inside the element `page.css` sizes, so the theme's rules reach the body and nothing outside it.
 
-### US-10 — A developer adds styles of their own to the page and keeps the theme's
+### US-10 — A developer adds styles of their own to the page and keeps the theme's — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -107,7 +127,9 @@ Reference entries are what `autodoc` writes and what an author writes by hand wi
 2. **Given** an override that renders `{{ body }}` in an element of its own with the `daisy-sphinx-content` class, **When** a page renders, **Then** the theme's stylesheet draws the body as it does in the package's template.
 3. **Given** markup of the developer's own inside that element with the `daisy-sphinx-escape` class, **When** a page renders, **Then** the theme's rules leave it alone.
 
-### US-11 — A developer loads a Sphinx extension's own stylesheet or script on the pages that need it
+### US-11 — A developer loads a Sphinx extension's own stylesheet or script on the pages that need it — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 An extension that needs its own stylesheet or script, such as a diagram extension that draws in the browser, gets neither from a JSON build, and the package loads nothing for it.
 

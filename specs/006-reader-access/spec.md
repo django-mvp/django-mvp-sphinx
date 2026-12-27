@@ -6,7 +6,9 @@ A host project decides, for each documentation app it mounts, who may read it: e
 
 ## User stories
 
-### US-1 — A developer chooses who may read a documentation app
+### US-1 — A developer chooses who may read a documentation app — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -18,7 +20,9 @@ A host project decides, for each documentation app it mounts, who may read it: e
 6. **Given** a documentation app created with `check=False`, **When** a superuser requests a page, **Then** they are refused, and no host page offers them the app's menu entry.
 7. **Given** any rule, **When** a member of staff or a superuser the rule does not admit requests a page, **Then** they are refused like anyone else.
 
-### US-2 — A developer serves different documentation to different readers
+### US-2 — A developer serves different documentation to different readers — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -26,7 +30,9 @@ A host project decides, for each documentation app it mounts, who may read it: e
 2. **Given** the same two apps, **When** each of those readers requests a page of each app, **Then** the open app serves all three, and the staff app serves the member of staff, sends the visitor to sign in and gives the signed-in person the forbidden page.
 3. **Given** two documentation apps with different rules, **When** either rule admits or refuses a reader, **Then** the other app and the host project's own pages answer that reader as they would without it.
 
-### US-3 — A reader the rule admits reads the documentation as if there were no rule
+### US-3 — A reader the rule admits reads the documentation as if there were no rule — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -35,7 +41,9 @@ A host project decides, for each documentation app it mounts, who may read it: e
 3. **Given** a reader the rule admits, **When** they view any page of the host project, **Then** the app's menu entry is present and leads to the app's front page.
 4. **Given** a reader the rule admits, **When** they search the documentation app, **Then** the results page is served.
 
-### US-4 — A visitor who isn't signed in is asked to sign in and brought back
+### US-4 — A visitor who isn't signed in is asked to sign in and brought back — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -45,7 +53,9 @@ A host project decides, for each documentation app it mounts, who may read it: e
 4. **Given** a documentation app whose rule is a group or a rule of the host project's own, **When** a visitor who isn't signed in requests any of its pages, **Then** they are sent to sign in in the same way.
 5. **Given** the same app, **When** the visitor requests its results page, with or without a search, **Then** they are sent to sign in, as from any page.
 
-### US-5 — A signed-in reader the rule excludes gets the site's forbidden page
+### US-5 — A signed-in reader the rule excludes gets the site's forbidden page — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -53,7 +63,9 @@ A host project decides, for each documentation app it mounts, who may read it: e
 2. **Given** the same app, **When** that person requests an address with no page behind it, a page address without its trailing slash, or any address while the docs build does not exist yet, **Then** the answer is the same forbidden page.
 3. **Given** the same app, **When** that person requests its results page, **Then** the answer is the forbidden page, with no result's title or passage in it.
 
-### US-6 — A reader the rule excludes finds no trace of the documentation
+### US-6 — A reader the rule excludes finds no trace of the documentation — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -62,14 +74,18 @@ A host project decides, for each documentation app it mounts, who may read it: e
 3. **Given** a signed-in person the rule excludes, **When** they are given the forbidden page, **Then** the application shell draws neither the documentation app's name nor its menu as the current app.
 4. **Given** a reader the rule excludes, **When** the sidebar, a page extract, the site's search or an AI assistant's tool asks for the app's pages on their behalf, **Then** nothing of the documentation is given.
 
-### US-7 — A reader whose standing changes is admitted on their next request
+### US-7 — A reader whose standing changes is admitted on their next request — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** a visitor refused by a rule that admits signed-in people, **When** they sign in and make their next request, **Then** the documentation is served and the menu entry appears, with no restart of the site.
 2. **Given** a signed-in person refused by a rule that admits members of a group, **When** they are added to the group and make their next request, **Then** the documentation is served and the menu entry appears.
 
-### US-8 — A developer sees a rule that fails as a server error
+### US-8 — A developer sees a rule that fails as a server error — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 

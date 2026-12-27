@@ -6,7 +6,9 @@ A host project builds its Sphinx documentation with `sphinx-build -b json` into 
 
 ## User stories
 
-### US-1 — A reader reads a documentation page as a page of the site
+### US-1 — A reader reads a documentation page as a page of the site — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -16,7 +18,9 @@ A host project builds its Sphinx documentation with `sphinx-build -b json` into 
 4. **Given** a link in one page's body to another page of the build, **When** a reader follows it, **Then** they reach that page under the same documentation app.
 5. **Given** a build holding Sphinx's general index page, **When** a reader requests its address, **Then** it is served as an ordinary page, though it carries no title.
 
-### US-2 — A reader sees which page they are on and the way back to the front page
+### US-2 — A reader sees which page they are on and the way back to the front page — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -27,7 +31,9 @@ A host project builds its Sphinx documentation with `sphinx-build -b json` into 
 5. **Given** the same page, **When** its trail is drawn, **Then** the first step carries the documentation app's icon and no other step does.
 6. **Given** the same page, **When** it renders, **Then** the trail is drawn once, in django-mvp's app header above the page's body.
 
-### US-3 — A reader sees the images and downloads a page links to
+### US-3 — A reader sees the images and downloads a page links to — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -37,7 +43,9 @@ A host project builds its Sphinx documentation with `sphinx-build -b json` into 
 4. **Given** an address built to climb out of the image or download folder, written plainly or percent-encoded, **When** it is requested, **Then** the response is not found and no file outside those folders is returned.
 5. **Given** an address that names any other file in the docs build, such as a page's data file, the search data, a source file, a static file or the pickled build environment, **When** it is requested, **Then** that file's contents are not returned. The one exception is the page-body stylesheet a build made with the sphinx-daisyui theme holds (FS-004).
 
-### US-4 — A reader's addresses behave as the rest of the site's do
+### US-4 — A reader's addresses behave as the rest of the site's do — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -48,14 +56,18 @@ A host project builds its Sphinx documentation with `sphinx-build -b json` into 
 5. **Given** the address of an image or download file, **When** it is requested, **Then** it is served as the file and never redirected to a slashed address.
 6. **Given** a page, **When** it is asked for at a second address, such as `index/`, `a/index/`, `a//`, or an address holding a `.` or `..` segment or an absolute path on the disk, **Then** no page is served there, so a page renders at its one address only.
 
-### US-5 — A reader reaches the documentation from the site's menu
+### US-5 — A reader reaches the documentation from the site's menu — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** a documentation app whose menu entry the host project has added to its menu, **When** a reader follows the entry from any page of the site, **Then** they reach the documentation's front page.
 2. **Given** a second documentation app whose entry the host project has added too, **When** a reader follows it, **Then** they reach that app's own front page.
 
-### US-6 — A documentation author gives a page the metadata search engines and link previews read
+### US-6 — A documentation author gives a page the metadata search engines and link previews read — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 An author writes a description, keywords or Open Graph properties with MyST's `html_meta` front matter or the reStructuredText `meta` directive.
 
@@ -65,7 +77,9 @@ An author writes a description, keywords or Open Graph properties with MyST's `h
 2. **Given** any served page, **When** it renders, **Then** its head carries exactly one viewport tag, the one the host project's base template sets.
 3. **Given** a page whose source gives it no metadata, **When** it renders, **Then** its head carries the same tags as the host project's own pages and no others.
 
-### US-7 — A developer serves a docs build by mounting one documentation app
+### US-7 — A developer serves a docs build by mounting one documentation app — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -74,7 +88,9 @@ An author writes a description, keywords or Open Graph properties with MyST's `h
 3. **Given** a host project that mounts the app, **When** its pages are served, **Then** the project has written no template.
 4. **Given** a `DocumentationApp` created without `build_dir`, **When** it is created, **Then** it raises `ImproperlyConfigured` naming what `build_dir` should be.
 
-### US-8 — A developer's site starts before its docs are built, and shows each rebuild with no restart
+### US-8 — A developer's site starts before its docs are built, and shows each rebuild with no restart — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -83,20 +99,26 @@ An author writes a description, keywords or Open Graph properties with MyST's `h
 3. **Given** a served page, **When** the host project rebuilds the docs with changed content for that page, **Then** the next request for it shows the changed content without the site being restarted.
 4. **Given** a page file in the build that cannot be read as page data, **When** its page is requested, **Then** the response is a server error, never not found, so the host project's error reporting sees a broken build.
 
-### US-9 — A developer serves the pages where Sphinx cannot be imported
+### US-9 — A developer serves the pages where Sphinx cannot be imported — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** an environment where Sphinx cannot be imported, **When** any page, image or download is requested, **Then** it is served exactly as it is where Sphinx can be imported.
 
-### US-10 — A developer names a documentation app
+### US-10 — A developer names a documentation app — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** a documentation app the host project has created with a `name`, **When** any of its pages renders, **Then** the browser tab and the first breadcrumb carry that name instead of the default, "Documentation".
 2. **Given** the same app, **When** its menu entry is drawn, **Then** it carries that name.
 
-### US-11 — A developer mounts several documentation apps side by side
+### US-11 — A developer mounts several documentation apps side by side — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -104,7 +126,9 @@ An author writes a description, keywords or Open Graph properties with MyST's `h
 2. **Given** the same two apps, **When** a nested page of each renders, **Then** its breadcrumbs link only within its own prefix, and its tab names only its own app.
 3. **Given** the same two apps, **When** the host project adds both apps' menu entries, **Then** each leads to its own app's front page.
 
-### US-12 — A developer serves a build of its own to each site
+### US-12 — A developer serves a build of its own to each site — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 A developer whose one instance serves several sites, each with its own build of the same documentation at the same prefix, gives `build_dir` a function of the request that returns the build folder.
 
@@ -116,7 +140,9 @@ A developer whose one instance serves several sites, each with its own build of 
 4. **Given** an app whose build is chosen for each request, **When** `build_docs` runs, **Then** the app is left out, and naming it is an error that says why (FS-010).
 5. **Given** a `DocumentationApp` created with a function as its `build_dir`, **When** it is created, **Then** it is accepted, and an app given a folder as before works unchanged.
 
-### US-13 — A developer draws pages with a view of its own
+### US-13 — A developer draws pages with a view of its own — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -124,7 +150,9 @@ A developer whose one instance serves several sites, each with its own build of 
 2. **Given** a subclass that overrides `get_page_title()`, `get_breadcrumbs()`, `get_meta_tags()`, `get_context_data()` or `template_name`, **When** a page renders, **Then** the tab title, the trail, the head's metadata tags, the template's context or the template follow the override.
 3. **Given** the same subclass, **When** it handles a request, **Then** it reads the page's data, as Sphinx wrote it, from `self.page_data`, and the template reads the same data as `page_data`.
 
-### US-14 — A developer acts on a page's front matter
+### US-14 — A developer acts on a page's front matter — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -132,7 +160,9 @@ A developer whose one instance serves several sites, each with its own build of 
 2. **Given** the same page, **When** its `meta` is read, **Then** every value is a string, and a field with no value is an empty string.
 3. **Given** a page with no front matter, or Sphinx's general index page, **When** a subclass reads `meta` with a default, **Then** the page is served as any other.
 
-### US-15 — A developer's Tailwind build produces every class the package writes
+### US-15 — A developer's Tailwind build produces every class the package writes — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -140,7 +170,9 @@ A developer whose one instance serves several sites, each with its own build of 
 2. **Given** that build, **When** any page, results page or search button of a documentation app is drawn, **Then** every class the package writes has a rule in the stylesheet.
 3. **Given** a project with a Tailwind build of its own, **When** its entry stylesheet imports `mvp_sphinx/tailwind/index.css`, **Then** it gets the same classes, and the file adds no rules, theme or daisyUI of its own.
 
-### US-16 — A developer gets the address of a page of the documentation app
+### US-16 — A developer gets the address of a page of the documentation app — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 

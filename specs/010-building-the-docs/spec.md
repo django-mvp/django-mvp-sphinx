@@ -6,7 +6,9 @@ A developer builds a project's documentation the way they run its other maintena
 
 ## User stories
 
-### US-1 — A developer builds the docs of every documentation app with one command
+### US-1 — A developer builds the docs of every documentation app with one command — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -15,14 +17,18 @@ A developer builds a project's documentation the way they run its other maintena
 3. **Given** a third mounted documentation app with no `source_dir`, **When** the developer runs `build_docs` with no arguments, **Then** it is left alone, with no error, and its `build_dir` is untouched.
 4. **Given** any build the command runs, **When** it runs, **Then** Sphinx runs in a process of its own, as it does from a shell, and the command's own process never imports it.
 
-### US-2 — A developer builds only the documentation apps they name
+### US-2 — A developer builds only the documentation apps they name — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** two mounted documentation apps with a `source_dir`, **When** the developer runs `build_docs` with one app's namespace, **Then** that app is built and the other is not.
 2. **Given** three mounted documentation apps with a `source_dir`, **When** the developer names two of them in either order, **Then** those two are built, in the order they are mounted, and the third is not.
 
-### US-3 — A developer is stopped with an error when the docs cannot be built
+### US-3 — A developer is stopped with an error when the docs cannot be built — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -33,14 +39,18 @@ A developer builds a project's documentation the way they run its other maintena
 5. **Given** several apps to build and a first one Sphinx cannot build, **When** the developer runs `build_docs`, **Then** the command stops at it and the apps after it are not built.
 6. **Given** an environment where Sphinx is not installed, **When** the developer runs `build_docs`, **Then** the command stops with an error that says to install Sphinx where the docs are built, because the site that serves them does not need it, and builds nothing.
 
-### US-4 — A developer's docs are built with the daisyui theme unless their `conf.py` names its own
+### US-4 — A developer's docs are built with the daisyui theme unless their `conf.py` names its own — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** a `conf.py` that assigns no `html_theme`, **When** the developer runs `build_docs`, **Then** the build is made with the `daisyui` theme and holds the stylesheet that styles its pages.
 2. **Given** a `conf.py` that assigns `html_theme` itself, **When** the developer runs `build_docs`, **Then** the build is made with that theme, and holds no sphinx-daisyui stylesheet.
 
-### US-5 — A developer sees what the command builds, or only warnings and errors when it runs quietly
+### US-5 — A developer sees what the command builds, or only warnings and errors when it runs quietly — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 

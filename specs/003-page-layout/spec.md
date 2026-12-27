@@ -6,7 +6,9 @@ A page of a documentation app is laid out the way the sphinx-daisyui theme lays 
 
 ## User stories
 
-### US-1 — A reader jumps to a section of a long page
+### US-1 — A reader jumps to a section of a long page — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -22,7 +24,9 @@ A page of a documentation app is laid out the way the sphinx-daisyui theme lays 
 10. **Given** a heading whose text holds markup, such as inline code, **When** the list is drawn, **Then** its entry reads as the heading reads on the page.
 11. **Given** a server where Sphinx cannot be imported, **When** a reader opens a page with sections, **Then** the list is drawn.
 
-### US-2 — A reader sees in "On this page" which section they are reading
+### US-2 — A reader sees in "On this page" which section they are reading — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -33,7 +37,9 @@ A page of a documentation app is laid out the way the sphinx-daisyui theme lays 
 5. **Given** the open panel on a narrow screen, **When** the reader follows a heading from it, **Then** the panel closes and the page moves to that heading.
 6. **Given** a page reached through a boosted link, **When** the reader scrolls, **Then** the marking follows that page's headings.
 
-### US-3 — A reader carries on to the next page
+### US-3 — A reader carries on to the next page — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -48,14 +54,18 @@ A page of a documentation app is laid out the way the sphinx-daisyui theme lays 
 9. **Given** a page listed only in a hidden toctree, **When** a reader opens its neighbour, **Then** the neighbour links to it like any other page.
 10. **Given** a docs build of one page, **When** a reader opens it, **Then** it has neither link.
 
-### US-4 — A reader sees a rebuilt page's headings and neighbours without a restart
+### US-4 — A reader sees a rebuilt page's headings and neighbours without a restart — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** a served page, **When** the docs build is rebuilt with a section added to it, **Then** the next request for that page lists the new section, with no restart.
 2. **Given** a served page, **When** the docs build is rebuilt with a page inserted after it, **Then** the next request for that page links to the inserted page as its next page, with no restart.
 
-### US-5 — A developer links each page to its source for editing
+### US-5 — A developer links each page to its source for editing — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -66,7 +76,9 @@ A page of a documentation app is laid out the way the sphinx-daisyui theme lays 
 5. **Given** an edit address on any host, **When** a page links to it, **Then** the link is the address with the path put in and nothing else changed, so it need not be GitHub.
 6. **Given** a source file whose name holds characters an address can't carry, such as a space, **When** the address is made, **Then** the name is quoted for an address.
 
-### US-6 — A developer puts their own things above a page's title
+### US-6 — A developer puts their own things above a page's title — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -75,7 +87,9 @@ A page of a documentation app is laid out the way the sphinx-daisyui theme lays 
 3. **Given** an override that fills the block, **When** a reader opens a page with no sections, **Then** the project's content is drawn above the page's body.
 4. **Given** an override that leaves the block empty, **When** a reader opens a page, **Then** the page has no row above its title, even with an edit address.
 
-### US-7 — A reader reads a page laid out as the theme lays out its own
+### US-7 — A reader reads a page laid out as the theme lays out its own — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -83,14 +97,18 @@ A page of a documentation app is laid out the way the sphinx-daisyui theme lays 
 2. **Given** a screen narrower than 1280 pixels, or a page with no headings, **When** a reader opens the page, **Then** the page is as wide as its text, centred, and the "On this page" panel, the text and the links under it share one column.
 3. **Given** a link to a heading, **When** a reader follows it, **Then** the heading lands below the header, whatever the header's height.
 
-### US-8 — A developer changes the width of a page's text
+### US-8 — A developer changes the width of a page's text — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** a host stylesheet that sets `--daisy-sphinx-max-width` on `:root` or on any element around the page, **When** a reader opens a page, **Then** the text is that wide, and the page's container grows or shrinks with it so the "On this page" column keeps its place.
 2. **Given** a host that sets nothing, **When** a reader opens a page, **Then** the text is 46rem wide.
 
-### US-9 — A developer draws a page their own way and keeps its navigation
+### US-9 — A developer draws a page their own way and keeps its navigation — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 

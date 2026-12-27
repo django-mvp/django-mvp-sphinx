@@ -6,7 +6,9 @@ A host project that serves its user guides through documentation apps may also r
 
 ## User stories
 
-### US-1 — A developer gives their project's assistant a guide
+### US-1 — A developer gives their project's assistant a guide — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -20,14 +22,18 @@ A host project that serves its user guides through documentation apps may also r
 8. **Given** two documentation apps with the same namespace given the same server, **When** the project starts, **Then** it fails with `ImproperlyConfigured`, django-mcpz's error that the tool name is taken.
 9. **Given** a guide's tools, **When** they are listed, **Then** both are marked read-only, the search tool takes a `query` and the read tool a `page`.
 
-### US-2 — A developer leaves django-mcpz out of a project that does not use it
+### US-2 — A developer leaves django-mcpz out of a project that does not use it — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** a project with django-mcpz not installed, **When** it creates documentation apps without a server, **Then** they serve their pages as before and nothing from django-mcpz is imported.
 2. **Given** the package installed, **When** a developer looks at what it installed, **Then** django-mcpz is not among it, and the README says it must be installed to create a server.
 
-### US-3 — A user's AI assistant searches the guide
+### US-3 — A user's AI assistant searches the guide — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -35,7 +41,9 @@ A host project that serves its user guides through documentation apps may also r
 2. **Given** a match inside a section of a page, **When** the assistant gets the result, **Then** its path carries the section's anchor, and reading that path returns the whole page.
 3. **Given** a search that matches nothing, **When** the assistant runs it, **Then** it gets an empty list of results, not an error.
 
-### US-4 — A user's AI assistant reads a page as plain Markdown
+### US-4 — A user's AI assistant reads a page as plain Markdown — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -46,7 +54,9 @@ A host project that serves its user guides through documentation apps may also r
 5. **Given** a page that changes in a rebuild, **When** it is read after the rebuild, **Then** the new content is returned without the site restarting.
 6. **Given** an environment where Sphinx cannot be imported, **When** the assistant searches the guide, reads a page and reads the contents, **Then** each answers and Sphinx is never imported.
 
-### US-5 — A user's AI assistant follows links and addresses through the guide
+### US-5 — A user's AI assistant follows links and addresses through the guide — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -59,7 +69,9 @@ A host project that serves its user guides through documentation apps may also r
 7. **Given** the address of a page of another guide given the same server, **When** the assistant reads it with this guide's read tool, **Then** the error names that guide's read tool; the address of a guide on another server is no such page.
 8. **Given** a read with no page, **When** the assistant makes it, **Then** it gets the guide's contents as a nested list of each page's title and path, the front page first as `index`.
 
-### US-6 — A user's AI assistant reads only what its user may read, in their language
+### US-6 — A user's AI assistant reads only what its user may read, in their language — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -67,14 +79,18 @@ A host project that serves its user guides through documentation apps may also r
 2. **Given** a guide whose reader rule admits the user the request belongs to, such as a member of staff for a staff-only guide, **When** the assistant reads a page, **Then** it gets the page.
 3. **Given** a guide built in several languages, **When** a request arrives in one of them, **Then** search and read answer from that language's build, with the same fallbacks as a page.
 
-### US-7 — A user's AI assistant is told when the guide has not been built
+### US-7 — A user's AI assistant is told when the guide has not been built — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** a missing docs build, or a build folder holding no `globalcontext.json`, **When** either tool is called, **Then** it returns an error saying the guide has not been built.
 2. **Given** that error, **When** the assistant calls another tool on the same server, **Then** the server keeps answering it.
 
-### US-8 — A developer converts a page body to Markdown themselves
+### US-8 — A developer converts a page body to Markdown themselves — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 

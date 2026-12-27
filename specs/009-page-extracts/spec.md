@@ -6,7 +6,9 @@ A developer can take a page of a documentation app, or one section of a page, an
 
 ## User stories
 
-### US-1 — A developer shows a documentation page in a view's info dialog
+### US-1 — A developer shows a documentation page in a view's info dialog — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -18,7 +20,9 @@ A developer can take a page of a documentation app, or one section of a page, an
 6. **Given** a page that changes in a rebuild of the docs, **When** its extract is asked for after the rebuild, **Then** it has the rebuilt content, without the site being restarted.
 7. **Given** an environment where Sphinx cannot be imported, **When** a developer asks for an extract, **Then** they get it.
 
-### US-2 — A reader reads the documentation in a screen's info dialog without leaving the screen
+### US-2 — A reader reads the documentation in a screen's info dialog without leaving the screen — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -30,7 +34,9 @@ A developer can take a page of a documentation app, or one section of a page, an
 6. **Given** an extract whose page holds a table, **When** it is shown, **Then** the table scrolls in its own focusable region, as on the page itself.
 7. **Given** an extract whose page holds maths or a live example, **When** it is shown, **Then** the maths is left as Sphinx wrote it, the live example is left out, and the rest of the page is shown.
 
-### US-3 — A developer shows one section of a page
+### US-3 — A developer shows one section of a page — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -41,7 +47,9 @@ A developer can take a page of a documentation app, or one section of a page, an
 5. **Given** a section that links to another section of the same page, **When** its extract is shown outside the documentation app, **Then** the link leads to that other section in the documentation app.
 6. **Given** an anchor that names no section, such as a label's own target on the line before a heading, **When** a developer asks for the extract, **Then** they get none, and a warning naming the documentation app and the address is logged.
 
-### US-4 — A developer's page keeps working when the documentation can't be shown
+### US-4 — A developer's page keeps working when the documentation can't be shown — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -52,14 +60,18 @@ A developer can take a page of a documentation app, or one section of a page, an
 5. **Given** a page holding nothing once its title is gone, such as one holding only a table of contents, **When** a developer asks for its extract, **Then** the extract is false; one holding text, or only an image, is true.
 6. **Given** a view whose page info comes from an extract that could not be had, **When** the view renders, **Then** it renders successfully with no info icon.
 
-### US-5 — A reader the documentation is closed to sees none of it on the host's pages
+### US-5 — A reader the documentation is closed to sees none of it on the host's pages — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
 1. **Given** a documentation app whose reader rule excludes the current reader, anonymous or signed in, **When** a developer asks for one of its extracts for that reader's request, **Then** they get `None`, and the screen shows no info icon.
 2. **Given** a documentation app whose reader rule admits the current reader, **When** a developer asks for one of its extracts, **Then** they get it, and the screen shows the dialog.
 
-### US-6 — A developer offers the full page from the dialog
+### US-6 — A developer offers the full page from the dialog — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -68,7 +80,9 @@ A developer can take a page of a documentation app, or one section of a page, an
 3. **Given** a documentation app mounted under a prefix, **When** an extract's address, or a link in its content, is read, **Then** it begins with that prefix, so it works wherever the host page is.
 4. **Given** two documentation apps mounted in one project, **When** a developer asks each for an extract, **Then** each gives addresses under its own prefix and extracts of its own pages only.
 
-### US-7 — A developer places a page from a template
+### US-7 — A developer places a page from a template — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -80,7 +94,9 @@ A developer can take a page of a documentation app, or one section of a page, an
 6. **Given** a reader the reader rule excludes, a missing build, or an address that names no page or section, **When** the template renders, **Then** the tag places nothing, and a name it binds holds an empty string.
 7. **Given** a namespace under which no documentation app is mounted, or a template rendered without `request` in its context, **When** it renders, **Then** `ImproperlyConfigured` is raised, naming the mistake.
 
-### US-8 — A developer reads a page as plain markup to reshape it
+### US-8 — A developer reads a page as plain markup to reshape it — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 

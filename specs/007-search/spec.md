@@ -6,7 +6,9 @@ Every page of a documentation app lets the reader search that documentation: a b
 
 ## User stories
 
-### US-1 — A reader opens the search from any page of the documentation
+### US-1 — A reader opens the search from any page of the documentation — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -20,7 +22,9 @@ Every page of a documentation app lets the reader search that documentation: a b
 8. **Given** the browser has JavaScript turned off, **When** a reader opens the search with its button and searches, **Then** the results are the same as with it on.
 9. **Given** a link in the docs to Sphinx's own search page, **When** a reader follows it, **Then** they reach this documentation app's results page.
 
-### US-2 — A reader finds the pages that hold every word they search for
+### US-2 — A reader finds the pages that hold every word they search for — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -40,7 +44,9 @@ Every page of a documentation app lets the reader search that documentation: a b
 14. **Given** a search thousands of characters long, **When** the results page renders, **Then** it answers without a server error.
 15. **Given** a documentation app whose reader rule refuses the reader, **When** they request its results page, **Then** they get the answer any page of the app gives them (FS-006).
 
-### US-3 — A reader sees which result is the right one
+### US-3 — A reader sees which result is the right one — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -52,7 +58,9 @@ Every page of a documentation app lets the reader search that documentation: a b
 6. **Given** a long page, **When** its passage is cut, **Then** it is about 240 characters, cut at word boundaries, with an ellipsis at each end that was cut.
 7. **Given** a page that matches only in its title, or whose page file is missing or unreadable, **When** it is listed, **Then** it is listed without a passage.
 
-### US-4 — A reader searches the docs build as it is now
+### US-4 — A reader searches the docs build as it is now — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -62,7 +70,9 @@ Every page of a documentation app lets the reader search that documentation: a b
 4. **Given** a documentation app whose docs build does not exist yet, **When** its search address is requested, **Then** the response is the not-found answer the app gives for its pages, and the rest of the site still answers.
 5. **Given** an environment where Sphinx cannot be imported, **When** a reader searches, **Then** the results are the same as where Sphinx is installed.
 
-### US-5 — A developer chooses the search button and where it sits
+### US-5 — A developer chooses the search button and where it sits — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -71,7 +81,9 @@ Every page of a documentation app lets the reader search that documentation: a b
 3. **Given** a project that empties the `mvp_sphinx.search_toggle` block and places a button in another block of the shell, **When** a page renders, **Then** the button is drawn there and opens the search.
 4. **Given** two buttons on one page, each given its own `id`, **When** a reader presses either, **Then** it opens its own dialog, and each dialog's form submits to the `action` its button was given.
 
-### US-6 — A reader finds the documentation from the site's search
+### US-6 — A reader finds the documentation from the site's search — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
@@ -81,7 +93,9 @@ Every page of a documentation app lets the reader search that documentation: a b
 4. **Given** a documentation app whose reader rule turns a reader away, **When** that reader searches the site, **Then** none of the app's pages is listed; a reader the rule admits finds them.
 5. **Given** a documentation app whose docs build does not exist, or that is not mounted in the URLconf serving the request, **When** a reader searches the site, **Then** the app lists nothing and the search still answers.
 
-### US-7 — A developer gives the documentation to the site's search
+### US-7 — A developer gives the documentation to the site's search — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
 **Acceptance scenarios**
 
