@@ -1,344 +1,205 @@
-# Feature Specification: Show working examples live next to their source code
+# FS-008: Live examples
 
-**Feature Branch**: `008-live-examples`
+**Serves**: G8 (A page can show a working example running live next to its source code) · G3 (Adopting it takes a mount and one line in the Sphinx config, with no templates to write)
 
-**Created**: 2026-10-01
+An author can put a live example on a page of the documentation: a page of the host project itself, running in a frame inside the documentation page, with the code that makes it beside or under it. The reader uses the example where it sits. They fill in its form, send it and see what the site answers, and the documentation page keeps its address. The author writes one `live-example` directive naming the page's address and the files to show, and the extension the host project already names in `conf.py` provides it. The example is the host project's own page at its own address, written without the application shell on a template this package ships, and the host project's own rule for that address decides who sees it. The package runs no code written in the documentation and ships no examples. The source is copied into the docs build when the docs are built, so serving a page with an example still reads only the docs build and never imports Sphinx.
 
-**Status**: Approved
+## User stories
 
-**Refined**: 2026-10-02. An example is a page the host project writes to be shown as an example,
-without the application shell around it. Changes FR-008, FR-009, User Story 1 scenario 5 and User
-Story 2 scenario 5. Approved by the maintainer in the session.
+### US-1 — A developer puts a live example on a page with one directive — **delivered**
 
-**Serves**: G8 · **Roadmap**: R8 · **Issue**: [#12](https://github.com/django-mvp/django-mvp-sphinx/issues/12)
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
-**Input**: "Developer documentation reads better when an example actually runs. A form, for
-instance, should work right there on the page, beside the code that defines it. A page should be
-able to include a live example from the site with its source shown next to it."
+**Acceptance scenarios**
 
-## Overview
+1. **Given** a page whose source holds a `live-example` directive naming an address of the site and one source file, **When** the docs are built and the page is requested, **Then** the page renders inside the application shell with a frame whose address is the example's address on the same site, and with the named file's code.
+2. **Given** a host project whose `conf.py` already names the package's extension, **When** an author adds a live example to a page, **Then** the build succeeds with no further setting and no template written by the author.
+3. **Given** a directive placed between two paragraphs, **When** the page renders, **Then** the example sits between those paragraphs, and the page's other content, its contents in the sidebar and its On this page list are the same as without the example.
+4. **Given** a page with two live examples, **When** it renders, **Then** each has its own frame, with names that differ, and its own controls.
+5. **Given** a page with a live example, **When** it renders, **Then** it links the stylesheet `mvp_sphinx/example.css`, and a page with no example does not.
+6. **Given** a docs build with no live examples in it, **When** its pages are requested, **Then** each page's body is served as Sphinx wrote it.
+7. **Given** an environment where Sphinx cannot be imported, **When** a page with a live example is requested, **Then** it renders the same as where Sphinx is installed.
 
-An author writing a page of the documentation can put a live example on it. A live example is a
-page of the host project itself, shown running inside the documentation page, with the code that
-defines it shown beside it. The reader uses the example where it sits: they type into a form,
-submit it and see what the site answers, and the documentation page around it stays where it was.
+### US-2 — A reader uses a live example without leaving the documentation page — **delivered**
 
-The author adds an example with one marker in the page's Sphinx source. The marker names the
-example and the files whose code to show. Nothing is added to the host project's Sphinx
-configuration beyond the one line it already has, and the author writes no template.
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
-The example is the host project's own code, served by the host project at its own address. The
-host project writes that page to be shown as an example, so it carries its own content and not the
-application shell. This package shows it and shows its source. It ships no examples of its own and never runs code written
-in the documentation. The source is copied into the docs build when the docs are built, so serving
-a page with an example still never imports Sphinx and never starts a build.
+**Acceptance scenarios**
 
-This feature builds on the pages served by
-[#4](https://github.com/django-mvp/django-mvp-sphinx/issues/4) and leaves other work to its own
-issues:
+1. **Given** a live example holding a form, **When** the reader sends it, **Then** the site's answer, its errors or the page it redirects to with its message, appears in the frame, and the documentation page's address and content are unchanged.
+2. **Given** a page with two live examples, **When** the reader uses one, **Then** the other is unchanged.
+3. **Given** an example the reader has used, **When** they choose "Start again", **Then** the frame loads the example's address again, as it was when the page was opened, and the documentation page does not reload.
+4. **Given** a live example, **When** the reader chooses "Open on its own", **Then** the browser opens the example's address as a page of its own, where it shows as it does in the frame.
+5. **Given** an example that is still loading, **When** the page is shown, **Then** the frame's place is held at its full height, and the source is already readable.
+6. **Given** a page read in the host's dark theme, **When** the example shows, **Then** it is in the dark theme too, because it is a page of the same site.
 
-- how highlighted code looks on a page ([#7](https://github.com/django-mvp/django-mvp-sphinx/issues/7)),
-  which the example's source reuses as it is
-- who may read the documentation ([#9](https://github.com/django-mvp/django-mvp-sphinx/issues/9))
-- how API reference pages and maths look ([#13](https://github.com/django-mvp/django-mvp-sphinx/issues/13))
+### US-3 — A reader reads the code that makes the example — **delivered**
 
-## Clarifications
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
-### Session 2026-10-01
+**Acceptance scenarios**
 
-- Q: What is a "live example from the site"? → A: A page the host project already serves at one of
-  its own addresses, such as a form view. The author names it. The package runs none of the code
-  it finds in the documentation and ships no examples. Integrated into FR-001 and FR-003.
-- Q: Where does the source shown beside the example come from, given that serving never reads
-  Sphinx? → A: The author names one or more files of the project, or a part of one. Their text is
-  copied into the docs build when the docs are built, and that copy is what the page shows. A
-  rebuild refreshes it. Integrated into FR-004, FR-005 and FR-014.
-- Q: What happens to the documentation page when the reader uses the example? → A: It stays put.
-  Submitting a form or following a link inside the example changes the example only. The reader can
-  put the example back to how it started, and can open it on its own as an ordinary page of the
-  site. Integrated into FR-006, FR-007 and FR-008.
-- Q: Who may see an example? → A: The example is requested as the reader, so the host project's own
-  rule for that address decides, exactly as if the reader had gone there directly. The
-  documentation page neither grants access to an example nor hides its source from someone who may
-  read the page. Integrated into FR-011.
-- Q: What does a page show when its example cannot be shown, for instance because the address it
-  names no longer exists? → A: The page renders as usual with the example's source, and tells the
-  reader in the example's place that it is unavailable. It is never a server error. Integrated into
-  FR-012 and User Story 3.
+1. **Given** an example with one source file, **When** the page renders, **Then** the code shown is the file's text as it was when the docs were built, under the file's name, with characters that mean something in HTML shown as written.
+2. **Given** an example with several source files, **When** the page renders, **Then** the reader sees one file's code at a time, can tell which file it is by a name that differs from the others', and can move between them in the order the author gave, scripts on or off.
+3. **Given** a source in a language Sphinx highlights, **When** the page renders, **Then** its code is highlighted as a code block of that language is on the same page, and a `.html` file is highlighted as a Django template.
+4. **Given** a documentation app serving a docs build, **When** the host project changes a source file and rebuilds the docs, **Then** the next request for the page shows the new code without the site being restarted.
 
-### Session 2026-10-02
+### US-4 — A developer shows several files, or part of a file, beside an example — **delivered**
 
-- Q: How does a page of the site show without the application shell around it when it is an
-  example? → A: The host project writes the example's page that way. Its template leaves the
-  shell out, and this package ships a base template that does so while keeping the host's theme.
-  The page has no shell wherever it is opened, so opening it on its own shows the same thing as
-  the example does. A page of the site that has the shell can still be named as an example, and
-  it then shows with the shell. Integrated into FR-008, FR-009, User Story 1 scenario 5 and User
-  Story 2 scenario 5.
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
-## What a reader sees
+**Acceptance scenarios**
 
-These are the screens and states the feature puts in front of a person. How each one looks is
-settled on a working prototype, looked at in a browser, and is not specified here.
+1. **Given** a directive whose content names several files, one to a line, **When** the docs are built, **Then** every file's code is written for the example, in that order.
+2. **Given** a line that ends with `first-last` or one line number, **When** the docs are built, **Then** only those lines are shown, counted from 1, with the indentation they all share removed.
+3. **Given** a path relative to the documentation page's own file, or one starting with `/`, **When** the docs are built, **Then** it is read from beside the page, or from the documentation's source directory.
+4. **Given** a path holding a space and no line range, **When** the docs are built, **Then** the whole line is read as the path, and a last word is read as lines only when it is a number or two numbers joined by a hyphen.
+5. **Given** two files of one example with the same name in different folders, **When** the page renders, **Then** each is named with as many parent folders as tell it from the other, and a file named once keeps its plain name.
+6. **Given** one file named twice with different lines, **When** the page renders, **Then** each is named with its lines added, as `views.py 12-25`.
+7. **Given** an example whose source file changes, **When** the docs are rebuilt incrementally, **Then** the page is written again with the new code.
 
-1. A page with a live example. Among the page's ordinary content sits the example, running, with
-   its source beside it when the example has room for both. The rest of the page reads as it did
-   before.
-2. The same example with too little room, on a narrow screen or a wide one with the sidebar and the
-   headings list showing. The example and its source no longer fit side by side. Both are still
-   there and the reader can get to each.
-3. An example with several source files. The reader sees one file's code at a time, can tell which
-   file it is, and can move between them.
-4. An example that has been used. After the reader submits a form, the example shows what the site
-   answered, such as validation errors or a confirmation. The documentation page has not moved, and
-   the reader can put the example back to its starting state.
-5. An example that has not appeared yet. While the example is still being fetched, its place on
-   the page is held and its source is already readable.
-6. An example that is unavailable. The page says so in the example's place and still shows the
-   source.
-7. An example the site refuses or fails. Where the site answers the example's address with a
-   sign-in page, a refusal or an error, that answer is what appears in the example's place. The
-   page and the source are unaffected.
-8. A page with several examples. Each one runs on its own, and using one changes none of the
-   others.
-9. A page read with JavaScript turned off. The source is shown and the reader can still reach the
-   example.
-10. A stacked example. Its author asked for the source under the running example, and it is there
-    at every width.
+### US-5 — A reader reaches both the example and its source at any width — **delivered**
 
-## User Scenarios & Testing *(mandatory)*
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
-### User Story 1 - See an example running beside its source (Priority: P1)
+**Acceptance scenarios**
 
-An author adds one marker to a page, naming a page of the site and the file that defines it. A
-reader opening the documentation page sees that example running inside it, with the code beside
-it. They fill in the example's form and submit it. The example shows the site's answer, and the
-documentation page stays where it was.
+1. **Given** an example whose own width on the page is at least 64rem, **When** the page renders, **Then** the source is beside the frame.
+2. **Given** an example with less room than that, on a narrow screen or in a wide window with the sidebar and On this page showing, **When** the page renders, **Then** the source is under the frame, both can be reached, and neither makes the page scroll sideways.
+3. **Given** an example asked to be stacked, **When** the page renders at any width, **Then** the source is under the frame.
+4. **Given** an example taller than its frame, or code taller than its pane, **When** the reader scrolls inside it, **Then** all of it can be read and used.
 
-**Why this priority**: This is the feature. Without it a page can only describe an example.
+### US-6 — A developer stacks one example, or every example of a build — **delivered**
 
-**Independent Test**: In a host project with a form view, add the marker to a page of a small
-Sphinx project, build it to JSON, mount it as a documentation app, open the page, and submit the
-example's form with valid and invalid input.
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
-**Acceptance Scenarios**:
+**Acceptance scenarios**
 
-1. **Given** a page whose source names a live example and one source file, **When** the docs are
-   built and the page is requested, **Then** the page renders inside the application shell with the
-   example's place on it pointing at the example's address on the same site, and with the named
-   file's code on the page.
-2. **Given** that page, **When** it renders, **Then** the code shown is the text of the named file
-   as it was when the docs were built, as plain text that is never interpreted as markup.
-3. **Given** a host project that already has the package's one line of Sphinx configuration,
-   **When** an author adds a live example to a page, **Then** the build succeeds with no further
-   configuration and no template written by the author.
-4. **Given** a live example containing a form, **When** the reader submits it, **Then** the site's
-   answer appears in the example and the documentation page's address and content are unchanged.
-5. **Given** a live example whose page is written on the package's base template for examples,
-   **When** the page renders, **Then** the example shows its own content without a second copy of
-   the application shell's navigation around it.
-6. **Given** a page with the example's marker placed between two paragraphs, **When** it renders,
-   **Then** the example appears between those paragraphs, and the page's other content, its
-   contents in the sidebar and its headings list are the same as without the example.
-7. **Given** a page with two live examples, **When** the reader uses one, **Then** the other is
-   unchanged.
-8. **Given** an environment where Sphinx is not installed, **When** a page with a live example is
-   requested, **Then** it renders the same as where Sphinx is installed.
+1. **Given** a directive with `:layout: stacked`, **When** the docs are built, **Then** the example is written stacked.
+2. **Given** `mvp_sphinx_live_example_layout = "stacked"` in `conf.py`, **When** the docs are built, **Then** every example without the option is stacked, and one with `:layout: side-by-side` is not.
+3. **Given** neither the option nor the setting, **When** the docs are built, **Then** every example is side by side.
+4. **Given** a `:layout:` value that is neither layout, **When** the docs are built, **Then** the build reports it on that page and the page gets no example.
+5. **Given** a setting that is neither layout, **When** the docs are built, **Then** Sphinx warns and every example without the option is side by side.
+6. **Given** a docs build made before layouts existed, whose examples carry none, **When** a page is served, **Then** its examples are side by side.
 
----
+### US-7 — A developer writes the example's page without the application shell — **delivered**
 
-### User Story 2 - Read the code that makes the example (Priority: P2)
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
-An example is rarely one file. The author names the form, the view and the template, or only the
-part of a file that matters. The reader moves between those files without leaving the example and
-reads the code highlighted like any other code on the page. After trying the example they put it
-back to how it started, and they can open it on its own to see it as a full page.
+**Acceptance scenarios**
 
-**Why this priority**: User Story 1 already shows an example and its code. This makes an example of
-realistic size readable, and lets a reader try it more than once.
+1. **Given** an example's template that extends `mvp_sphinx/example.html` and fills the `content` block, **When** its address is requested, **Then** it answers with its content and the host's theme, stylesheets and scripts, and without the application shell.
+2. **Given** such an example holding a form, **When** the form is sent invalid, **Then** the answer shows the form's errors without the shell.
+3. **Given** such an example whose view redirects to `request.path` after a valid post and adds a message, **When** the form is sent, **Then** the page it redirects to shows the message without the shell.
+4. **Given** a page of the site whose template has the shell, **When** it is named as an example, **Then** it shows with the shell inside the frame.
+5. **Given** a host project's own `base.html` that extends `mvp/base.html`, **When** it uses live examples, **Then** that template does not change.
 
-**Independent Test**: Add an example naming three source files, one of them by a part of the file
-only, build, open the page, move between the files, use the example and reset it.
+### US-8 — A developer hears about a mistake in a directive when the docs are built — **delivered**
 
-**Acceptance Scenarios**:
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
-1. **Given** an example whose marker names several source files, **When** the page renders,
-   **Then** every named file's code is on the page, each identified by a name the reader can tell
-   apart, in the order the author gave them.
-2. **Given** a marker that names part of a file, **When** the page renders, **Then** only that part
-   is shown.
-3. **Given** a source file in a language Sphinx highlights, **When** the page renders, **Then** its
-   code is highlighted in the same way as a code block of that language on the same page.
-4. **Given** an example the reader has used, **When** they reset it, **Then** it returns to the
-   state it had when the page was opened, and the documentation page does not reload.
-5. **Given** a live example, **When** the reader chooses to open it on its own, **Then** they reach
-   the example's address, where it shows as it does in the example.
-6. **Given** an example with too little room to show itself and its source side by side, **When**
-   the page renders, **Then** both remain reachable and neither makes the page scroll sideways.
-7. **Given** a marker that asks for the stacked layout, **When** the page renders at any width,
-   **Then** the source is under the running example.
-8. **Given** a build whose Sphinx configuration makes stacked the default, **When** a page renders,
-   **Then** every example whose marker asks for no layout is stacked, and one whose marker asks
-   for side by side is not.
+**Acceptance scenarios**
 
----
+1. **Given** a directive naming a source file that does not exist, or one that is not UTF-8 text, **When** the docs are built, **Then** Sphinx warns at the directive's line, naming the file, and the example keeps its other sources.
+2. **Given** a line range that is reversed, zero or past the end of the file, **When** the docs are built, **Then** Sphinx warns, naming the file, and that source is left out.
+3. **Given** a directive left with no source at all, or with no content lines, **When** the docs are built, **Then** Sphinx warns and the page gets no example.
+4. **Given** a directive whose address is not a path of the site, such as `https://host/x`, `//host/x`, `/\host/x` or `host/x`, **When** the docs are built, **Then** Sphinx warns and the page gets no example and none of its sources.
+5. **Given** any of these, **When** Sphinx is run with `-W`, **Then** the build fails.
 
-### User Story 3 - The page holds up when an example can't be shown (Priority: P3)
+### US-9 — A reader still has a working page when an example can't be shown — **delivered**
 
-Sites change. The address an example names is removed, a reader is not allowed to see it, the view
-raises an error, a file named as source is deleted, or the reader's browser has scripts off. In
-each case the documentation page is still a working page and the reader can tell the example is
-missing instead of seeing a blank space. The author hears about a mistake when the docs are built.
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
 
-**Why this priority**: These are the conditions a host project meets after the first example works.
-None of them is needed to show one.
+**Acceptance scenarios**
 
-**Independent Test**: Build pages whose examples name an address that does not exist, an address
-behind a sign-in, and a view that raises, and a page whose marker names a missing source file.
-Request each page as an anonymous and as a signed-in reader, with scripts on and off.
+1. **Given** an example naming an address the site does not have, **When** the page is requested, **Then** it renders successfully, says in the frame's place that the example isn't available on this site, and still shows the source.
+2. **Given** an example at an address the reader is not allowed to see, **When** the page is requested, **Then** the page renders with the source, and the frame gets the same answer from the site, a sign-in page or a refusal, as that reader gets by requesting the address directly.
+3. **Given** an example whose view fails, **When** the page is requested, **Then** the documentation page itself responds successfully, and the frame shows the site's own error page.
+4. **Given** a docs build whose example names an address on another site, made by an older or altered extension, **When** the page is requested, **Then** no frame is drawn and the example is treated as unavailable.
+5. **Given** a browser with scripts turned off, **When** a page with a live example is requested, **Then** the frame, the source, "Start again", "Open on its own" and the tabs between source files all work.
+6. **Given** a documentation app whose reader rule excludes a reader, **When** that reader requests a page with a live example, **Then** they get what the reader rule gives for any page, and none of the source.
 
-**Acceptance Scenarios**:
+## Behaviour
 
-1. **Given** an example naming an address the site does not have, **When** the page is requested,
-   **Then** the page renders successfully, tells the reader in the example's place that the example
-   is unavailable, and still shows the source.
-2. **Given** an example at an address the reader is not allowed to see, **When** the page is
-   requested, **Then** the page renders with the source, and the example's address gives that
-   reader the same answer it gives when requested directly.
-3. **Given** an example whose view fails, **When** the page is requested, **Then** the
-   documentation page itself responds successfully.
-4. **Given** a marker that names a source file that does not exist, **When** the docs are built,
-   **Then** the build reports the problem, naming the page and the file.
-5. **Given** a marker that names an address on another site, **When** the docs are built, **Then**
-   the build reports the problem and the built page carries no example pointing off the site.
-6. **Given** a browser with JavaScript turned off, **When** a page with a live example is
-   requested, **Then** the source is shown and the page gives the reader a way to reach the
-   example.
-7. **Given** a documentation app serving a docs build, **When** the host project changes a source
-   file and rebuilds the docs, **Then** the next request for the page shows the new code without
-   the site being restarted.
-8. **Given** a documentation app whose reader rule excludes a reader, **When** that reader requests
-   a page with a live example, **Then** they get what the reader rule gives for any page, and no
-   source.
-9. **Given** a docs build with no live examples in it, **When** its pages are requested, **Then**
-   they are served the same as before this feature.
+### The directive
 
----
+- `LiveExample` (`mvp_sphinx/live_example.py`) is a `SphinxDirective` that `setup` in `mvp_sphinx/navigation.py` registers as `live-example`, with the setting `mvp_sphinx_live_example_layout` (`side-by-side` unless `conf.py` sets it, checked by Sphinx against the two layouts). Its one argument is the address; its options are `:title:` and `:layout:` (`side-by-side` or `stacked`); each content line is a source.
+- The whole address must match `LiveExample.ADDRESS`: it starts with a `/` that is not followed by a second `/`, and holds no backslash and no whitespace.
+- `LiveExample.source` resolves a path with `env.relfn2path`, as `literalinclude` does, records it with `env.note_dependency`, reads it as UTF-8 and cuts the lines a range names, dedented. `LiveExample.LINES` splits a range off the last word only when it has that shape.
+- `LiveExample.language` takes the first alias of the Pygments lexer for the file's name (`find_lexer_class_for_filename`), with `.html` read as `html+django` (`LANGUAGE_OVERRIDES`), and `text` when Pygments has none. Each source is an ordinary `literal_block`, so Sphinx highlights it as it does a code block.
+- `LiveExample.names` names each source by its file, adding parent folders one at a time until its tail differs from every other file of the example, and adds the lines only to a source with lines whose file is named more than once.
+- The directive writes `raw` HTML nodes around the blocks: a `div.mvp-sphinx-example` carrying `data-address`, `data-title` and `data-layout`, and inside it one `div.mvp-sphinx-example-source` with `data-name` per source, each value escaped with `html.escape`. A build read by anything that does not know about examples shows the sources as plain code blocks.
+- `mvp_sphinx.navigation` and `mvp_sphinx.live_example` are the only modules that import Sphinx. `mvp_sphinx.examples` owns the class and attribute names both sides use, and the directive imports them from it.
 
-### Edge Cases
+### Serving a page with examples
 
-- The example's code changes after the docs were built. The example runs the new code and the page
-  shows the old source until the docs are rebuilt. That is accepted, and a rebuild puts it right.
-- An example taller or wider than the space the page gives it can still be read and used in full.
-- A docs build made by a Sphinx project without the package's extension has no examples in it and
-  is served as before.
-- A page read in the host's dark theme shows the example in the dark theme too, because the
-  example is a page of the same site.
-- The same example may appear on several pages, and each appearance is independent.
-- Source text that contains characters with meaning in HTML is shown as written.
-- An example that changes data does so as the reader, as it would at its own address. Whether an
-  example should change anything is the host project's decision when it writes the example.
+- `PageView.get` (`mvp_sphinx/views.py`) passes every page body to `LiveExamples.parts` (`mvp_sphinx/examples.py`) and gives the template `body_parts` and `has_examples`. A body that does not contain `mvp-sphinx-example` is returned as one markup part without being parsed.
+- `ExampleReader`, an `HTMLParser`, counts `div` elements from each wrapper to its matching close and records offsets, so the body is cut into markup and examples and the source passes through byte for byte. A self-closed `div` counts as an opening and a stray closing `div` never takes the depth below zero. An example whose wrapper never closes stays in the markup.
+- `LiveExamples.parts` always alternates markup and example, starting and ending with markup that may be empty. Each example is a dict with `id` (`mvp-sphinx-example-<n>`), `title`, `address`, `layout`, `available` and `sources` (`name` and `html`).
+- `LiveExamples.available` checks the address with Django's `url_has_allowed_host_and_scheme(address, allowed_hosts=None)`, takes off the query, the fragment and the script prefix, decodes the path and asks `django.urls.resolve` for it. It never requests the example's page, so a slow or failing example costs the documentation page nothing.
+- `mvp_sphinx/templates/mvp_sphinx/page.html` draws each markup part as written and each example with the component `<c-mvp_sphinx.live_example>`, and links `mvp_sphinx/example.css` in its `styles` block when `has_examples` is true.
 
-## Requirements *(mandatory)*
+### How an example is drawn
 
-### Functional Requirements
+- `mvp_sphinx/templates/cotton/mvp_sphinx/live_example.html` draws a `section` labelled by the example's title, or "Live example" translated, with "Start again" (a link to the address aimed at the frame's name) and "Open on its own" (the same address with no target) in its title bar. The frame is an `iframe` with `loading="lazy"`, no `sandbox`, and the title as its own title, in a holder with daisyUI's `skeleton` class. An unavailable example shows a warning `c-alert` in the frame's place and no links.
+- One source shows its name above its code. Several are daisyUI tabs made of radio inputs, named per example and the first checked. The component holds no script.
+- `mvp_sphinx/static/mvp_sphinx/example.css` makes each example a size container, puts the two panes side by side for `data-layout="side-by-side"` only when the example is at least 64rem wide, gives the frame and its holder a minimum height of 28rem and lets a source taller than 26rem scroll. The package's own page keeps its text to the theme's reading width, narrower than 64rem, so on it every example is stacked; a page template with a wider column gets them side by side.
+- The title bar and the frame's pane carry `daisy-sphinx-escape`, so the theme's page-content stylesheet (FS-004) stops short of them, and the source is drawn as any code block.
 
-- **FR-001**: An author MUST be able to place a live example on a page with one marker in the
-  page's Sphinx source that names the example and its source files. (US1)
-- **FR-002**: Adding a live example MUST need nothing in the host project's Sphinx configuration
-  beyond what serving pages already needs, and no template written by the author. (US1)
-- **FR-003**: A live example MUST be a page of the host project at an address of the same site. The
-  package MUST NOT execute code written in the documentation, and a marker naming an address on
-  another site MUST be reported when the docs are built and MUST NOT produce an example. (US1, US3)
-- **FR-004**: The page MUST show, with each live example, the code of every source file its marker
-  names, or of the named part of a file, in the author's order, each identified by name. A live
-  example MUST name at least one source file. (US1, US2)
-- **FR-005**: Source MUST be shown as plain text that is never interpreted as markup, and MUST be
-  highlighted the way a code block of the same language is on that page. (US1, US2)
-- **FR-006**: The example MUST run in place on the documentation page. Anything the reader does
-  inside it, including submitting a form, MUST change the example only and MUST NOT change the
-  documentation page's address or reload it. (US1)
-- **FR-007**: The reader MUST be able to return a live example to the state it had when the page
-  was opened. (US2)
-- **FR-008**: The reader MUST be able to open a live example on its own, at its address. (US2)
-- **FR-009**: The package MUST give the host project a way to write an example's page so that it
-  shows its own content without the application shell's navigation around it, in the host's theme,
-  and with what the site says after a form is sent. A host project's own base template MUST NOT
-  need to change for it. (US1)
-- **FR-010**: A live example MUST appear where its marker sits in the page, and a page MAY hold
-  several, each independent of the others. A page's other content, its place in the contents and
-  its headings list MUST be unaffected by its examples. (US1)
-- **FR-011**: A live example MUST be requested as the reader, so the host project's own rule for
-  the example's address decides what that reader gets. A documentation page MUST NOT make an
-  example reachable by someone the site would refuse at its address, and the documentation app's
-  reader rule MUST govern the page and its source as it governs any page. (US3)
-- **FR-012**: When a live example's address does not exist on the site, the page MUST render
-  successfully, tell the reader in the example's place that it is unavailable, and show the source.
-  A live example that the site refuses or that fails MUST NOT stop the documentation page from
-  rendering. (US3)
-- **FR-013**: When a marker names a source file that does not exist, the build MUST report it,
-  naming the page and the file. (US3)
-- **FR-014**: The source shown MUST come from the docs build as it is on disk at the moment of the
-  request, so a rebuild shows without restarting the site. Serving a page with a live example MUST
-  NOT import Sphinx, start a build, or read source files from outside the docs build. (US1, US3)
-- **FR-015**: With JavaScript turned off, a page with a live example MUST still show the source and
-  give the reader a way to reach the example. (US3)
-- **FR-016**: Where an example has too little room for itself and its source side by side, both
-  MUST remain reachable and neither may make the page scroll sideways. Whether there is room MUST
-  depend on the width the example has on the page, not the width of the window. (US2)
-- **FR-017**: A docs build that contains no live examples MUST be served the same as before this
-  feature. (US3)
-- **FR-018**: The demo project's guide MUST include live examples that between them show every
-  state listed under "What a reader sees", so each can be looked at in a browser. (US1, US2, US3)
-- **FR-019**: An author MUST be able to ask, on one marker, for the source under the running
-  example at every width, and to make that the default for a whole build in its Sphinx
-  configuration. A marker's own choice MUST win over the default, and side by side MUST stay the
-  default when neither is given. A layout that is neither MUST be reported when the docs are
-  built. (US2)
+### The example's page
 
-### Key Entities
+- `mvp_sphinx/templates/mvp_sphinx/example.html` extends the host's `base.html` and replaces its `app` block, the one that holds django-mvp's shell, with a `main` element holding `{% block content %}` and `<c-mvp.messages>`. The page has no shell wherever it is opened.
+- A form in an example posts to the example's own address, so its answer appears in the frame.
 
-- **Live example**: a page of the host project shown running inside a page of the documentation.
-  It has the address it runs at and one or more pieces of example source.
-- **Example source**: the code shown beside a live example. Each piece has a name the reader sees,
-  a language, and the text of a file or part of a file as it was when the docs were built.
-- **Marker**: what the author writes in a page's Sphinx source to place a live example there. It
-  names the example and its source.
+### Letting the site frame itself
 
-## Success Criteria *(mandatory)*
+- Django sends `X-Frame-Options: DENY` by default, and a browser then shows nothing in the frame. A host project that uses live examples sets `X_FRAME_OPTIONS = "SAMEORIGIN"`, which also covers the sign-in and error pages an example may show, and includes `'self'` in any `frame-ancestors` of its `Content-Security-Policy`. The README documents both. The package cannot check either: a system check cannot tell whether a docs build holds examples, and a view can exempt itself.
 
-### Measurable Outcomes
+### Who sees what
 
-- **SC-001**: An author puts a working example on a page by adding one marker to that page and
-  rebuilding the docs, with no other file changed.
-- **SC-002**: A reader submits an example's form and sees the site's answer without the
-  documentation page's address changing, for every live example in the demo project's guide.
-- **SC-003**: For every live example in the demo project's guide, the code shown is identical to
-  the named file, or named part of it, at the time of the build.
-- **SC-004**: Every state listed under "What a reader sees" can be reached in the demo project,
-  and in none of them does the documentation page answer with a server error.
-- **SC-005**: Every page with a live example is served the same with Sphinx absent from the
-  environment as with it present.
+- The frame is requested by the reader's own browser with their session, so the host project's rule for the example's address decides what appears in it. The documentation app's reader rule (FS-006) decides who gets the documentation page and with it the source, and the page makes no example reachable that the site would refuse at its own address.
 
-## Assumptions
+### In the demo project
 
-- The docs build is the `sphinx-build -b json` output served by
-  [#4](https://github.com/django-mvp/django-mvp-sphinx/issues/4), built with the package's Sphinx
-  extension, which the host project already has from the one line of configuration.
-- The author of the documentation is the host project. What a marker names is trusted in the way
-  the rest of the project's documentation source is.
-- The host project writes its examples as pages of its own site and decides who may see them and
-  what they may change. This package adds no examples and no access rule.
-- An example's page is written for the purpose. A page of the site that carries the application
-  shell can be named as an example too, and shows with the shell inside the example's place.
-- The host project allows its own site to show its own pages in a frame. Django refuses that by
-  default, so it is a documented setup step.
-- The example is live and the source is a copy made at build time. The two can drift between
-  builds (see Edge Cases).
-- How the example and its source are arranged and how they look are settled on a working prototype
-  before the build, and come from the host's django-mvp theme (CONSTITUTION.md Article XIII). That
-  covers the reset and open-on-its-own controls and the unavailable notice too. The requirements
-  above say what the reader can do and leave the look to the prototype.
-- Editing an example's code in the browser, running code typed into the page, and examples from
-  other sites are not part of this feature.
-- `CONTEXT.md` gains "live example" and "example source" when the feature is built.
+- The demo guide's "Live examples" pages, `demo/docs/examples/a-working-form.rst` and `demo/docs/examples/when-an-example-cannot-run.rst`, hold a contact form with three sources, a stacked example showing part of a template, a slow example, one whose address is gone, one for staff only and one that fails. Their pages are in `demo/examples/` and `demo/templates/demo/examples/`, written on `mvp_sphinx/example.html`, and `demo/settings.py` sets `X_FRAME_OPTIONS`. The demo's page column is the package's own, so it shows no example side by side.
+
+## Decisions
+
+Full reasoning, rejected alternatives and history: [decisions.md](decisions.md). Research: [research.md](research.md). The maintainer's planning notes: [planning-notes.md](planning-notes.md).
+
+- **An example is a page the host project already serves, on the same site.** The package never runs code written in the documentation and ships no examples. An address on another site is refused when the docs are built and checked again when the page is served.
+- **The source is a copy made when the docs are built.** Serving reads only the docs build. The example is live, so the two can drift until the next build.
+- **Using the example never moves the documentation page.** The reader can start it again and open it on its own.
+- **The host project's own rule decides who sees an example.** The documentation app's reader rule covers the page and its source and nothing else.
+- **A broken example never breaks the page**, and a mistake in a directive is a warning when the docs are built.
+- **The example's page is written without the shell**, on `mvp_sphinx/example.html`, which replaces django-mvp's public `app` block. The host's `base.html` keeps extending `mvp/base.html`, and nothing is asked of django-mvp.
+- **Framing is a documented setup step**, `X_FRAME_OPTIONS = "SAMEORIGIN"`, that the package cannot check.
+- **Part of a file is a range of lines**, and nothing more until a host asks.
+- **The build writes an example as elements with ordinary code blocks between them**, and the page reads them with a parser.
+- **Side by side depends on the example's own width**, not the window's. The frame keeps one fixed minimum height and a taller example scrolls inside it.
+- **`example.css` is a file of its own**, linked only by a page with an example.
+
+## Out of scope
+
+- An example whose code is written in the documentation page and run by the package, with its result under the code: issue 80, a request with no spec yet. It would change the rule that the package runs no code written in the documentation.
+- Pages that document a component by drawing it in the page from a form of its properties, without a frame: issue 184, a prototype with no spec yet.
+- Editing an example's code in the browser, running code typed into the page, examples from other sites, and growing the frame to fit the example: not part of the package.
+- Serving pages, the application shell and the docs build being read per request: FS-001.
+- How highlighted code and the rest of a page's content look: FS-004.
+- Who may read the documentation: FS-006.
+- A live example inside a page extract, which leaves it out: FS-009.
+- The demo project's other pages and the demo as a whole: FS-013.
+
+## Code
+
+- `mvp_sphinx/live_example.py` (`LiveExample`: `ADDRESS`, `LINES`, `LANGUAGE_OVERRIDES`, `run`, `layout`, `opening`, `closing`, `language`, `names`, `source`; `Source`)
+- `mvp_sphinx/navigation.py` (`setup`: the `live-example` directive and the `mvp_sphinx_live_example_layout` setting)
+- `mvp_sphinx/examples.py` (`ExampleReader`; `LiveExamples`: `EXAMPLE_CLASS`, `SOURCE_CLASS`, `ADDRESS_ATTRIBUTE`, `TITLE_ATTRIBUTE`, `NAME_ATTRIBUTE`, `LAYOUT_ATTRIBUTE`, `LAYOUTS`, `parts`, `example`, `available`)
+- `mvp_sphinx/views.py` (`PageView.get`: `body_parts`, `has_examples`)
+- `mvp_sphinx/templates/mvp_sphinx/page.html` (blocks `styles` and `content`)
+- `mvp_sphinx/templates/cotton/mvp_sphinx/live_example.html` (component `mvp_sphinx.live_example`)
+- `mvp_sphinx/templates/mvp_sphinx/example.html` (block `app`, block `content`)
+- `mvp_sphinx/static/mvp_sphinx/example.css`
+- Demo: `demo/docs/examples/`, `demo/examples/views.py`, `demo/templates/demo/examples/`, `demo/urls.py` (`example_contact`, `example_status`, `example_slow`, `example_staff`, `example_broken`), `demo/settings.py` (`X_FRAME_OPTIONS`)
+- Tests: `tests/test_live_example.py`, `tests/test_examples.py`, `tests/test_views.py` (`TestLiveExamples`, `TestUnavailableExample`, `TestRefusedExample`, `TestFailingExample`, `TestReaderRule`, `TestRebuild`), `tests/test_demo.py` (the live example tests, `TestExamplePage`), fixtures `tests/sphinx/examples/`
+- Docs: `README.md` ("Live examples"), `CONTEXT.md` (**Live example**, **Example source**), `docs/adr/0009-draw-page-content-with-the-sphinx-daisyui-theme.md`

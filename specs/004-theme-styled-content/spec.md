@@ -1,323 +1,205 @@
-# Feature Specification: Make user-guide content look like the rest of the site
-
-**Feature Branch**: `004-theme-styled-content`
-
-**Created**: 2026-09-30
-
-**Status**: Draft
-
-**Serves**: G1 (a project's Sphinx docs read as pages of its own site: its shell, its theme, its sidebar), G4 (what a user guide is written with renders properly in the host's theme)
-
-**Roadmap**: R3 — User-guide content looks right in the host's theme
-
-**Issue**: #7
-
-**Depends on**: #4, which serves the pages this feature styles
-
-**Input**: The content of every page a documentation app serves looks like the rest of the host
-project. Headings, paragraphs, lists, links and inline code read as the site's own text.
-Admonitions (notes, tips, warnings, dangers and the rest) are told apart by their meaning. Code is
-highlighted. Tables, images and figures fit the page, and glossaries and cross-references look like
-the site's own definitions and links. Every colour comes from the host project's django-mvp theme,
-so a theme change or dark mode needs nothing from the host project, and adopting the package adds
-no setup step for styling. Headings carry a link a reader can copy, revealed on hover or keyboard
-focus. The styling touches the page's content only, never the host project's other pages or the
-shell around the page. API reference pages and maths belong to #13. Where the page sits on the
-screen, the contents in the sidebar and "On this page" belong to #4, #5 and #6.
-
-## Clarifications
-
-### Session 2026-09-30
-
-The coverage scan found five ambiguities. Each was answered from the issue, its siblings, the
-constitution and the prototype this package grew from. Longer rationale is in `decisions.md`.
-
-- **Q: The issue names notes, warnings, code, tables and glossaries. Does "look like the rest of
-  the site" also cover the ordinary text of a page (headings, paragraphs, lists, links, inline
-  code)?**
-  A: Yes. A page's body arrives as plain HTML, and without styling its headings, lists and links
-  lose the look the rest of the site gives them, which is the problem the issue describes. #4 puts
-  the page in the shell and this feature styles what is inside it. Recorded as FR-001.
-
-- **Q: Sphinx and its extensions can produce admonition kinds this package does not know about,
-  such as a generic admonition with a custom title or one from a third-party extension. How do
-  those look?**
-  A: Like a note. Every admonition is shown as an admonition, and a kind with no meaning of its own
-  falls back to the informational one rather than rendering as unstyled text. Recorded as FR-004.
-
-- **Q: A docs build ships Sphinx's own stylesheets, including the one that colours highlighted
-  code. Are they used?**
-  A: No, with one exception. A Sphinx stylesheet carries fixed colours and a Sphinx theme's look,
-  which Article XIII rules out, so the pages never load them. The exception is the page-body
-  stylesheet of the sphinx-daisyui theme, which reads only daisyUI's tokens and is written into
-  every build made with that theme. Highlighted code takes its colours from the theme like
-  everything else. Recorded as FR-003 and FR-006.
-
-- **Q: Colours taken from the theme are only as readable as the combinations this package makes
-  from them, for example tinted admonition backgrounds or coloured code tokens. Who is responsible
-  for their contrast?**
-  A: This package, for the combinations it creates. Text inside admonitions and highlighted code
-  meets WCAG 2.2 AA contrast against its own background in django-mvp's default light and dark
-  themes. The contrast of the theme's own colours stays the theme's concern. Recorded as FR-015.
-
-- **Q: A table can be scrolled sideways, but only someone with a pointer can scroll a region that
-  never receives focus. Does a wide table need to be scrollable from the keyboard?**
-  A: Yes. A region that scrolls and cannot be reached by keyboard fails WCAG 2.1.1, and the reader
-  it excludes has no other way to see the hidden columns. Recorded as FR-008.
-
-## User Scenarios & Testing *(mandatory)*
-
-### User Story 1 - Pages read as the site's own pages, with admonitions told apart by meaning (Priority: P1)
-
-A reader opens a page of the user guide. Its headings, paragraphs, lists, links and inline code
-read the way text reads elsewhere on the site. The notes, tips, warnings and dangers the author
-wrote stand out from the text around them, and a warning is plainly different from a tip. When the
-reader switches the site to dark mode, or the host project changes its theme, the page follows with
-nothing configured.
-
-**Why this priority**: Without it the documentation looks like a different site, which is the
-problem this issue exists to fix and what G1 calls essential. Admonitions carry the warnings a user
-guide most needs its readers to notice.
-
-**Independent Test**: Serve a page containing ordinary text and one admonition of every kind, view
-it under the default light and dark themes, and confirm each part is styled from the theme and each
-admonition kind is presented according to its meaning.
-
-**Acceptance Scenarios**:
-
-1. **Given** a page with headings, paragraphs, lists, links and inline code, **When** a reader
-   opens it, **Then** each is presented with the site's own styling for its kind of content.
-2. **Given** a page with a note, a tip, an important notice, a warning and a danger, **When** a
-   reader opens it, **Then** each is presented as an admonition, admonitions of the same meaning
-   are presented alike, and admonitions of different meanings are distinguishable.
-3. **Given** a page with an admonition kind the package has no meaning for, **When** a reader
-   opens it, **Then** it is presented as an informational admonition.
-4. **Given** a reader viewing a page in the light theme, **When** they switch the site to the dark
-   theme, **Then** every part of the page's content follows the new theme without a reload and
-   without any configuration by the host project.
-5. **Given** a host project with a documentation app and ordinary pages of its own, **When** a
-   reader opens one of the ordinary pages, **Then** it is unaffected by this package's styling.
-6. **Given** a page with a "see also" box and version notes for an addition, a change and a
-   deprecation, **When** a reader opens it, **Then** each is presented as distinct from the
-   surrounding prose, and the deprecation note carries the cautionary meaning.
-7. **Given** an admonition of any meaning, **When** a reader views it in django-mvp's default light
-   or dark theme, **Then** its text meets WCAG 2.2 AA contrast against the admonition's background.
-8. **Given** a host project that has done only what serving its pages requires, **When** a reader
-   opens a page, **Then** all of this feature's styling is present, with no stylesheet added, asset
-   build run or setting changed by the host project.
-
----
-
-### User Story 2 - Code is highlighted in the site's theme (Priority: P1)
+# FS-004: Page content in the site's theme
 
-A reader following a how-to copies a command or a snippet from a code block. The code is
-highlighted so its parts are easy to tell apart, the highlighting follows the site's theme and dark
-mode, and it stays readable against its background.
-
-**Why this priority**: Code samples are one of the first things a user guide is written with, and
-Sphinx's own highlighting brings fixed colours that clash with the theme and break in dark mode.
-
-**Independent Test**: Serve a page with code blocks in several languages, view it under the default
-light and dark themes, and confirm the highlighting takes its colours from the theme and meets the
-contrast requirement.
-
-**Acceptance Scenarios**:
-
-1. **Given** a page with a highlighted code block, **When** a reader opens it, **Then** the code is
-   highlighted with colours taken from the site's theme and no Sphinx stylesheet is loaded other
-   than the page-body stylesheet of the sphinx-daisyui theme.
-2. **Given** a highlighted code block, **When** the reader switches between light and dark themes,
-   **Then** the highlighting follows the theme.
-3. **Given** a code block with a caption, line numbers or emphasised lines, **When** a reader
-   opens the page, **Then** the caption, numbers and emphasis are shown and remain readable in both
-   themes.
-4. **Given** highlighted code, **When** a reader views it in django-mvp's default light or dark
-   theme, **Then** every highlighted part meets WCAG 2.2 AA contrast against the code's background.
-
----
-
-### User Story 3 - Wide content stays inside the page (Priority: P2)
-
-A reader on a phone opens a page with a wide table, a long line of code or a large image. The page
-itself never scrolls sideways. The table and the code scroll within their own area, including from
-the keyboard, and the image shrinks to fit.
-
-**Why this priority**: A page that scrolls sideways is broken on small screens and fails WCAG
-1.4.10 (reflow). It matters on every device, but only on pages that carry wide content.
-
-**Independent Test**: Serve a page with a table wider than the screen, a code line longer than the
-screen and an image wider than the screen, view it at 320 CSS pixels wide, and confirm the page
-does not scroll horizontally while each of the three stays fully reachable.
-
-**Acceptance Scenarios**:
-
-1. **Given** a page with a table wider than the reading area, **When** a reader opens it on a
-   narrow screen, **Then** the page does not scroll horizontally and the table can be scrolled
-   within its own area to reach every column.
-2. **Given** a wide table, **When** a keyboard-only reader moves focus through the page, **Then**
-   they can reach the table's scrolling area and scroll it.
-3. **Given** a page with a code line longer than the reading area, **When** a reader opens it on a
-   narrow screen, **Then** the page does not scroll horizontally and the code can be scrolled within
-   its own block.
-4. **Given** a page with an image or figure wider than the reading area, **When** a reader opens
-   it, **Then** the image is scaled down to fit, keeps its proportions, and a figure's caption stays
-   with it.
-
----
-
-### User Story 4 - Headings carry a link a reader can copy (Priority: P2)
-
-A reader wants to point a colleague at one section of a page. Each heading carries a link to
-itself, out of the way until the reader points at the heading or tabs to the link. Following a
-copied link opens the page at that heading, fully in view.
-
-**Why this priority**: Sharing a precise place in the guide is a common need in support
-conversations, but the page is usable without it.
-
-**Independent Test**: Serve a page with several sections, reach each heading's link by pointer and
-by keyboard, open the link's address, and confirm the page opens with that heading in view.
-
-**Acceptance Scenarios**:
-
-1. **Given** a page with sections, **When** a reader opens it, **Then** every section heading
-   carries a link whose address is the page's address with that heading's anchor.
-2. **Given** a heading link, **When** the reader is not pointing at the heading and the link does
-   not have keyboard focus, **Then** the link is kept out of the way, and **When** they point at
-   the heading or move keyboard focus to the link, **Then** it is revealed.
-3. **Given** a heading link, **When** a screen-reader user reaches it, **Then** it has an
-   accessible name that identifies it as a link to that section.
-4. **Given** a heading link's address, **When** a reader opens it, **Then** the page opens with the
-   heading in view and not hidden behind the shell's fixed top bar.
-5. **Given** a reader who has asked their browser for reduced motion, **When** a heading link is
-   revealed, **Then** it appears without any transition.
-
----
-
-### User Story 5 - Glossaries, cross-references and interface references look like the site (Priority: P3)
-
-A reader meets a term they don't know, follows it to the glossary, and moves between pages through
-cross-references. The glossary reads as a set of defined terms, a cross-reference reads as one of
-the site's links, and the keys, buttons and menu paths the guide tells them to use are marked out
-from the prose.
-
-**Why this priority**: These make a user guide pleasant to use, but a page without them is still
-readable, and they appear on fewer pages than the content in the stories above.
-
-**Independent Test**: Serve a page with a glossary, cross-references to other pages and to glossary
-terms, and interface references (keys, labels, menu paths), and confirm each is presented with the
-site's styling for its kind of content.
-
-**Acceptance Scenarios**:
-
-1. **Given** a page with a glossary, **When** a reader opens it, **Then** each term is presented as
-   a defined term with its definition beneath it, and each term carries a link a reader can copy,
-   as headings do.
-2. **Given** a cross-reference to another page or to a glossary term, **When** a reader opens the
-   page, **Then** it is presented as one of the site's links.
-3. **Given** a reader follows a link to a glossary term, **When** the page opens, **Then** the term
-   is in view and not hidden behind the shell's fixed top bar.
-4. **Given** a page that refers to a keyboard key, an interface label or a menu path, **When** a
-   reader opens it, **Then** each is marked out from the surrounding text.
-
----
-
-### Edge Cases
-
-- A page with no admonitions, code, tables or images renders with the ordinary text styling alone.
-- An admonition nested inside another admonition, or inside a list, is still presented by its own
-  meaning.
-- An admonition with a custom title keeps that title and is presented by its kind, or as
-  informational if it has none.
-- Code in a language Sphinx could not highlight is shown as plain code, readable in both themes.
-- A table inside an admonition or a list scrolls within its own area like any other table.
-- A heading that contains inline code or a link keeps its own link working.
-- A host project using a theme other than django-mvp's defaults gets the same styling drawn from
-  that theme's colours, and contrast then depends on that theme.
-
-## Requirements *(mandatory)*
-
-### Functional Requirements
-
-- **FR-001**: The ordinary text of every page a documentation app serves (headings, paragraphs,
-  lists, block quotes, links and inline code) MUST be presented with the host project's styling for
-  that kind of content. This holds for pages written in Markdown with MyST, including what MyST adds
-  (task lists, definition and field lists, strikethrough, inline attributes), and for what
-  sphinx-design writes (grids, cards, tabs, dropdowns, badges and buttons).
-- **FR-002**: Every colour this package applies to page content MUST be taken from the host
-  project's django-mvp theme. The package MUST define no colour of its own.
-- **FR-003**: Pages MUST NOT load any stylesheet from the docs build or from a Sphinx theme,
-  except the page-body stylesheet that the sphinx-daisyui theme writes into a build
-  (`_static/styles/sphinx-daisyui-content.css`).
-- **FR-004**: Every admonition MUST be presented as an admonition and grouped by meaning:
-  informational, helpful, important, cautionary, dangerous, related ("See also") and to do. Admonitions sharing a meaning MUST be
-  presented alike and different meanings MUST be distinguishable. An admonition kind with no known
-  meaning MUST be presented as informational. Each admonition's title MUST be preceded by an icon
-  chosen by its kind and drawn in the colour of the admonition's own edge.
-- **FR-005**: "See also" boxes and version notes MUST be presented as distinct from the surrounding
-  prose, with deprecation notes carrying the cautionary meaning.
-- **FR-006**: Highlighted code MUST take its colours from the host project's theme.
-- **FR-007**: Code block captions, line numbers and emphasised lines MUST be shown.
-- **FR-008**: A table or code block wider than the reading area MUST scroll within its own area,
-  without making the page scroll horizontally, and a wide table's scrolling area MUST be reachable
-  and scrollable from the keyboard.
-- **FR-009**: Images and figures MUST scale down to fit the reading area, keep their proportions,
-  and keep a figure's caption with its image.
-- **FR-010**: Every section heading, and every glossary term Sphinx gives an anchor, MUST carry a
-  link to its own anchor on the page. The link MUST stay out of the way until the reader points at
-  the heading or moves keyboard focus to the link, and MUST have an accessible name identifying the
-  section it links to.
-- **FR-011**: Following a link to a heading or a glossary term MUST bring it into view below the
-  shell's fixed top bar.
-- **FR-012**: Glossaries MUST be presented as defined terms with their definitions, and
-  cross-references MUST be presented as the site's links.
-- **FR-013**: Keyboard keys, interface labels and menu paths MUST be marked out from the
-  surrounding text.
-- **FR-014**: Page content MUST follow a change of the site's theme, including a switch between
-  light and dark, without a reload and without configuration by the host project.
-- **FR-015**: Text inside admonitions and in highlighted code MUST meet WCAG 2.2 AA contrast (4.5:1)
-  against its own background in django-mvp's default light and dark themes.
-- **FR-016**: The styling MUST apply only to the content of pages served by a documentation app.
-  The host project's other pages, and the shell around a documentation page, MUST be unaffected.
-- **FR-017**: The styling MUST work without any step by the host project beyond those needed to
-  serve the pages: no stylesheet to add, no asset build to run and no setting to change.
-- **FR-018**: Any transition used to reveal heading links MUST be suppressed when the reader has
-  asked for reduced motion.
-
-### Key Entities
-
-- **Page content**: the body of one page of the docs build, as Sphinx wrote it. This feature
-  changes how it looks, never what it contains.
-- **Admonition meaning**: the group an admonition kind belongs to (informational, helpful,
-  important, cautionary, dangerous), which decides how it is presented.
-
-## Success Criteria *(mandatory)*
-
-### Measurable Outcomes
-
-- **SC-001**: On a page carrying every kind of content this feature covers, no colour is applied
-  that does not come from the host project's theme. The package's styles contain no literal colour
-  value.
-- **SC-002**: Switching a page from the light theme to the dark theme changes every styled part of
-  its content, with zero settings changed by the host project.
-- **SC-003**: At 320 CSS pixels wide, no page scrolls horizontally, whatever tables, code or images
-  it contains.
-- **SC-004**: Every section heading's link can be reached with the keyboard alone, and opening its
-  address shows that heading in view on the first try.
-- **SC-005**: Every text and background pair this package creates inside admonitions, version
-  notes, reference signatures and highlighted code measures at least 4.5:1 in django-mvp's default light and dark themes.
-- **SC-006**: A host project that serves its docs with #4 gets all of the styling above with zero
-  additional adoption steps.
-
-## Assumptions
-
-- #4 serves the pages and places them inside the shell. This feature styles what is inside the
-  page and does not decide where the page sits on the screen, how wide its reading area is, or
-  whether the page's own first heading is its title.
-- The host project uses django-mvp's theme mechanism, which exposes the theme's colours to every
-  page and switches between light and dark.
-- API reference pages generated from code, and mathematical notation, are out of scope (#13).
-- Search results, the contents in the sidebar and "On this page" are styled by the features that
-  build them (#10, #5, #6).
-- A button that copies a code block to the clipboard is not part of this feature. The issue does
-  not ask for it, and it adds script to every page.
-- Printing is not a target. Pages print however the host project's shell prints.
+**Serves**: G1 (A project's Sphinx docs read as pages of its own site: its shell, its theme, its sidebar) · G4 (What a user guide is written with renders properly in the host's theme: admonitions, code, tables, images, glossaries and cross-references) · G9 (Developer docs look right too: API reference pages and maths render properly in the host's theme)
+
+Everything Sphinx, MyST and sphinx-design write into a page's body reads as the host project's own: headings, lists and links, admonitions told apart by meaning, highlighted code, tables, images, glossaries, cross-references, keys and menu paths, and the reference entries Sphinx writes for classes, functions and other objects. Every colour comes from the host project's django-mvp theme, so a page follows a change of theme and dark mode with nothing to configure. The look is the sphinx-daisyui theme's. A docs build made with its `daisyui` theme holds a page-body stylesheet and page bodies carrying the markup that stylesheet draws: scrolling regions around tables, named links beside headings, terms and entries, and icons on admonitions. The page template links the build's own copy of that stylesheet, which a documentation app serves from the build, and adds `page.css`, which tells the theme which surfaces the page sits on. Nothing reaches the host project's other pages. Maths is FS-005.
+
+## User stories
+
+### US-1 — A reader reads a page's text and admonitions in the site's theme — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
+
+**Acceptance scenarios**
+
+1. **Given** a page with headings, paragraphs, lists, block quotes, links and inline code, **When** a reader opens it, **Then** each is drawn with the site's styling for that kind of content.
+2. **Given** a page written in Markdown with MyST, with task lists, definition and field lists, strikethrough and text given a class with inline attributes, and with sphinx-design's grids, cards, tabs, dropdowns, badges and buttons, **When** a reader opens it, **Then** each is drawn the way daisyUI draws its nearest component.
+3. **Given** a page with a note, a tip, a hint, an important notice, a warning, a caution, an attention, a danger and an error, **When** a reader opens it, **Then** each is drawn as an admonition with an icon before its title, admonitions of the same meaning look alike, and a warning is plainly different from a tip.
+4. **Given** an admonition with a title of its own, or a kind with no meaning of its own, **When** a reader opens the page, **Then** it is drawn as an informational admonition and keeps its title.
+5. **Given** a page with a "see also" box and notes for an added, changed, deprecated and removed version, **When** a reader opens it, **Then** each stands apart from the prose around it, and the deprecation carries the cautionary meaning.
+6. **Given** a reader viewing a page in the light theme, **When** they switch the site to the dark theme, **Then** every part of the page's content follows without a reload and without any setting in the host project.
+7. **Given** text on the page surface or the sunken surface the package sets, **When** a reader views it in django-mvp's default light or dark theme, **Then** it meets WCAG 2.2 AA contrast (4.5:1) against that surface.
+8. **Given** a host project with a documentation app and ordinary pages of its own, **When** a reader opens one of the ordinary pages, **Then** it links neither the theme's stylesheet nor `page.css`.
+
+### US-2 — A reader reads highlighted code in the site's theme — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
+
+**Acceptance scenarios**
+
+1. **Given** a page with a highlighted code block, **When** a reader opens it, **Then** the code is highlighted with colours from the site's theme, on the theme's neutral colour, and no Sphinx stylesheet is loaded other than the theme's page-body stylesheet.
+2. **Given** a highlighted code block, **When** the reader switches between light and dark themes, **Then** the highlighting follows the theme.
+3. **Given** a code block with a caption, line numbers or emphasised lines, **When** a reader opens the page, **Then** the caption is the block's title bar and the numbers and emphasis are shown, readable in both themes.
+4. **Given** code in a language Sphinx could not highlight, **When** a reader opens the page, **Then** it is shown as plain code, readable in both themes.
+
+### US-3 — A reader on a narrow screen reaches wide content without the page scrolling sideways — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
+
+**Acceptance scenarios**
+
+1. **Given** a page with a table wider than the reading area, **When** a reader opens it on a narrow screen, **Then** the page does not scroll sideways and the table scrolls within its own region to reach every column.
+2. **Given** a table, **When** a keyboard-only reader moves focus through the page, **Then** they reach the table's scrolling region, which carries the table's caption as its name, or "Table" when it has none, and they can scroll it.
+3. **Given** a page with a code line longer than the reading area, **When** a reader opens it on a narrow screen, **Then** the page does not scroll sideways and the line scrolls within its own block.
+4. **Given** a page with an image or figure wider than the reading area, **When** a reader opens it, **Then** the image is scaled down to fit and keeps its proportions, and a figure's caption stays with it.
+5. **Given** a reference entry whose signature is wider than the reading area, **When** a reader opens the page on a narrow screen, **Then** the page does not scroll sideways and every part of the signature can be read.
+6. **Given** entries nested inside a class's entry, **When** a reader opens the page on a narrow screen, **Then** the nesting is still apparent and the nested entries' text stays inside the reading area.
+
+### US-4 — A reader copies a link to a section, a term or a reference entry — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
+
+**Acceptance scenarios**
+
+1. **Given** a page, **When** a reader opens it, **Then** every section heading, every glossary term and every reference entry Sphinx gave an anchor carries a link whose address is the page's address with that anchor.
+2. **Given** such a link, **When** the reader is not pointing at its heading, term or signature and the link does not have keyboard focus, **Then** it is kept out of the way, and **When** they point at it or move keyboard focus to the link, **Then** it is revealed.
+3. **Given** a heading's or a term's link, **When** a screen-reader user reaches it, **Then** its name is Sphinx's own title for the link followed by the heading's or term's text, such as "Link to this heading: Tables".
+4. **Given** an entry's link, **When** a screen-reader user reaches it, **Then** its name is "Link to this definition: " followed by the entry's full dotted name for a top-level entry, or by the member's own name for a member of a class.
+5. **Given** the address of a heading, term or entry, **When** a reader opens it, **Then** the page opens with that element in view, below the shell's top bar.
+6. **Given** a reader who has asked their browser for reduced motion, **When** a link is revealed, **Then** it appears without a transition.
+
+### US-5 — A reader tells one reference entry from the next — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
+
+Reference entries are what `autodoc` writes and what an author writes by hand with directives such as `.. py:function::`, in any language Sphinx documents.
+
+**Acceptance scenarios**
+
+1. **Given** a page with several reference entries, **When** a reader opens it, **Then** each entry is a unit of its own, with its signature distinguishable from its description and from the entries around it.
+2. **Given** a signature with a name, parameters, default values and type annotations, **When** a reader opens the page, **Then** the documented name is distinguishable from the other parts of the signature.
+3. **Given** an entry that documents parameters, a return value and raised errors, **When** a reader opens the page, **Then** each group is a labelled list in which every item's name is distinguishable from its description.
+4. **Given** a class entry with methods, attributes, properties and a class nested inside it, **When** a reader opens the page, **Then** each member is an entry inside the class's entry, at every depth, and a reader can tell which class a member belongs to.
+5. **Given** an entry with no description, **When** a reader opens the page, **Then** it is still drawn as an entry, with no empty gap where the description would be.
+6. **Given** an entry marked as deprecated, **When** a reader opens the page, **Then** the deprecation is drawn inside the entry with the cautionary meaning, as deprecations are elsewhere on a page.
+7. **Given** a reference entry written by hand and one generated from code, or entries of two languages, **When** a reader opens the page, **Then** they are drawn the same way.
+8. **Given** a reader viewing a reference page in the light theme, **When** they switch the site to the dark theme, **Then** every part of every entry follows without a reload and without any setting in the host project.
+
+### US-6 — A reader moves from a reference entry to related entries, the summary and the source — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
+
+**Acceptance scenarios**
+
+1. **Given** text in an entry's description that refers to another documented object, **When** a reader opens the page, **Then** the reference is one of the site's links and leads to that object's entry.
+2. **Given** a docs build that links entries to their source code, **When** a reader opens the page, **Then** each entry carries its link to the source, reachable by keyboard, and the source listing it leads to is a page of the same documentation app.
+3. **Given** a summary table of documented objects, **When** a reader opens the page, **Then** it is drawn as the site's tables are, in a scrolling region, and each name leads to its entry on the page.
+
+### US-7 — A reader finds glossary terms, cross-references and interface references marked out — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
+
+**Acceptance scenarios**
+
+1. **Given** a page with a glossary, **When** a reader opens it, **Then** each term is drawn as a defined term with its definition beneath it.
+2. **Given** a cross-reference to another page or to a glossary term, **When** a reader opens the page, **Then** it is drawn as one of the site's links and leads to its target under the same documentation app.
+3. **Given** a page that refers to a keyboard key, an interface label or a menu path, **When** a reader opens it, **Then** each is marked out from the surrounding text, a key drawn as daisyUI's `kbd`.
+
+### US-8 — A reader opens and closes a contents list written into a page — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
+
+**Acceptance scenarios**
+
+1. **Given** a page holding a `toctree`, **When** a reader opens it, **Then** the list is drawn as a menu, a row per entry, each level indented under its parent.
+2. **Given** an entry of that list with pages under it, **When** the reader presses its toggle, **Then** the pages under it close or open, and the toggle's `aria-expanded` says which.
+3. **Given** a reader who has asked their browser for reduced motion, **When** a toggle turns, **Then** its arrow turns without a transition.
+
+### US-9 — A developer gets page content styled from the docs build, with nothing to add to the site — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
+
+**Acceptance scenarios**
+
+1. **Given** a docs build made with the `daisyui` theme, by `build_docs` or by `sphinx-build` with `html_theme = "daisyui"` in `conf.py`, **When** any page is served, **Then** it links the build's `_static/styles/sphinx-daisyui-content.css` and then the package's `mvp_sphinx/page.css`, and the host project has added no stylesheet, run no asset build and changed no setting.
+2. **Given** that build, **When** the stylesheet's address under the documentation app is requested, **Then** the response is the file the build holds, byte for byte, as `text/css`.
+3. **Given** any served page, **When** it renders, **Then** no other file of the build's `_static/` is linked.
+4. **Given** a docs build made with another theme, **When** a page is served, **Then** it links no theme stylesheet, still links `page.css`, and is served as any other page.
+5. **Given** a page, **When** it renders, **Then** its body is in an element with the `daisy-sphinx-content` class inside the element `page.css` sizes, so the theme's rules reach the body and nothing outside it.
+
+### US-10 — A developer adds styles of their own to the page and keeps the theme's — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
+
+**Acceptance scenarios**
+
+1. **Given** an override of `mvp_sphinx/page.html` whose `styles` block keeps `{{ block.super }}` and adds a stylesheet, **When** a page renders, **Then** it links the theme's stylesheet, `page.css` and the added stylesheet, in that order.
+2. **Given** an override that renders `{{ body }}` in an element of its own with the `daisy-sphinx-content` class, **When** a page renders, **Then** the theme's stylesheet draws the body as it does in the package's template.
+3. **Given** markup of the developer's own inside that element with the `daisy-sphinx-escape` class, **When** a page renders, **Then** the theme's rules leave it alone.
+
+### US-11 — A developer loads a Sphinx extension's own stylesheet or script on the pages that need it — **delivered**
+
+Delivered before this spec was written; described from the code in https://github.com/django-mvp/django-mvp-sphinx/pull/215
+
+An extension that needs its own stylesheet or script, such as a diagram extension that draws in the browser, gets neither from a JSON build, and the package loads nothing for it.
+
+**Acceptance scenarios**
+
+1. **Given** an override of `mvp_sphinx/page.html` whose `styles` or `extra_js` block keeps `{{ block.super }}` and adds the extension's files, **When** a page renders, **Then** it loads those files as well as the package's own.
+2. **Given** such an override that tests `body` for the extension's markup, **When** a page with that markup renders, **Then** the files are loaded, and **When** a page without it renders, **Then** they are not.
+
+## Behaviour
+
+### The theme's stylesheet
+
+- `DocsBuild.THEME_STYLESHEET` (`mvp_sphinx/docs_build.py`) is `_static/styles/sphinx-daisyui-content.css`. `DocsBuild.file` serves that one path from `_static/`, confined to that folder like images and downloads, and no other file of `_static/` (FS-001).
+- `DocumentationApp.theme_stylesheet(build)` (`mvp_sphinx/mounted.py`) returns that file's address under the app, or an empty string when the build has no such file. `PageView.get` passes it to the template as `theme_stylesheet`. `DocumentationApp.theme_stylesheet_link(build)` gives the same file as a `<link>` for markup drawn outside a page (FS-009).
+- `mvp_sphinx/templates/mvp_sphinx/page.html` extends the `styles` block with `{{ block.super }}`, then the theme's stylesheet when there is one, then `mvp_sphinx/page.css`, then `mvp_sphinx/example.css` on a page with a live example (FS-008). The host project's own pages extend none of this, so nothing reaches them.
+- The theme is selected at build time. `build_docs` adds `-D html_theme=daisyui` unless `conf.py` assigns `html_theme` (FS-010), the demo's `conf.py` names it (FS-013), and a project that runs `sphinx-build` itself sets `html_theme = "daisyui"` (README, Quickstart step 2). sphinx-daisyui is a dependency of the package.
+- The stylesheet uses CSS `@scope`, which needs Chrome 118, Firefox 146 or Safari 17.4. An older browser shows the page's text with the shell's own styles and none of the theme's.
+
+### The body
+
+- The body reaches the page exactly as Sphinx and the theme wrote it. `PageView.get` marks it safe as the host's own build and passes it as `body` and `body_parts` (FS-001, FS-008). The template renders it inside `article.daisy-sphinx-content`, inside `.mvp-sphinx-page`, the element `page.css` sizes (FS-003).
+- The theme's markup carries what a stylesheet cannot add. Each table, and each equation set out on its own line (FS-005), is in `div.daisy-sphinx-scroll` with `role="region"`, `tabindex="0"` and an `aria-label`: a table's caption, or `Table`. Each `a.headerlink`, beside a heading, a glossary term, a caption, an equation's number or a signature, has an `aria-label` made of its `title` and the text it belongs to. An entry's link is named by the `id` Sphinx gave it for a top-level entry and by its `sig-name` for a member of a class. Admonition and version-note titles carry an inline SVG icon chosen by kind.
+- The theme draws each element the way daisyUI draws its nearest component, from the theme's colours, radii and border width: admonitions as soft alerts (note: informational, tip and hint: helpful, warning, caution and attention: cautionary, danger and error: dangerous, `seealso` and `todo` with colours of their own, a titled or unknown kind informational, a box inside another keeping its own colour), version notes as a thin line in the colour of the change, code on the theme's neutral colour with a caption as its title bar, tables in a bordered box, keys as `kbd`, `:guilabel:` and `:menuselection:` marked out, sphinx-design's components as card, tabs, collapse, badge and btn. Signatures sit on a raised strip with an edge in the primary colour, and nested entries read as inside their parent. Headings and signatures carry `scroll-margin-top`, and django-mvp's own `scroll-padding-top`, from its measured header height, keeps a linked element clear of the top bar. Transitions are dropped under `prefers-reduced-motion`.
+- Sphinx's own stylesheets, and those of sphinx-design and sphinx-copybutton, are never loaded by the package.
+
+### What the package sets
+
+- `mvp_sphinx/static/mvp_sphinx/page.css` declares, in the theme's own `@scope (.daisy-sphinx-content)` block and after the theme's file so it wins the tie, `--daisy-sphinx-page-bg` as django-mvp's `base-200` and `--daisy-sphinx-surface` as 6% of `base-content` mixed into `base-200`. Its other rules lay out the page and "On this page" (FS-003).
+- The package makes no other colour for page content. Every colour the theme's stylesheet applies is a daisyUI token or a mix of tokens, so the page follows the host's themes and dark mode.
+
+### Contents lists in a page
+
+- A `toctree` in a page is written by the theme as `.toctree-wrapper .daisy-nav-list`, with a `daisy-nav-toggle` button carrying `aria-expanded` on each entry that has pages under it. It sits outside the theme's scope, so `page.css` draws it: no bullets, each level indented, a toggle's arrow turned when open, the list after a closed toggle hidden, and no transition under `prefers-reduced-motion`.
+- `mvp_sphinx/static/mvp_sphinx/toctree.js`, loaded with `defer` on every page, listens for clicks on such a toggle and flips its `aria-expanded`.
+
+### Extensions with their own files
+
+- The package loads nothing for a Sphinx extension beyond what Sphinx, MyST and sphinx-design write. A project adds an extension's files by overriding `mvp_sphinx/page.html` and extending `styles` or `extra_js`, keeping `{{ block.super }}`, and may test `body`, which holds the page's markup, to load them only where needed. The README advises serving them from the project's own static files.
+
+## Decisions
+
+Full reasoning, rejected alternatives and history: [decisions.md](decisions.md). Research: [research.md](research.md).
+
+- **The sphinx-daisyui theme draws page content** (ADR 0009): its stylesheet and the markup it writes into the body, served from the build that wrote them. The package's own stylesheet and body rewrite (ADR 0003, ADR 0008) are gone.
+- **Every colour comes from the host's theme.** The theme's stylesheet reads only daisyUI's tokens. The package sets two surfaces in `page.css` and no other colour.
+- **Admonitions are grouped by meaning**, and a kind with no meaning of its own reads as information.
+- **Only the theme's stylesheet is served from `_static/`**, and Sphinx's own stylesheets never reach the page.
+- **Every table and display equation sits in a focusable, named scrolling region**, wide or not, because the server cannot know the reader's screen.
+- **Headings, terms and entries carry a link a reader can copy**, named for a screen reader and landing below the top bar.
+- **Every reference entry is drawn the same way**, whatever its language and however it was written.
+- **The look is settled by eye, not in requirements.** The spec names what a reader can tell apart and reach.
+
+## Out of scope
+
+- Serving the stylesheet as a file, and the page template's other blocks: FS-001.
+- The page's column and reading width (`--daisy-sphinx-max-width`), On this page, the edit link and previous and next: FS-003.
+- Maths, the equation region's use for notation and the typesetting: FS-005.
+- The search box and results page: FS-007. Live examples and `example.css`: FS-008. The stylesheet linked into a page extract: FS-009.
+- The `build_docs` command and its default theme: FS-010. The demo's kitchen sink: FS-013.
+- Sphinx's general index and module index as pages of their own, a copy button for code blocks, signatures or equations, collapsing entries, print styles: not part of the package.
+- Component documentation pages: a prototype with no spec yet (issue 184).
+
+## Code
+
+- `mvp_sphinx/docs_build.py` (`DocsBuild.THEME_STYLESHEET`, `DocsBuild.file`)
+- `mvp_sphinx/mounted.py` (`DocumentationApp.theme_stylesheet`, `DocumentationApp.theme_stylesheet_link`)
+- `mvp_sphinx/views.py` (`PageView.get`: `theme_stylesheet`, `body`)
+- `mvp_sphinx/templates/mvp_sphinx/page.html` (blocks `styles`, `content`, `extra_js`; `article.daisy-sphinx-content`)
+- `mvp_sphinx/static/mvp_sphinx/page.css` (`--daisy-sphinx-page-bg`, `--daisy-sphinx-surface`, `.toctree-wrapper .daisy-nav-*`)
+- `mvp_sphinx/static/mvp_sphinx/toctree.js`
+- `pyproject.toml` (`sphinx-daisyui` in `dependencies`)
+- Tests: `tests/test_views.py` (`TestContentStyling`, `TestEntryLinks`), `tests/test_demo.py` (`TestDemoGuideStates`), fixtures `tests/sphinx/guide/content.rst` and `tests/sphinx/reference/api.rst`
+- Docs: `README.md` ("How pages look and the page template", "Sphinx extensions with their own CSS or JavaScript"), `CONTEXT.md` (**Reference entry**, **Signature**), `CONSTITUTION.md` Article XIII, `docs/adr/0003-style-page-content-with-a-scoped-theme-stylesheet-and-rewrite-only-what-css-cannot.md`, `docs/adr/0008-draw-page-content-from-daisyui-tokens-in-an-scope-block.md`, `docs/adr/0009-draw-page-content-with-the-sphinx-daisyui-theme.md`
