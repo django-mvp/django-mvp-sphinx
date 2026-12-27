@@ -1,11 +1,25 @@
-# Research — 007 Search the documentation
+# FS-007 research
+
+Built from:
+
+- https://github.com/django-mvp/django-mvp-sphinx/blob/fe4971310a6b8da328bf0dff7ffea8d41477ac26/specs/007-docs-search/research.md (all of it: the opening and R1 to R8)
+
+Each section below keeps its own numbers. An R-number or D-number, and an FR-, SC- or US-number, belongs to the old specification named in its section's "From" line: 007, searching the documentation, now FS-007. A T-number names a task in that specification's task list, and a file the text names beside it (`tasks.md`, `plan.md`) belonged to its own folder; "FS-002 T005" names a task of the specification of the contents in the sidebar. DR-, REV- and SEC- numbers name findings of its design review, code review and security review. Where the text names FS-001 (serving pages), FS-002 (the contents in the sidebar), FS-003 (a page's layout) or FS-006 (who can read the documentation), it means the specification of that number now. "#4", "#5", "#9", "#10" and "#127" are issues of this repository: #10 is the issue 007 was written for and #127 the site's search it later took in; #4 is serving pages, #5 the contents in the sidebar and #9 who may read; pull request #49 delivered #9. An "Article" is an article of `CONSTITUTION.md`. The text was written before the search moved into a dialog opened from the top bar; what the code does now is in [decisions.md](decisions.md), "Where the code differs".
+
+## How this research was done
+
+From 007.
 
 Premises read from Sphinx 9.1.0 and snowballstemmer 3.1.1 as installed in the development
 environment, Sphinx 8.1.3 (the lowest version the dev dependencies allow) where it differs, and
 django-mvp 0.25.0. Each is something the plan relies on; each was checked against a real
 `sphinx-build -b json` of `tests/sphinx/guide/`.
 
-## R1. The JSON build already carries Sphinx's search data
+## What the build already holds
+
+From 007.
+
+### R1. The JSON build already carries Sphinx's search data
 
 `sphinx-build -b json` writes `searchindex.json` at the root of the build, with no configuration.
 Its keys: `docnames`, `filenames`, `titles`, `terms`, `titleterms`, `alltitles`, `indexentries`,
@@ -26,7 +40,11 @@ Its keys: `docnames`, `filenames`, `titles`, `terms`, `titleterms`, `alltitles`,
 `search.fjson` is Sphinx's own search page. The JSON builder links to it at `search/` relative to
 the build root, so a docs link to it (`:ref:\`search\``) resolves to `<prefix>search/`.
 
-## R2. How Sphinx turns words into keys
+## Matching words as Sphinx does
+
+From 007.
+
+### R2. How Sphinx turns words into keys
 
 At build time (`sphinx/search/__init__.py`, `IndexBuilder.feed`), each word of the text is stemmed
 with the language's stemmer after lower-casing, and the stem is stored unless it is a stopword; when
@@ -51,7 +69,7 @@ case form, and its stem under every snowball algorithm the build's language may 
 English both `english` and `porter`). A key that exists means a match. No version sniffing, no
 Sphinx import.
 
-## R3. How Sphinx's own search reads a query
+### R3. How Sphinx's own search reads a query
 
 `_static/searchtools.js` (`Search._parseQuery`, `performTermsSearch`), 9.1.0:
 
@@ -71,7 +89,7 @@ including JSON, so reading it needs nothing from the host's configuration. When 
 unreadable, no word is treated as a stopword; a query of stopwords alone then finds nothing, which
 is the spec's "nothing matched", not an error.
 
-## R4. SC-002 is checkable without a browser
+### R4. SC-002 is checkable without a browser
 
 Sphinx's HTML search lists, for a whole-word search, exactly the documents under that word's key in
 `terms` and `titleterms` (fragment matches aside, which the spec excludes). So "every page Sphinx's
@@ -79,7 +97,11 @@ own search lists is listed here" can be tested over the real search data: for ev
 and `titleterms` of the fixture build that is a plain lower-case word, searching for it lists every
 document the index lists under it. No JavaScript runtime is needed.
 
-## R5. Passages come from the page files
+## Passages
+
+From 007.
+
+### R5. Passages come from the page files
 
 The search data carries no text. The passage for a result comes from that page's `.fjson` `body`,
 turned into plain text with `html.parser` (the standard library, already used by
@@ -90,7 +112,11 @@ a searched key, cut at word boundaries, about 240 characters, as Sphinx's `makeS
 Reading one page file per result is proportionate: guides here are tens to a few hundred pages
 (spec Assumptions) and each file is already read whole to serve the page.
 
-## R6. Access and the missing build
+## Access and a missing build
+
+From 007.
+
+### R6. Access and the missing build
 
 - `MountedApp.bind` wraps every view of the mount's URL patterns in the app's `check`, so an address
   added to `DocumentationApp.urls` is governed like every page with nothing more to do (FR-012).
@@ -98,16 +124,20 @@ Reading one page file per result is proportionate: guides here are tens to a few
 - `PageView` answers 404 for every address when the build directory does not exist
   (`DocsBuild.page()` returns `None`). The results page answers the same way (FR-013).
 
-## R7. What the prototype offers
+## The prototype and the form
+
+From 007.
+
+### R7. What the prototype offers
 
 The reviewed prototype (django-mvp `wip/sphinx-docs-in-sidebar`) has no search. Its demo build
 carries `searchindex.json`, which is what confirmed R1 in the first place. Nothing is taken from it
 for this feature beyond the page it renders into, which FS-001 already brought over.
 
-## R8. Where the form goes, in the shell
+### R8. Where the form goes, in the shell
 
 django-mvp 0.25.0 ships `c-actions.search` (an input with no form or name) and
 `c-page.list.actions.search` (bound to a list view's `filterForm`). Neither submits to an address of
 our choosing, so the package ships its own small component, built from the same daisyUI `join`,
-`input` and `btn` classes the shell's stylesheet already emits. Placement is left to the walkthrough
+`input` and `btn` classes the shell's stylesheet already emits. Placement is left to the review in a browser
 (decisions D9).
