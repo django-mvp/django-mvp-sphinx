@@ -425,7 +425,7 @@ class TestReadTool:
 
 
 class TestEveryPageOfTheDemoGuides:
-    """SC-002 and SC-003: no markup is left, and every page path leads to its page."""
+    """FS-012 US-4 and US-5 (scenario 2): no markup left, page paths find pages."""
 
     # Pages Sphinx makes for itself, which hold no section of the guide's own.
     GENERATED = ("genindex/", "py-modindex/", "search/", "_modules/")

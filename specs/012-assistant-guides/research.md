@@ -1,6 +1,14 @@
-# Research: Let a project's AI assistant search and read its guides
+# FS-012 research
+
+Built from:
+
+- https://github.com/django-mvp/django-mvp-sphinx/blob/fe4971310a6b8da328bf0dff7ffea8d41477ac26/specs/013-assistant-guides/research.md (the whole file: "Assumptions checked", "Planning notes answered", "How the pieces fit" and "What already exists")
+
+Each section below keeps its own numbers, and every one of them belongs to old specification 013 (letting a project's AI assistant search and read its guides, written for issue #190), the one this spec was built from and named in each section's "From 013." line: an FR-number is one of its requirements, and "User Story n" one of its stories, which are not this spec's US-numbers. An "Article" is an article of `CONSTITUTION.md`. Issue numbers are this repository's; django-mvp/django-mvp#842 is the django-mvp issue that gave every mounted app a description. The planning notes the second section answers are in [planning-notes.md](planning-notes.md). The findings were checked against the code when the spec was written; what the code does now is in [decisions.md](decisions.md), "Where the code differs".
 
 ## Assumptions checked
+
+From 013.
 
 Checked on 2026-12-09 against `main` and django-mcpz 1.2.0.
 
@@ -19,6 +27,8 @@ Checked on 2026-12-09 against `main` and django-mcpz 1.2.0.
 
 ## Planning notes answered
 
+From 013.
+
 - **Every mounted app should have a description.** Adopted. `MountedApp.description` shipped in
   django-mvp 0.48.0, and this branch requires that release (`django-mvp>=0.48.0,<0.49`). The tools'
   descriptions read it, and fall back to the app's `name`.
@@ -30,6 +40,8 @@ Checked on 2026-12-09 against `main` and django-mcpz 1.2.0.
   `mcp_server`, a class attribute or a keyword like every other option of the app.
 
 ## How the pieces fit
+
+From 013.
 
 - **Registration.** `DocumentationApp.__init__` already registers the app's site-search kind when it
   is created, so adding the tools in the same place follows the precedent. django-mcpz's
@@ -55,6 +67,8 @@ Checked on 2026-12-09 against `main` and django-mcpz 1.2.0.
   draws. `LiveExamples.parts(body)` already splits live examples out of a body.
 
 ## What already exists
+
+From 013.
 
 - HTML to Markdown conversion: **new code**, `mvp_sphinx/markdown.py`. No installed package
   converts HTML to Markdown, and Article VII asks a runtime dependency to justify itself. The
