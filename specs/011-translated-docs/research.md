@@ -1,9 +1,21 @@
-# Research: Serve documentation translated with Sphinx in the reader's Django language
+# FS-011 research
+
+Built from:
+
+- https://github.com/django-mvp/django-mvp-sphinx/blob/fe4971310a6b8da328bf0dff7ffea8d41477ac26/specs/012-translated-docs/research.md (all of it: the opening, the assumptions checked before the specification was approved, the planning notes answered and what already exists)
+
+Each section below opens with the old specification it came from: 012, serving documentation translated with Sphinx in the reader's Django language, now FS-011, written for issue #153. An FR-number belongs to 012. `plan.md` is 012's [plan](https://github.com/django-mvp/django-mvp-sphinx/blob/fe4971310a6b8da328bf0dff7ffea8d41477ac26/specs/012-translated-docs/plan.md), and `PROTOTYPE.md` the hand-over notes on the prototype branch of issue #152. An "Article" is an article of `CONSTITUTION.md`, and an ADR is a record in `docs/adr/`. Names of functions that have since moved are listed under "Where the code differs" in [decisions.md](decisions.md).
+
+## How this research was done
+
+From 012.
 
 The full research comes when the feature is planned. This file holds only the checks run before the
 specification was put up for approval.
 
 ## Assumptions checked
+
+From 012.
 
 Run on 2026-11-24 against the prototype branch `prototype-translated-docs`, which the spec
 describes.
@@ -28,6 +40,8 @@ describes.
 
 ## Planning notes, answered
 
+From 012.
+
 Run on 2026-11-24 against main at `e7b3da7` and the prototype branch.
 
 - **Reading `conf.py` with `ast`. Adopted.** One reader, in `mvp_sphinx/languages.py`:
@@ -40,6 +54,8 @@ Run on 2026-11-24 against main at `e7b3da7` and the prototype branch.
 - **Per-build menu cache. Adopted**, see `plan.md`, "The menu".
 
 ## What already exists
+
+From 012.
 
 - Reading `conf.py` settings: this repo, `build_docs.theme_arguments` (moves, not rewritten).
 - Choosing and listing language builds: new code, small. Django has no concept of a build folder,
