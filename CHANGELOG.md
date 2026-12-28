@@ -22,6 +22,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+<!-- scriv-insert-here -->
+
+## [v0.14.0] - 2026-12-28
+
+### Added
+
+- The app names a Tailwind source file, `mvp_sphinx/tailwind/index.css`, on
+  `MvpSphinxConfig.tailwind_css`. A project built with django-mvp's `mvp_tailwind`
+  now gets every class the package writes from its own build, with nothing to
+  configure. A project with a Tailwind build of its own can import the file
+  instead (see Install in the README).
+
+### Changed
+
+- The lock file, used for development and CI, moves to django-mvp 0.52.1 and django-cotton 2.10.0
+
+- A draft pull request, and one that changes only documentation or a release, no longer runs the test suite. A change to the code or its configuration still does. A failure of the tests on `main` opens an issue, and a lock file conflict between `main` and an open pull request is resolved automatically.
+
 ## [v0.13.6] - 2026-12-17
 
 ### Changed
