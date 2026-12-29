@@ -27,6 +27,23 @@ def patient_expectations():
     expect.set_options(timeout=None)
 
 
+@pytest.fixture
+def page(page):
+    """Return the page, which has loaded its fonts and images once ``goto`` returns.
+
+    A test that scrolls before the layout settles reads a position that then moves.
+    """
+    goto = page.goto
+
+    def settled(*args, **kwargs):
+        response = goto(*args, **kwargs)
+        page.wait_for_load_state("networkidle")
+        return response
+
+    page.goto = settled
+    return page
+
+
 @pytest.fixture(scope="session", autouse=True)
 def chromium():
     """Install Chromium once per session where the ``CI`` variable is set.
