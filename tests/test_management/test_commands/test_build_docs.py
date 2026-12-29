@@ -2,8 +2,11 @@
 
 import re
 import shutil
+import subprocess
 import sys
 from io import StringIO
+from pathlib import Path
+from textwrap import dedent
 
 import pytest
 from django.core.management import call_command
@@ -404,3 +407,144 @@ class TestLeftoversOfTheOldLayout:
         build()
 
         assert not (app.build_dir / "en_US").exists()
+
+
+@pytest.fixture
+def sphinx_runs(monkeypatch):
+    # Each Sphinx process the command starts, recorded instead of run.
+    runs = []
+
+    def record(arguments, **kwargs):
+        runs.append(arguments)
+        return subprocess.CompletedProcess(arguments, 0)
+
+    monkeypatch.setattr(subprocess, "run", record)
+    return runs
+
+
+def sources_built(runs):
+    return [Path(arguments[-2]) for arguments in runs]
+
+
+class TestTheOrderAppsAreBuiltIn:
+    def test_named_apps_are_built_in_the_order_they_are_mounted(
+        self, apps, sphinx_runs
+    ) -> None:
+        call_command("build_docs", "staff_guide", "docs", verbosity=0)
+
+        assert sources_built(sphinx_runs) == [
+            SPHINX_SOURCES / "guide",
+            SPHINX_SOURCES / "handbook",
+        ]
+
+    def test_a_run_naming_none_builds_every_app_in_the_order_they_are_mounted(
+        self, apps, sphinx_runs
+    ) -> None:
+        call_command("build_docs", verbosity=0)
+
+        assert sources_built(sphinx_runs) == [
+            SPHINX_SOURCES / "guide",
+            SPHINX_SOURCES / "handbook",
+        ]
+
+
+class TestWhatTheCommandReports:
+    def test_a_line_names_each_build_and_the_last_counts_them(
+        self, apps, sphinx_runs
+    ) -> None:
+        out = StringIO()
+
+        call_command("build_docs", stdout=out)
+
+        lines = out.getvalue().splitlines()
+        assert lines == [
+            f"Building docs from {SPHINX_SOURCES / 'guide'}",
+            f"Building staff_guide from {SPHINX_SOURCES / 'handbook'}",
+            "Built 2 docs build(s).",
+        ]
+
+    def test_a_build_in_a_language_names_the_language(self, translated) -> None:
+        _, report = translated
+
+        assert re.search(r"^Building docs in de from ", report, re.MULTILINE)
+
+    def test_the_default_run_does_not_ask_sphinx_to_be_quiet(
+        self, apps, sphinx_runs
+    ) -> None:
+        call_command("build_docs", "docs", stdout=StringIO())
+
+        assert "-q" not in sphinx_runs[0]
+
+    def test_a_quiet_run_asks_sphinx_to_be_quiet(self, apps, sphinx_runs) -> None:
+        call_command("build_docs", "docs", verbosity=0)
+
+        assert "-q" in sphinx_runs[0]
+
+
+class TestNoSphinxInTheCommandsProcess:
+    def test_building_leaves_sphinx_unimported(self, tmp_path) -> None:
+        script = dedent(
+            f"""
+            import os, sys
+            os.environ["DJANGO_SETTINGS_MODULE"] = "tests.settings"
+            import django
+            django.setup()
+            from django.core.management import call_command
+            from demo.mounted import docs, staff_guide
+            docs.source_dir = {str(SPHINX_SOURCES / "guide")!r}
+            docs.build_dir = {str(tmp_path / "docs")!r}
+            staff_guide.source_dir = None
+            sys.modules.pop("sphinx", None)
+            before = "sphinx" in sys.modules
+            call_command("build_docs", "docs", verbosity=0)
+            print(before, "sphinx" in sys.modules)
+            """
+        )
+
+        result = subprocess.run(  # noqa: S603 - fixed arguments
+            [sys.executable, "-c", script],
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=Path(__file__).parents[3],
+        )
+
+        assert result.stdout.split() == ["False", "False"], result.stderr
+        assert (tmp_path / "docs" / DocsBuild.CONTEXT_FILE).exists()
+
+
+class TestEachErrorSaysWhatToDo:
+    def test_sphinx_not_installed_says_where_to_install_it(
+        self, apps, monkeypatch
+    ) -> None:
+        monkeypatch.setitem(sys.modules, "sphinx", None)
+
+        with pytest.raises(CommandError, match="Install it where you build"):
+            call_command("build_docs", verbosity=0)
+
+    def test_a_failed_build_names_the_app_and_its_source(
+        self, apps, monkeypatch, tmp_path
+    ) -> None:
+        monkeypatch.setattr(docs, "source_dir", tmp_path / "no-sphinx-project")
+
+        with pytest.raises(CommandError, match=r"could not build \"docs\""):
+            call_command("build_docs", "docs", verbosity=0)
+
+    def test_an_unknown_namespace_lists_the_mounted_ones(self, apps) -> None:
+        with pytest.raises(CommandError, match="Mounted: .*docs") as error:
+            call_command("build_docs", "nothing-mounted-here", verbosity=0)
+
+        assert "nothing-mounted-here" in str(error.value)
+
+    def test_an_app_without_a_source_dir_says_to_pass_one(self, apps) -> None:
+        with pytest.raises(CommandError, match="Pass the Sphinx source directory"):
+            call_command("build_docs", "handbook", verbosity=0)
+
+    def test_no_buildable_app_says_to_pass_a_source_dir(
+        self, apps, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(docs, "source_dir", None)
+        monkeypatch.setattr(staff_guide, "source_dir", None)
+
+        with pytest.raises(CommandError, match="Pass the Sphinx source directory"):
+            call_command("build_docs", verbosity=0)
