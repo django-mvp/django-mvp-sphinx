@@ -55,7 +55,7 @@ whose application shell already works. This package renders inside django-mvp's
 layout and reads its colours from the theme django-mvp supplies, so it does
 nothing useful on its own.
 
-django-mvp has to be at the version under [Requirements](#requirements). This
+django-mvp has to be at the version under "Requirements". This
 package's templates use its `mvp.` component names and its page side panel.
 
 You also need a Sphinx source directory for your user guide. The examples call
