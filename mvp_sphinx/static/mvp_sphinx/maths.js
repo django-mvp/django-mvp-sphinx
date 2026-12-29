@@ -10,8 +10,12 @@ window.MathJax = {
     ignoreHtmlClass: "daisy-sphinx-content",
     processHtmlClass: "math",
   },
-  // An unknown command shows in the theme's error colour, not MathJax's red.
+  // An unknown command shows in the theme's error colour, not MathJax's red. The
+  // colour is mixed toward the text colour: the error colour alone reads below
+  // 4.5:1 on the light theme's page.
   tex: {
-    noundefined: { color: "var(--color-error)" },
+    noundefined: {
+      color: "color-mix(in oklab, var(--color-error) 60%, var(--color-base-content))",
+    },
   },
 };
