@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 import pytest
+from playwright.sync_api import expect
 
 # Playwright's synchronous API runs an event loop on the test's thread, and
 # Django refuses database calls from a thread with a running loop, including the
@@ -16,6 +17,14 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if "tests/browser/" in item.nodeid:
             item.add_marker(pytest.mark.e2e)
+
+
+@pytest.fixture(autouse=True)
+def patient_expectations():
+    """Wait up to 15 seconds for a page to settle, as the full suite loads the machine."""
+    expect.set_options(timeout=15_000)
+    yield
+    expect.set_options(timeout=None)
 
 
 @pytest.fixture(scope="session", autouse=True)
