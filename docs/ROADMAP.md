@@ -46,7 +46,7 @@ Advances G1 and G3.
 
 *delivered in [#5](https://github.com/django-mvp/django-mvp-sphinx/issues/5), [#6](https://github.com/django-mvp/django-mvp-sphinx/issues/6) · advances G2, G1*
 
-On every documentation page the app sidebar shows the whole contents, so a
+On every documentation page, every page is reachable from the app sidebar, so a
 reader can reach any page and can always see where they are. It needs R1's
 pages to navigate between.
 
@@ -54,7 +54,7 @@ pages to navigate between.
 
 - Every page reachable from the sidebar, in contents groups named the way the
   docs name them
-- A page with pages of its own opens as a group holding them
+- A page with pages of its own has a toggle that opens them below it
 - The current page marked, and its group open
 - "On this page" beside the page on wide screens, and in a closed panel above the title on narrow ones, listing the page's headings
 - Links to the previous and next page at the foot of each page

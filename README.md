@@ -38,8 +38,9 @@ the site beats the one that copies a Sphinx theme.
 
 - Python 3.12 or later.
 - Django 5.2, 6.0 or 6.1.
-- [django-mvp](https://github.com/django-mvp/django-mvp) 0.35.0 or later and
-  [django-flex-menus](https://github.com/django-mvp/django-flex-menus) 0.4.5 or later.
+- [django-mvp](https://github.com/django-mvp/django-mvp) 0.51.0 or later, below 0.55,
+  and [django-flex-menus](https://github.com/django-mvp/django-flex-menus) 0.4.5 or
+  later, below 0.5.
 
 ## Quickstart
 
@@ -54,8 +55,8 @@ whose application shell already works. This package renders inside django-mvp's
 layout and reads its colours from the theme django-mvp supplies, so it does
 nothing useful on its own.
 
-django-mvp has to be 0.30.1 or later. This package's templates use its `mvp.`
-component names and its page side panel.
+django-mvp has to be at the version under [Requirements](#requirements). This
+package's templates use its `mvp.` component names and its page side panel.
 
 You also need a Sphinx source directory for your user guide. The examples call
 it `docs/`. If you don't have one yet, Sphinx's own
