@@ -636,9 +636,17 @@ class TestTwoAppsSideBySide:
 
 
 def head_meta_tags(response) -> list[dict[str, str]]:
-    """Return the attributes of every ``<meta>`` tag in the page's head."""
+    """Return the attributes of every ``<meta>`` tag in the page's head.
+
+    The shell's ``csrf-token`` tag holds a token masked anew on every request,
+    so its content is left out to keep two pages comparable.
+    """
     soup = BeautifulSoup(response.content, "html.parser")
-    return [dict(tag.attrs) for tag in soup.head.find_all("meta")]
+    tags = [dict(tag.attrs) for tag in soup.head.find_all("meta")]
+    for tag in tags:
+        if tag.get("name") == "csrf-token":
+            tag.pop("content", None)
+    return tags
 
 
 class TestPageMetadata:
