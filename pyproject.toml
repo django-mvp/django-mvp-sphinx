@@ -84,7 +84,11 @@ build-backend = "hatchling.build"
 
 # The stylesheet tests read a static asset, which has no module to mirror.
 [tool.forge.conformance]
-non-mirror-paths = ["tests/test_static/", "tests/test_locale.py"]
+non-mirror-paths = [
+    "tests/browser/",
+    "tests/test_static/",
+    "tests/test_locale.py",
+]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "tests.settings"
@@ -96,6 +100,9 @@ addopts = [
     "--verbose",
     "--tb=short",
     "-ra",
+]
+markers = [
+    "e2e: drives a real browser against a live server, so it needs Chromium",
 ]
 
 [tool.coverage.report]

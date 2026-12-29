@@ -698,7 +698,7 @@ from mvp_sphinx.views import PageView
 
 class GuidePageView(PageView):
     def get_headings(self):
-        if "hide_on_this_page" in self.page_data.get("meta", {}):
+        if "hide_on_this_page" in (self.page_data.get("meta") or {}):
             return []
         return super().get_headings()
 ```
