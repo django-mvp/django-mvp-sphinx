@@ -131,8 +131,9 @@ class TestLanguageWithoutATranslation:
         italian = client.get("/docs/", headers={"accept-language": "it"})
 
         assert italian.status_code == 200
-        assert german.context["page_data"]["title"] != (
-            english.context["page_data"]["title"]
+        assert (
+            german.context["page_data"]["title"]
+            != (english.context["page_data"]["title"])
         )
         assert (
             italian.context["page_data"]["title"]
