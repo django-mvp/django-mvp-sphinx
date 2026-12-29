@@ -78,7 +78,8 @@ class TestAContentsListInAPage:
     def test_an_open_toggle_hides_nothing(self, css) -> None:
         assert not declarations(
             css,
-            '.toctree-wrapper .daisy-nav-toggle[aria-expanded="true"] + .daisy-nav-list',
+            '.toctree-wrapper .daisy-nav-toggle[aria-expanded="true"] + '
+            ".daisy-nav-list",
         )
 
     def test_the_toggle_stops_turning_under_reduced_motion(self, css) -> None:

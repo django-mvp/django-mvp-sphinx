@@ -1,4 +1,4 @@
-"""A page of the translated build in German carries the package's own words in German."""
+"""A page of the translated build carries the package's own words in German."""
 
 import pytest
 from bs4 import BeautifulSoup

@@ -12,10 +12,16 @@ from urllib.parse import urldefrag, urljoin
 
 import pytest
 from bs4 import BeautifulSoup
+from django.contrib.auth import get_user_model
+from django.contrib.sites.models import Site
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.templatetags.static import static
 from django.urls import reverse
 from mvp.menus import MenuGroup
 
+from demo.apps import name_the_site
+from demo.management.commands.seed_demo import ACCOUNTS, PASSWORD
 from demo.mounted import docs
 from demo.settings import BASE_DIR
 from mvp_sphinx.docs_build import DocsBuild
@@ -711,3 +717,211 @@ class TestInfoDialog:
         assert [link["href"] for link in buttons] == [
             "/docs/first-visit/finding-your-way/#searching-the-guide"
         ]
+
+
+User = get_user_model()
+FLAGS = {
+    "regular.user@example.com": (False, False),
+    "staff.user@example.com": (True, False),
+    "super.user@example.com": (True, True),
+}
+
+
+def accounts() -> dict[str, tuple[bool, bool]]:
+    return {
+        each.get_username(): (each.is_staff, each.is_superuser)
+        for each in User.objects.all()
+    }
+
+
+@pytest.fixture
+def debug(settings) -> None:
+    settings.DEBUG = True
+
+
+class TestSeedDemo:
+    def test_it_creates_the_three_accounts(self, db, debug) -> None:
+        call_command("seed_demo", verbosity=0)
+
+        assert accounts() == FLAGS
+
+    def test_each_account_signs_in_with_the_password(self, db, debug, client) -> None:
+        call_command("seed_demo", verbosity=0)
+
+        assert all(
+            client.login(username=email, password=PASSWORD) for email, _ in ACCOUNTS
+        )
+
+    def test_a_second_run_restores_what_was_changed(self, db, debug) -> None:
+        call_command("seed_demo", verbosity=0)
+        changed = User.objects.get(username="staff.user@example.com")
+        changed.is_staff = False
+        changed.is_superuser = True
+        changed.set_password("another")
+        changed.save()
+
+        call_command("seed_demo", verbosity=0)
+
+        assert accounts() == FLAGS
+        assert User.objects.get(username="staff.user@example.com").check_password(
+            PASSWORD
+        )
+
+    def test_it_refuses_without_debug(self, db, settings) -> None:
+        settings.DEBUG = False
+
+        with pytest.raises(CommandError, match="DEBUG"):
+            call_command("seed_demo", verbosity=0)
+
+        assert User.objects.count() == 0
+
+
+class TestTheSiteName:
+    def test_migrating_names_the_site(self, db, settings) -> None:
+        assert Site.objects.get(pk=settings.SITE_ID).name == "django-mvp-sphinx"
+
+    def test_the_hook_renames_a_site_that_has_another_name(self, db, settings) -> None:
+        Site.objects.filter(pk=settings.SITE_ID).update(name="example.com")
+
+        name_the_site(sender=None)
+
+        assert Site.objects.get(pk=settings.SITE_ID).name == "django-mvp-sphinx"
+
+    def test_a_pages_title_carries_the_name(self, client, db) -> None:
+        response = client.get(reverse("overview"))
+
+        assert "django-mvp-sphinx" in response.content.decode().split("</title>")[0]
+
+
+STAFF_GUIDE = "/staff-guide/"
+KITCHEN_SINK_PAGES = {
+    "typography",
+    "admonitions",
+    "code",
+    "tables",
+    "lists",
+    "media",
+    "design",
+    "api",
+    "deeper",
+}
+
+
+def hrefs(markup: str) -> list[str]:
+    return [
+        each["href"] for each in BeautifulSoup(markup, "html.parser")("a", href=True)
+    ]
+
+
+class TestSidebarOfTheSite:
+    @pytest.mark.parametrize(
+        "name", ["whole_page", "section", "admonitions", "staff", "moved", "in_page"]
+    )
+    def test_the_sidebar_links_the_screen(
+        self, client, db, sidebar, overview_page, name
+    ) -> None:
+        view_name = name if name == "in_page" else f"info_{name}"
+
+        assert reverse(view_name) in hrefs(sidebar(overview_page))
+
+    def test_the_section_screen_places_a_section_of_the_guide(
+        self, client, db, demo_guide_app
+    ) -> None:
+        response = client.get(reverse("in_page"))
+
+        page = BeautifulSoup(response.content, "html.parser")
+        assert response.status_code == 200
+        assert "/docs/first-visit/finding-your-way/" in [
+            each["href"].split("#")[0] for each in page.select("main a[href]")
+        ]
+        assert page.select_one("main .daisy-sphinx-content")
+
+
+def guide_sidebar(client) -> list[str]:
+    page = client.get("/docs/first-visit/finding-your-way/").content
+    nav = BeautifulSoup(page, "html.parser").find(
+        "nav", attrs={"aria-label": "Documentation"}
+    )
+    assert nav is not None, "the page has no sidebar for the documentation"
+    return hrefs(str(nav))
+
+
+class TestStaffGuideEntryInTheGuide:
+    def entry(self, client) -> bool:
+        return STAFF_GUIDE in guide_sidebar(client)
+
+    def test_it_is_absent_for_an_anonymous_reader(
+        self, client, db, demo_guide_app
+    ) -> None:
+        assert not self.entry(client)
+
+    def test_it_is_absent_for_a_regular_user(self, client, db, demo_guide_app) -> None:
+        client.force_login(UserFactory())
+
+        assert not self.entry(client)
+
+    def test_it_follows_the_contents_for_staff(
+        self, client, db, demo_guide_app
+    ) -> None:
+        client.force_login(UserFactory(is_staff=True))
+        links = guide_sidebar(client)
+
+        assert STAFF_GUIDE in links
+        assert links.index(STAFF_GUIDE) > max(
+            index for index, link in enumerate(links) if link.startswith("/docs/")
+        )
+
+
+class TestStaffGuideAccess:
+    def test_an_anonymous_reader_is_sent_to_sign_in(self, client, db) -> None:
+        response = client.get(STAFF_GUIDE)
+
+        assert response.status_code == 302
+        assert response["Location"] == f"{reverse('account_login')}?next={STAFF_GUIDE}"
+
+    def test_a_regular_user_is_refused(self, client, db) -> None:
+        client.force_login(UserFactory())
+
+        assert client.get(STAFF_GUIDE).status_code == 403
+
+
+class TestKitchenSink:
+    def test_the_contents_lead_to_the_kitchen_sink_and_its_nine_pages(
+        self, demo_guide_build
+    ) -> None:
+        groups = DocsBuild(demo_guide_build).navigation()
+        entries = next(
+            group["entries"] for group in groups if group["caption"] == "Page styles"
+        )
+
+        (sink,) = entries
+        assert sink["url"] == "kitchen-sink/"
+        assert {each["url"].split("/")[1] for each in sink["children"]} == (
+            KITCHEN_SINK_PAGES
+        )
+        assert len(sink["children"]) == len(KITCHEN_SINK_PAGES)
+
+
+class TestLanguageWithoutATranslation:
+    def test_an_italian_reader_gets_the_english_front_page(
+        self, client, db, translated_app, settings
+    ) -> None:
+        settings.LANGUAGES = [
+            ("en", "English"),
+            ("de", "Deutsch"),
+            ("it", "Italiano"),
+        ]
+        english = client.get("/docs/", headers={"accept-language": "en"})
+
+        german = client.get("/docs/", headers={"accept-language": "de"})
+        italian = client.get("/docs/", headers={"accept-language": "it"})
+
+        assert italian.status_code == 200
+        assert (
+            german.context["page_data"]["title"]
+            != (english.context["page_data"]["title"])
+        )
+        assert (
+            italian.context["page_data"]["title"]
+            == (english.context["page_data"]["title"])
+        )

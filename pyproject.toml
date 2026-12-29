@@ -86,6 +86,12 @@ build-backend = "hatchling.build"
 [tool.forge.conformance]
 non-mirror-paths = [
     "tests/browser/",
+    "tests/test_page_content.py",
+    "tests/test_page_maths.py",
+    "tests/test_page_surfaces.py",
+    "tests/test_search_toggle.py",
+    "tests/test_german_pages.py",
+    "tests/test_readme.py",
     "tests/test_static/",
     "tests/test_locale.py",
 ]
