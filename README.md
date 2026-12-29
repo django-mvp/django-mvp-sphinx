@@ -1519,6 +1519,18 @@ These are the names a project can use, grouped the way a project meets them.
 - `mvp_sphinx` is the Django app. Add it to `INSTALLED_APPS` after `mvp`.
 - `mvp_sphinx.navigation` is the Sphinx extension. It writes `navigation.json`
   into a JSON build and adds the `live-example` directive.
+- `mvp_sphinx/tailwind/index.css` is the Tailwind source file a project's
+  Tailwind build imports so the classes the package writes are produced.
+  `MvpSphinxConfig.tailwind_css` names it for django-mvp's `mvp_tailwind` command.
+
+### The sidebar renderer
+
+- `mvp_sphinx.renderers.SidebarRenderer` is django-mvp's sidebar renderer, drawing
+  each page of the contents with the toggle that opens it. Name it as the
+  `sidebar` renderer in `FLEX_MENUS`, as the quickstart does.
+- `mvp_sphinx.checks.check_sidebar_renderer` is the system check that refuses
+  another renderer, with the error `mvp_sphinx.E001`. A subclass of
+  `SidebarRenderer` passes it.
 
 ### The documentation app
 
@@ -1526,7 +1538,9 @@ These are the names a project can use, grouped the way a project meets them.
   you mount it at. Its keyword options are `build_dir` (required: a folder, or a
   function of the request that returns one), `source_dir`, `name`, `icon` (which
   also marks the front page in the breadcrumbs), `namespace`, `view_class`,
-  `check`, `edit_url` and `mcp_server`.
+  `check`, `edit_url`, `mcp_server` and `description`. `description` comes from
+  django-mvp's `MountedApp`, and the assistant's tools carry it so it can tell
+  the apps apart.
 - `edit_address(source)` returns where a page's source file is edited, from
   `edit_url`, or `""` when the app has no `edit_url` or the page no source.
 - `build_dir_for(request)` returns the folder that serves `request`.
@@ -1544,7 +1558,8 @@ These are the names a project can use, grouped the way a project meets them.
 - `mcp_server` is the django-mcpz server the app adds its search and read tools
   to, or `None`. See "Giving an AI assistant the guides".
 - Its URL names are `<namespace>:front_page`, `<namespace>:page` (which takes
-  `path`) and `<namespace>:search`.
+  `path`), `<namespace>:search` and `<namespace>:branch`, which the toggles
+  fetch an entry's pages from.
 - `address(path, anchor="")` returns the address of a page of the app, at a
   section when `anchor` is given. `path` is the page's address below the app's
   prefix, `""` for the front page.
@@ -1608,7 +1623,9 @@ For a custom view or template:
 - `mvp_sphinx.menus.DocumentationMenu` turns a build's navigation file into the
   sidebar menu. `front_page` is the front page's entry, `front_page_url(request)`
   is the address it links to, and `contents` lists the entries the last rebuild
-  read from the file.
+  read from the file. It is a django-flex-menus `Menu`, so `append(item)`,
+  `extend(items)` and `insert(item, position)` add your own entries to it, as
+  "Adding your own entries to the sidebar" does.
 - `mvp_sphinx.meta_tags.MetaTags`, through `MetaTags.from_markup(markup)`, turns
   a page's `metatags` value into the attributes of each `<meta>` tag, one dict per
   tag.
@@ -1638,12 +1655,17 @@ For a custom view or template:
   your `base.html`, puts the search button
   in the top bar in the `mvp_sphinx.search_toggle` block, and loads the shortcut
   script in `extra_js`. It leaves that block out when `site_search` is true.
+- `mvp_sphinx/contents/entry.html` draws one page of the contents in the sidebar.
+  Extend it and fill the `mvp_sphinx.entry_end` block to put something of your own
+  in each entry, as "Adding something to each entry" does.
 - `mvp_sphinx/page.html` draws a page. It receives `body`, `body_parts`,
-  `has_examples`, `meta_tags`, `edit_url`, `headings`,
-  `previous_page`, `next_page`,
-  `search_url`, `site_search` and `page_data`. It has the `title`, `head`, `styles` and
-  `content` blocks, writes `meta_tags` at the end of `head`, and holds the page's
-  body in an element with the `daisy-sphinx-content` class.
+  `has_examples`, `has_maths`, `theme_stylesheet`, `meta_tags`, `edit_url`,
+  `headings`, `previous_page`, `next_page`,
+  `search_url`, `site_search` and `page_data`. It has the `title`, `head`, `styles`,
+  `content` and `extra_js` blocks, and inside `content` the `mvp_sphinx.page_header`
+  block, the row above the page's title. It writes `meta_tags` at the end of
+  `head`, and holds the page's body in an element with the `daisy-sphinx-content`
+  class.
 - `mvp_sphinx/example.html` is the base for a page of your site that a documentation
   page shows as a live example. It extends your `base.html`, draws no shell, and has
   the `content` block.
@@ -1684,6 +1706,11 @@ Use these in your own templates as `<c-mvp_sphinx.on_this_page />` and so on:
   page-body stylesheet takes from its host, and lays out the edit-link row and
   "On this page". Every page of a documentation app loads it, after the theme's
   stylesheet.
+- `mvp_sphinx/toctree.js` opens and closes the contents lists inside a page's body.
+  Every page of a documentation app loads it.
+- `mvp_sphinx/contents.css` and `mvp_sphinx/contents.js` style the sidebar's
+  contents and open an entry's toggle. `SidebarRenderer` loads them, so a project
+  that overrides a template keeps them by keeping the renderer.
 - `mvp_sphinx/on_this_page.js` marks the heading being read in "On this page" and
   closes the panel when a heading is followed from it. A page with headings loads
   it.
