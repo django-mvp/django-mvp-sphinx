@@ -531,7 +531,7 @@ class TestEachErrorSaysWhatToDo:
             call_command("build_docs", "docs", verbosity=0)
 
     def test_an_unknown_namespace_lists_the_mounted_ones(self, apps) -> None:
-        with pytest.raises(CommandError, match="Mounted: .*docs") as error:
+        with pytest.raises(CommandError, match=r"Mounted: .*docs") as error:
             call_command("build_docs", "nothing-mounted-here", verbosity=0)
 
         assert "nothing-mounted-here" in str(error.value)
