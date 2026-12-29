@@ -1,10 +1,12 @@
 """DocumentationApp is a mounted app that serves one docs build."""
 
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from urllib.parse import quote, urljoin
 
@@ -16,6 +18,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.shortcuts import resolve_url
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import translation
 from flex_menu.checks import (
@@ -32,6 +35,7 @@ from mvp_sphinx.docs_build import DocsBuild
 from mvp_sphinx.mounted import DocumentationApp
 from mvp_sphinx.search import DocsSearch
 from tests.factories import UserFactory
+from tests.urls_main import main_docs
 from tests.urls_quickstart import docs as quickstart_docs
 
 
@@ -1297,3 +1301,201 @@ class TestPageMarkup:
 
     def test_a_reader_the_app_refuses_gets_none(self, staff_guide_app, reader) -> None:
         assert staff_guide_app.page_markup("", reader) is None
+
+
+ENTRY_OVERRIDE = """{% extends "mvp_sphinx/contents/entry.html" %}
+{% block mvp_sphinx.entry_end %}<b data-marker="drawn"></b>{% endblock %}
+"""
+
+
+@pytest.fixture(scope="session")
+def all_hidden_build(sphinx_json_build):
+    return sphinx_json_build("all-hidden")
+
+
+@pytest.fixture
+def all_hidden_app(all_hidden_build, monkeypatch):
+    from demo.mounted import docs
+
+    monkeypatch.setattr(docs, "build_dir", all_hidden_build)
+    return docs
+
+
+def addresses(menu, rf, address="/docs/") -> list[str]:
+    """Return the address of every link the processed menu draws, in order."""
+    found = []
+    pending = list(menu.process(rf.get(address)).visible_children)
+    while pending:
+        item = pending.pop(0)
+        found += [item.url] if item.url else []
+        pending = [*getattr(item, "pages", item.visible_children), *pending]
+    return found
+
+
+class TestTheEntryEndBlockInAFetchedBranch:
+    def test_every_fetched_entry_carries_the_projects_block(
+        self, client, db, contents_app, tmp_path
+    ) -> None:
+        override = tmp_path / "mvp_sphinx" / "contents"
+        override.mkdir(parents=True)
+        (override / "entry.html").write_text(ENTRY_OVERRIDE)
+        from django.conf import settings
+
+        templates = [{**settings.TEMPLATES[0], "DIRS": [tmp_path]}]
+
+        with override_settings(TEMPLATES=templates):
+            response = client.get("/docs/contents/", {"entry": "chain/one/"})
+
+        soup = BeautifulSoup(response.content, "html.parser")
+        links = soup.select("li.mvp-sphinx-entry > a")
+        assert [link["href"] for link in links] == ["/docs/chain/two/"]
+        assert links[0].select_one("b[data-marker]") is not None
+
+    def test_without_an_override_the_entries_carry_no_such_marker(
+        self, client, db, contents_app
+    ) -> None:
+        response = client.get("/docs/contents/", {"entry": "chain/one/"})
+
+        assert response.status_code == 200
+        assert b"data-marker" not in response.content
+
+
+class TestAHiddenPage:
+    def test_it_is_served_at_its_address(self, client, db, menu_settings_app) -> None:
+        response = client.get("/docs/hidden/")
+
+        assert response.status_code == 200
+        assert response.context["page_data"]["current_page_name"] == "hidden"
+
+    def test_it_has_no_entry_in_the_contents(self, menu_settings_app, rf) -> None:
+        assert "/docs/hidden/" not in addresses(menu_settings_app.menu, rf)
+
+    def test_a_shown_page_beside_it_keeps_its_entry(
+        self, menu_settings_app, rf
+    ) -> None:
+        assert "/docs/shown/" in addresses(menu_settings_app.menu, rf)
+
+
+class TestAHiddenPageWhoseOwnPagesAreAllHidden:
+    def test_it_is_left_out_of_the_contents(self, all_hidden_app, rf) -> None:
+        found = addresses(all_hidden_app.menu, rf)
+
+        assert "/docs/shown/" in found
+        assert not [address for address in found if "vanished" in address]
+
+    def test_both_pages_are_still_served(self, client, db, all_hidden_app) -> None:
+        assert client.get("/docs/vanished/").status_code == 200
+        assert client.get("/docs/vanished/quiet/").status_code == 200
+
+
+class TestTheLockAroundARebuild:
+    def test_a_request_waits_while_another_holds_the_lock(
+        self, contents_app, rf
+    ) -> None:
+        menu = contents_app.menu
+        waiting = threading.Thread(target=menu.process, args=(rf.get("/docs/"),))
+
+        with menu.lock:
+            waiting.start()
+            waiting.join(timeout=0.5)
+            blocked = waiting.is_alive()
+        waiting.join()
+
+        assert blocked
+
+    def test_a_request_after_a_rebuild_draws_each_entry_once(
+        self, contents_app, contents_build, tmp_path, monkeypatch, rf
+    ) -> None:
+        build = tmp_path / "rebuilt"
+        shutil.copytree(contents_build, build)
+        monkeypatch.setattr(contents_app, "build_dir", build)
+        menu = contents_app.menu
+        menu.process(rf.get("/docs/"))
+        target = build / DocsBuild.NAVIGATION_FILE
+        data = json.loads(target.read_text())
+        data["groups"][1]["entries"].append(
+            {"title": "Added", "url": "added/", "children": []}
+        )
+        target.write_text(json.dumps(data))
+        results: list[list[str]] = []
+
+        def read() -> None:
+            processed = menu.process(rf.get("/docs/"))
+            results.append([child.name for child in processed.children])
+
+        readers = [threading.Thread(target=read) for _ in range(6)]
+        for reader in readers:
+            reader.start()
+        for reader in readers:
+            reader.join()
+
+        assert len(results) == 6
+        assert all(len(names) == len(set(names)) for names in results)
+
+
+@pytest.fixture(scope="session")
+def contents_page_build(sphinx_json_build):
+    return sphinx_json_build("contents-page")
+
+
+@pytest.fixture
+def contents_page_app(contents_page_build, monkeypatch):
+    from demo.mounted import docs
+
+    monkeypatch.setattr(docs, "build_dir", contents_page_build)
+    return docs
+
+
+class TestMenuEntryName:
+    def test_an_app_created_with_a_name_carries_it(self, tmp_path) -> None:
+        app = DocumentationApp(build_dir=tmp_path, name="Operations manual")
+
+        assert str(app.menu_item().extra_context["label"]) == "Operations manual"
+
+    def test_the_default_app_is_called_documentation(self, tmp_path) -> None:
+        app = DocumentationApp(build_dir=tmp_path)
+
+        assert str(app.menu_item().extra_context["label"]) == "Documentation"
+
+
+class TestAPageAtTheBranchAddress:
+    def test_the_address_answers_the_sidebars_branch_not_the_page(
+        self, client, db, contents_page_app
+    ) -> None:
+        response = client.get("/docs/contents/")
+
+        assert response.status_code == 404
+
+    def test_the_other_pages_are_served(self, client, db, contents_page_app) -> None:
+        assert client.get("/docs/").status_code == 200
+
+
+@pytest.mark.urls("tests.urls_main")
+class TestTheDocsAsTheMainApp:
+    @pytest.fixture
+    def main_app(self, db, guide_build, monkeypatch):
+        monkeypatch.setattr(main_docs, "build_dir", guide_build)
+        return main_docs
+
+    def links(self, response) -> list[str]:
+        soup = BeautifulSoup(response.content, "html.parser")
+        nav = soup.find("nav", attrs={"aria-label": str(main_docs.name)})
+        assert nav is not None, "the page draws no menu of the documentation"
+        return [link["href"] for link in nav.select("a[href]")]
+
+    def test_a_page_no_app_serves_draws_the_documentation_menu(
+        self, client, main_app
+    ) -> None:
+        response = client.get(reverse("overview"))
+
+        assert "/page/" in self.links(response)
+
+    def test_it_draws_the_projects_own_entries_with_it(self, client, main_app) -> None:
+        response = client.get(reverse("overview"))
+
+        assert reverse("overview") in self.links(response)
+
+    def test_its_own_pages_draw_the_same_menu(self, client, main_app) -> None:
+        response = client.get("/page/")
+
+        assert reverse("overview") in self.links(response)

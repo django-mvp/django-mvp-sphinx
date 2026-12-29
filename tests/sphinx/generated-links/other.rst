@@ -1,0 +1,4 @@
+Other
+=====
+
+An ordinary page.

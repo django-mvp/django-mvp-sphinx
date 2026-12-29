@@ -94,7 +94,7 @@ A project that does not accept a third-party script in its pages, which run with
 
 ### The settings
 
-- `mvp_sphinx/static/mvp_sphinx/maths.js` sets `window.MathJax` before the library runs: `startup.elements` is `[".math:not(:has(.math))"]`, the innermost elements Sphinx and the theme marked as maths, so nothing else on the page is scanned and notation inside two nested `math` elements is set once. `options.ignoreHtmlClass` is `daisy-sphinx-content`, the class on the element holding the body, and `options.processHtmlClass` is `math`. `tex.noundefined.color` is `var(--color-error)`, so an unknown command is drawn in the theme's error colour.
+- `mvp_sphinx/static/mvp_sphinx/maths.js` sets `window.MathJax` before the library runs: `startup.elements` is `[".math:not(:has(.math))"]`, the innermost elements Sphinx and the theme marked as maths, so nothing else on the page is scanned and notation inside two nested `math` elements is set once. `options.ignoreHtmlClass` is `daisy-sphinx-content`, the class on the element holding the body, and `options.processHtmlClass` is `math`. `tex.noundefined.color` is the theme's error colour mixed 60% toward its text colour, `color-mix(in oklab, var(--color-error) 60%, var(--color-base-content))`, so an unknown command is drawn in the theme's error colour at 4.5:1 or better on the page, in both default themes.
 
 ### What the theme draws
 

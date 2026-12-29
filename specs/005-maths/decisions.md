@@ -301,7 +301,7 @@ R3 ignored the class `mvp-sphinx-content`. `maths.js` now ignores `daisy-sphinx-
 
 ### The colour of a wrong command
 
-D16 set `tex.noundefined.color` to `var(--mvp-sphinx-code-error)`, a role that measured 9.2:1 and 10.4:1. That role went with the package's stylesheet. `maths.js` now sets `var(--color-error)`, the theme's error colour unmixed, which R4 and R8 measured at 2.87:1 on the light page background. On today's page background, django-mvp's `base-200`, it measures 2.71:1 in the default light theme. The theme's stylesheet draws `mjx-merror` on a 14% tint of the error colour, with the theme's text colour.
+`maths.js` sets `tex.noundefined.color` to the theme's error colour mixed 60% toward its text colour, `color-mix(in oklab, var(--color-error) 60%, var(--color-base-content))`. The error colour alone measures 2.71:1 on django-mvp's `base-200`, the page background, in the default light theme, below the 4.5:1 WCAG 2.2 AA asks of text. The mix measures 5.78:1 in the light theme and 8.99:1 in the dark one, and stays a colour the theme provides. A test measures the pair in both default themes. The theme's stylesheet draws `mjx-merror` on a 14% tint of the error colour, with the theme's text colour.
 
 ### Notation that is not typeset
 
