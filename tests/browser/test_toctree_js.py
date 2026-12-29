@@ -43,3 +43,23 @@ class TestOpeningAndClosingAContentsList:
         page.locator(".toctree-wrapper .daisy-nav-link").first.click()
 
         expect(toggle).to_have_attribute("aria-expanded", "true")
+
+
+class TestUnderReducedMotion:
+    ARROW = f"{TOGGLE} svg"
+
+    @staticmethod
+    def transition(page) -> str:
+        return page.locator(TestUnderReducedMotion.ARROW).first.evaluate(
+            "arrow => getComputedStyle(arrow).transitionProperty"
+        )
+
+    def test_the_toggle_turns_without_a_transition_unless_motion_is_reduced(
+        self, page, served, contents_app
+    ) -> None:
+        page.goto(served("/docs/"))
+        assert self.transition(page) != "none"
+
+        page.emulate_media(reduced_motion="reduce")
+
+        assert self.transition(page) == "none"

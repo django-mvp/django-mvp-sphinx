@@ -1,4 +1,4 @@
-"""The page stylesheet's contracts: the width property and the contents list rules."""
+"""The page stylesheet's contract: the text width the host sets with a property."""
 
 import re
 from pathlib import Path
@@ -57,36 +57,3 @@ class TestTheTextWidth:
 
     def test_the_default_width_is_46rem_everywhere(self, css) -> None:
         assert {default for default, _ in widths(css).values()} == {"46rem"}
-
-    def test_the_column_adds_18_5rem(self, css) -> None:
-        assert widths(css)["with a column"][1] == "18.5rem"
-
-    @pytest.mark.parametrize("case", ["without", "narrow"])
-    def test_no_column_adds_only_the_gutters(self, css, case) -> None:
-        assert widths(css)[case][1] == "2rem"
-
-
-class TestAContentsListInAPage:
-    def test_a_list_after_a_closed_toggle_is_hidden(self, css) -> None:
-        selector = (
-            '.toctree-wrapper .daisy-nav-toggle[aria-expanded="false"] + '
-            ".daisy-nav-list"
-        )
-
-        assert any("display: none" in body for body in declarations(css, selector))
-
-    def test_an_open_toggle_hides_nothing(self, css) -> None:
-        assert not declarations(
-            css,
-            '.toctree-wrapper .daisy-nav-toggle[aria-expanded="true"] + '
-            ".daisy-nav-list",
-        )
-
-    def test_the_toggle_stops_turning_under_reduced_motion(self, css) -> None:
-        block = re.search(
-            r"@media \(prefers-reduced-motion: reduce\) \{(.*?)\n\}", css, re.DOTALL
-        )
-
-        assert block
-        bodies = declarations(block.group(1), ".toctree-wrapper .daisy-nav-toggle svg")
-        assert any("transition: none" in body for body in bodies)

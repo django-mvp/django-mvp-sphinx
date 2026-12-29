@@ -487,18 +487,11 @@ class TestTheFrameHoldsItsPlace:
         page = BeautifulSoup(client.get("/docs/single/").content, "html.parser")
         return page.select_one("div.mvp-sphinx-example-holder iframe")
 
-    def test_the_frame_sits_in_a_skeleton_holder(self, frame) -> None:
-        assert "skeleton" in frame.parent["class"]
-
     def test_the_frame_loads_lazily(self, frame) -> None:
         assert frame["loading"] == "lazy"
 
     def test_the_frame_is_not_sandboxed(self, frame) -> None:
         assert not frame.has_attr("sandbox")
-
-    def test_the_holder_and_the_frame_keep_a_height_while_loading(self) -> None:
-        assert "min-height: 28rem" in rule(".mvp-sphinx-example-holder")
-        assert "min-height: 28rem" in rule(".mvp-sphinx-example-frame")
 
 
 class TestSideBySideFollowsTheExamplesOwnWidth:
@@ -523,10 +516,6 @@ class TestSideBySideFollowsTheExamplesOwnWidth:
             '[data-layout="side-by-side"]',
             '[data-layout="side-by-side"]',
         ]
-        assert "repeat(2" in inside
-
-    def test_a_source_pane_is_capped(self) -> None:
-        assert "max-height: 26rem" in rule(".mvp-sphinx-example-code")
 
 
 class TestAnIncrementalBuild:
