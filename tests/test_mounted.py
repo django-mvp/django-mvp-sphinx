@@ -113,11 +113,13 @@ def sign_in_address(address: str) -> str:
 def body(response) -> bytes:
     if response.streaming:
         return b"".join(response.streaming_content)
-    # The language switcher's form holds a token that is masked anew each time,
-    # and the shell gives its sidebar a fresh id on every render.
+    # The CSRF token is masked anew each time, both in the language switcher's
+    # form and in the shell's csrf-token meta tag, and the shell gives its
+    # sidebar a fresh id on every render.
     content = re.sub(
         rb'name="csrfmiddlewaretoken" value="[^"]*"', b"", response.content
     )
+    content = re.sub(rb'<meta name="csrf-token" content="[^"]*"', b"", content)
     return re.sub(rb'id="sidebar-[0-9a-f]+"', b"", content)
 
 
