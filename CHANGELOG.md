@@ -22,6 +22,161 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+<!-- scriv-insert-here -->
+
+## [v0.14.0] - 2026-12-28
+
+### Added
+
+- The app names a Tailwind source file, `mvp_sphinx/tailwind/index.css`, on
+  `MvpSphinxConfig.tailwind_css`. A project built with django-mvp's `mvp_tailwind`
+  now gets every class the package writes from its own build, with nothing to
+  configure. A project with a Tailwind build of its own can import the file
+  instead (see Install in the README).
+
+### Changed
+
+- The lock file, used for development and CI, moves to django-mvp 0.52.1 and django-cotton 2.10.0
+
+- A draft pull request, and one that changes only documentation or a release, no longer runs the test suite. A change to the code or its configuration still does. A failure of the tests on `main` opens an issue, and a lock file conflict between `main` and an open pull request is resolved automatically.
+
+## [v0.13.6] - 2026-12-17
+
+### Changed
+
+- sphinx-daisyui 0.6 is allowed, as well as 0.4 and 0.5.
+
+## [v0.13.5] - 2026-12-15
+
+### Changed
+
+- sphinx-daisyui 0.5 is allowed, as well as 0.4.
+
+### Fixed
+
+- Under sphinx-daisyui 0.5, a whole page shown in an info dialog leaves out the page's eyebrow
+  along with its title. The theme writes the two in one heading group, and the eyebrow was left
+  standing alone at the top of the dialog.
+- Under sphinx-daisyui 0.5, a page's Markdown copy puts its eyebrow on a line of its own above
+  the title, where it was run into the title's text.
+
+## [v0.13.4] - 2026-12-14
+
+### Changed
+
+- django-mvp 0.52 is allowed.
+
+## [v0.13.3] - 2026-12-13
+
+### Changed
+
+- django-mvp 0.51 is now allowed, up from below 0.51, and the django-mvp and django-mvp-forms locks move to their latest releases (0.51.0 and 0.12.0). A view that set `page_info` to a page extract as it was must now set `{"text": extract.content}`, because django-mvp 0.51 takes `page_info` as a dictionary and draws no dialog for anything else. The README's example shows it.
+
+## [v0.13.2] - 2026-12-12
+
+## [v0.13.1] - 2026-12-11
+
+## [v0.13.0] - 2026-12-09
+
+### Added
+
+- A project's AI assistant can search and read its guides. Pass a django-mcpz `MCPServer` as `mcp_server` when you create a `DocumentationApp`, and the server lists a search tool and a read tool for the guide, named from its namespace (`search_guides` and `read_guide` for `docs`). A guide created without a server stays out of the assistant's reach, and django-mcpz is imported only when you pass one. The read tool takes a page path or a site address, returns the contents when given no page, and writes links within the guide as page paths. See "Giving an AI assistant the guides" in the README.
+- `DocumentationApp.page_markup(address, request)` returns a page, or one section of it, as its title, address and markup without the title heading, with links leading under the app's prefix. `page_extract` is built on it and returns the same extracts as before.
+- `mvp_sphinx.markdown.to_markdown(body, link)` converts a page body from the docs build to Markdown, and you can call it yourself.
+
+### Changed
+
+- django-mvp 0.48 is now allowed, up from below 0.48, and the django-mvp and django-flex-menus locks move to their latest releases (0.48.0 and 0.4.7). Nothing else changes for a project.
+
+### Fixed
+
+- With django-mvp 0.48, a page of the contents with pages under it was marked as the page being read whenever one of those pages was read. Only the page itself is marked again.
+
+## [v0.12.3] - 2026-12-09
+
+### Changed
+
+- django-mvp 0.47 is now allowed, up from below 0.47, and the django-mvp lock moves to its latest release (0.47.0). Nothing else changes for a project.
+
+## [v0.12.2] - 2026-12-06
+
+### Changed
+- django-mvp 0.46 is now allowed, up from below 0.46, and the django-mvp, daisy-cotton and django-mvp-forms locks move to their latest releases (0.46.0, 0.3.1 and 0.11.3). Nothing else changes for a project.
+
+## [v0.12.1] - 2026-12-04
+
+### Changed
+- sphinx-daisyui 0.3.0 or later is required, and the django-mvp and django-mvp-layout locks move to their latest releases (0.45.4 and 0.4.1).
+
+## [v0.12.0] - 2026-12-02
+
+### Added
+
+- A page's row above its title is now the `mvp_sphinx.page_header` block of `mvp_sphinx/page.html`, so a project can add its own things to it by extending the template. See "Adding something above each page's title" in the README.
+
+### Fixed
+
+- A site with no edit address no longer has an empty band above every page's title. The row above the title is left out when it has nothing to show.
+
+## [v0.11.6] - 2026-12-02
+
+### Changed
+
+- django-mvp 0.44 and 0.45 are now allowed, up from below 0.44. Nothing else changes for a project.
+
+## [v0.11.5] - 2026-12-02
+
+### Changed
+
+- The breadcrumbs are back in django-mvp's app header, where django-mvp draws them on every page, and no longer sit in a row above the page's title. The documentation app's `icon` still marks the front page's step, and the front page still has no trail. The "Edit this page" link stays in the row above the title. If you override `mvp_sphinx/page.html`, the page no longer receives a `breadcrumbs` variable: the trail is `page.breadcrumbs`, which the header draws. Remove any `<c-mvp.breadcrumbs>` you drew from it, or the page shows two trails.
+- django-mvp 0.43 is now allowed, up from below 0.43.
+
+## [v0.11.4] - 2026-12-02
+
+### Changed
+
+- django-mvp 0.42 is now allowed, up from below 0.42. Nothing else changes for a project.
+
+## [v0.11.3] - 2026-11-30
+
+### Changed
+
+- django-mvp 0.41 is now allowed, up from below 0.41. On django-mvp 0.41, add `"mvp_layout"`
+  to `INSTALLED_APPS` below `daisy_cotton`, as django-mvp's own changelog asks.
+
+## [v0.11.2] - 2026-11-29
+
+## [v0.11.1] - 2026-11-27
+
+### Fixed
+- Below 1280 pixels wide, and on a page with no headings, a page kept room for the "On this page" column it no longer showed, so its text sat to one side of an empty strip and was narrower than the "On this page" panel above it. The page is now as wide as its text there, centred, with the panel the same width.
+
+## [v0.11.0] - 2026-11-24
+
+### Added
+- A page can link to its source for editing. Give `DocumentationApp` an `edit_url` with `{path}` where the page's source file goes, such as `https://github.com/your-org/your-project/edit/main/docs/{path}`, and every page made from a source file shows an "Edit this page" pencil at the end of the row above its title, opening the source in a new tab. There is no link unless you set one.
+- "On this page" marks the heading being read as the reader scrolls, with `aria-current="location"` on its link, in the column and in the panel alike.
+- Documentation in the reader's language. A source with gettext catalogues for languages the site offers is built once for each of them by `build_docs`, each into its own folder of `build_dir`, and every request is served from the build for Django's active language. A reader whose language has no build gets the language without its region, then `LANGUAGE_CODE`, then the source language. `build_docs` removes the folders of the layout it no longer writes, so rebuilding a single-language build into several languages, or back, leaves no old pages. A source with no catalogues builds and is served as before. See "Documentation in the reader's language" in the README.
+- A German catalogue for the package's own strings.
+- The demo's guide is translated into German, with a language switcher in the navbar.
+
+### Changed
+- django-mvp 0.37.0 or later is required, for its breadcrumbs component. django-mvp 0.36.0 asks for a user model with `mvp.models.PreferencesMixin`, `object_preferences` in `INSTALLED_APPS` and `mvp.middleware.PreferencesMiddleware` below `AuthenticationMiddleware`, as django-mvp's changelog describes. The demo now has a user model of its own for this.
+- Pages are laid out the way sphinx-daisyui lays out its own. The breadcrumbs sit in a row above the page's title instead of in the top bar, with the documentation app's `icon` on the front page's step, and the front page has no trail. The trail is django-mvp's `mvp.breadcrumbs` component, so a trail too long for its row folds its middle steps into a "…" menu instead of wrapping, and on a phone the front page's step shrinks to its icon. "On this page" is a column beside the page from 1280 pixels wide, with a small label and a rule down the left of its headings, and a closed panel under the breadcrumbs on a narrower screen. The "On this page" button in the top bar is gone, which also stops a long translation of its label widening the top bar past a phone's screen. If you override `mvp_sphinx/page.html`, the page now receives the trail as `breadcrumbs` and the edit address as `edit_url`, and `page.breadcrumbs` is empty.
+- `mvp_sphinx.heading_list` draws its lists with the `mvp-sphinx-toc-list` class and its links with `mvp-sphinx-toc-link`, instead of daisyUI's `menu` classes.
+
+## [v0.10.0] - 2026-11-23
+
+### Changed
+- Pages are styled by the `daisyui` theme from sphinx-daisyui, which this package now depends on (0.2.0 or later). Every build made with that theme writes `_static/styles/sphinx-daisyui-content.css`, the page template links it, and the package serves that one file from the build. `build_docs` and the demo build with the theme by default, and a `conf.py` that sets `html_theme` itself keeps its choice, though pages of a build made with another theme come without the styles. Add `html_theme = "daisyui"` to the `conf.py` of a project you build yourself. If you override `mvp_sphinx/page.html`, the element that holds the body now carries `daisy-sphinx-content` instead of `mvp-sphinx-content`, and your own markup inside it that the styles should leave alone takes `daisy-sphinx-escape`.
+- Lists are more compact, with items a few pixels apart.
+- The text of a page is the theme's width, 46rem (736 pixels), where it was 40rem and, beside "On this page", 632 pixels. To change it, set `--daisy-sphinx-max-width` in your own stylesheet. The page's container follows it.
+- A contents list written into a page, such as a `toctree`, is drawn as a menu again, with a toggle that opens and closes the pages under each entry. The toggles did nothing.
+
+### Removed
+- The demo's "How long a page takes to read" page, its glossary and its page of notices. The package never calculated a reading time itself. The page only held the sums behind one, and the demo's kitchen sink now covers maths, glossaries and admonitions. MyST records a word count for each page it reads, which is where a reading time would come from.
+- `mvp_sphinx/content.css`, and `BodyRewriter` and `Equation` in `mvp_sphinx.page_body`. The theme's markup carries the scrolling regions around tables and equations and the names of heading links that `BodyRewriter` added. `mvp_sphinx.page_body.has_maths(markup)` stays. The heading link of an entry is named by the entry's own name, so two methods with the same name on one page share a link name.
+
 ## [v0.9.1] - 2026-11-15
 
 ### Fixed

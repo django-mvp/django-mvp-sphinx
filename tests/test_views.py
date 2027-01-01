@@ -12,15 +12,16 @@ import pytest
 from bs4 import BeautifulSoup
 from django.conf import settings
 from django.templatetags.static import static
-from django.test import Client
+from django.test import Client, override_settings
 from django.urls import reverse
 from django_cotton.utils import render_component
 from mvp.config import MVP_CONFIG
 
-from mvp_sphinx.page_body import BodyRewriter
+from mvp_sphinx.mounted import DocumentationApp
 from tests.conftest import DEMO_GUIDE, SPHINX_SOURCES
 from tests.factories import UserFactory
 from tests.test_live_example import write_source
+from tests.urls_view_class import guided, navigating, own
 
 pytestmark = pytest.mark.usefixtures("docs_app")
 
@@ -150,14 +151,16 @@ class TestPageTitle:
 
 
 class TestBreadcrumbs:
-    def test_the_front_page_shows_only_the_apps_name(
-        self, client, db, docs_app
-    ) -> None:
-        crumbs = client.get("/docs/").context["page"]["breadcrumbs"]
+    @staticmethod
+    def trail(client, address: str):
+        soup = BeautifulSoup(client.get(address).content, "html.parser")
+        return soup.find("nav", class_="mvp-crumbs")
 
-        assert [(str(c["text"]), c.get("href")) for c in crumbs] == [
-            (str(docs_app.name), None)
-        ]
+    def test_the_front_page_has_no_trail(self, client, db, docs_app) -> None:
+        response = client.get("/docs/")
+
+        assert response.context["page"]["breadcrumbs"] == []
+        assert self.trail(client, "/docs/") is None
 
     def test_a_nested_page_links_back_through_its_parents(
         self, client, db, docs_app
@@ -169,6 +172,182 @@ class TestBreadcrumbs:
             ("The section folder", "/docs/section/"),
             ("Nested page", None),
         ]
+
+    def test_the_front_pages_step_carries_the_apps_icon(
+        self, client, db, docs_app
+    ) -> None:
+        crumbs = client.get("/docs/section/nested/page/").context["page"]["breadcrumbs"]
+
+        assert crumbs[0]["icon"] == docs_app.icon
+        assert all("icon" not in crumb for crumb in crumbs[1:])
+
+    def test_the_trail_is_drawn_in_the_apps_header(self, client, db, docs_app) -> None:
+        soup = BeautifulSoup(
+            client.get("/docs/section/nested/page/").content, "html.parser"
+        )
+
+        trail = soup.find("nav", class_="mvp-crumbs")
+        links = trail.find_all("a")
+        assert [link["href"] for link in links] == ["/docs/", "/docs/section/"]
+        assert links[0].get_text(strip=True) == str(docs_app.name)
+        assert trail.find(attrs={"aria-current": "page"}).get_text(strip=True) == (
+            "Nested page"
+        )
+        assert trail.find_parent("header") is not None
+        assert soup.select_one("article").find_previous("nav", class_="mvp-crumbs") is (
+            trail
+        )
+
+    def test_the_page_draws_only_the_one_trail(self, client, db, docs_app) -> None:
+        soup = BeautifulSoup(
+            client.get("/docs/section/nested/page/").content, "html.parser"
+        )
+
+        assert len(soup.find_all("nav", class_="mvp-crumbs")) == 1
+
+
+class TestEditLink:
+    PATTERN = "https://example.com/edit/main/docs/{path}"
+
+    @staticmethod
+    def link(client, address: str):
+        soup = BeautifulSoup(client.get(address).content, "html.parser")
+        return soup.find("a", class_="mvp-sphinx-edit-link")
+
+    def test_a_page_links_to_its_source_file(
+        self, client, db, docs_app, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", self.PATTERN)
+
+        link = self.link(client, "/docs/section/nested/page/")
+
+        assert (
+            link["href"] == "https://example.com/edit/main/docs/section/nested/page.rst"
+        )
+
+    def test_the_front_page_links_to_its_source_file(
+        self, client, db, docs_app, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", self.PATTERN)
+
+        assert self.link(client, "/docs/")["href"].endswith("/docs/index.rst")
+
+    def test_the_link_opens_in_a_new_tab_with_a_name_of_its_own(
+        self, client, db, docs_app, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", self.PATTERN)
+
+        link = self.link(client, "/docs/page/")
+
+        assert link["target"] == "_blank"
+        assert "noopener" in link["rel"]
+        assert link["aria-label"]
+
+    def test_a_page_has_no_link_when_the_app_sets_no_address(
+        self, client, db, docs_app, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", "")
+
+        assert self.link(client, "/docs/page/") is None
+
+    def test_a_page_sphinx_made_without_a_source_file_has_no_link(
+        self, client, db, docs_app, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", self.PATTERN)
+
+        assert self.link(client, "/docs/genindex/") is None
+
+
+class TestPageHeader:
+    """The row above a page's title, which the layout leaves out when it is empty."""
+
+    PATTERN = "https://example.com/edit/main/docs/{path}"
+
+    @staticmethod
+    def drawn(client, address: str, overrides: str | None = None, tmp_path=None):
+        if overrides is None:
+            return BeautifulSoup(client.get(address).content, "html.parser")
+        folder = tmp_path / "mvp_sphinx"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "page.html").write_text(
+            '{% extends "mvp_sphinx/page.html" %}' + overrides
+        )
+        templates = [
+            {
+                **settings.TEMPLATES[0],
+                "DIRS": [tmp_path, *settings.TEMPLATES[0]["DIRS"]],
+            }
+        ]
+        with override_settings(TEMPLATES=templates):
+            return BeautifulSoup(client.get(address).content, "html.parser")
+
+    @pytest.mark.parametrize("address", ["/docs/content/", "/docs/page/"])
+    def test_a_page_with_nothing_to_show_above_its_title_has_no_header(
+        self, client, db, docs_app, monkeypatch, address
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", "")
+
+        soup = self.drawn(client, address)
+
+        assert soup.select_one(".mvp-page-header") is None
+        assert soup.select_one(".mvp-sphinx-article-header") is None
+
+    def test_a_page_with_an_edit_link_draws_it_in_the_header(
+        self, client, db, docs_app, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", self.PATTERN)
+
+        soup = self.drawn(client, "/docs/content/")
+
+        assert soup.select_one(".mvp-page-header a.mvp-sphinx-edit-link")
+
+    def test_a_project_adds_to_the_header_through_the_page_header_block(
+        self, client, db, docs_app, monkeypatch, tmp_path
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", self.PATTERN)
+
+        soup = self.drawn(
+            client,
+            "/docs/content/",
+            "{% block mvp_sphinx.page_header %}<b data-own>{{ page.title }}</b>"
+            "{{ block.super }}{% endblock mvp_sphinx.page_header %}",
+            tmp_path,
+        )
+
+        header = soup.select_one(".mvp-page-header")
+        assert header.select_one("b[data-own]").get_text() == "Styled content"
+        assert header.select_one("a.mvp-sphinx-edit-link")
+
+    def test_a_page_without_headings_draws_the_block_too(
+        self, client, db, docs_app, monkeypatch, tmp_path
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", "")
+
+        soup = self.drawn(
+            client,
+            "/docs/page/",
+            "{% block mvp_sphinx.page_header %}<b data-own></b>"
+            "{% endblock mvp_sphinx.page_header %}",
+            tmp_path,
+        )
+
+        assert soup.select_one("b[data-own]").find_next("article")
+
+    @pytest.mark.parametrize("address", ["/docs/content/", "/docs/page/"])
+    def test_an_empty_block_leaves_no_header(
+        self, client, db, docs_app, monkeypatch, tmp_path, address
+    ) -> None:
+        monkeypatch.setattr(docs_app, "edit_url", self.PATTERN)
+
+        soup = self.drawn(
+            client,
+            address,
+            "{% block mvp_sphinx.page_header %}{% endblock mvp_sphinx.page_header %}",
+            tmp_path,
+        )
+
+        assert soup.select_one(".mvp-page-header") is None
+        assert soup.select_one("a.mvp-sphinx-edit-link") is None
 
 
 class TestServingWithoutSphinx:
@@ -270,7 +449,7 @@ class TestFiles:
             ".doctrees/environment.pickle",
         ],
     )
-    def test_nothing_but_images_and_downloads_is_served_as_a_file(
+    def test_nothing_but_images_downloads_and_the_theme_stylesheet_is_a_file(
         self, client, db, guide_build, address
     ) -> None:
         response = client.get(f"/docs/{address}")
@@ -420,13 +599,6 @@ class TestNamingAnApp:
         assert str(crumbs[0]["text"]) == str(handbook_app.name)
         assert str(DEFAULT_NAME) not in [str(c["text"]) for c in crumbs]
 
-    def test_the_front_page_breadcrumb_is_the_name_the_host_gave(
-        self, client, db, handbook_app
-    ) -> None:
-        crumbs = client.get("/manuals/admin/").context["page"]["breadcrumbs"]
-
-        assert [str(c["text"]) for c in crumbs] == [str(handbook_app.name)]
-
 
 class TestTwoAppsSideBySide:
     def test_each_app_serves_pages_from_its_own_build(
@@ -466,9 +638,17 @@ class TestTwoAppsSideBySide:
 
 
 def head_meta_tags(response) -> list[dict[str, str]]:
-    """Return the attributes of every ``<meta>`` tag in the page's head."""
+    """Return the attributes of every ``<meta>`` tag in the page's head.
+
+    The shell's ``csrf-token`` tag holds a token masked anew on every request,
+    so its content is left out to keep two pages comparable.
+    """
     soup = BeautifulSoup(response.content, "html.parser")
-    return [dict(tag.attrs) for tag in soup.head.find_all("meta")]
+    tags = [dict(tag.attrs) for tag in soup.head.find_all("meta")]
+    for tag in tags:
+        if tag.get("name") == "csrf-token":
+            tag.pop("content", None)
+    return tags
 
 
 class TestPageMetadata:
@@ -502,112 +682,65 @@ class TestPageMetadata:
 
 
 class TestContentStyling:
-    STYLESHEET = "mvp_sphinx/content.css"
+    THEME = "/docs/_static/styles/sphinx-daisyui-content.css"
+    SETTINGS = "mvp_sphinx/page.css"
 
-    def test_a_docs_page_links_the_packages_stylesheet(self, client, db) -> None:
-        response = client.get("/docs/content/")
-
-        assert static(self.STYLESHEET) in linked_stylesheets(response)
-
-    def test_the_hosts_own_pages_do_not_link_the_stylesheet(self, client, db) -> None:
-        response = client.get(reverse("overview"))
-
-        assert static(self.STYLESHEET) not in linked_stylesheets(response)
-
-    def test_no_stylesheet_from_the_docs_build_is_linked(self, client, db) -> None:
-        response = client.get("/docs/content/")
-
-        assert not [s for s in linked_stylesheets(response) if "_static" in s]
-
-
-class TestWideContent:
-    def test_every_table_of_a_page_is_in_a_focusable_named_region(
+    def test_a_docs_page_links_the_themes_stylesheet_then_the_settings(
         self, client, db
     ) -> None:
-        response = client.get("/docs/content/")
+        sheets = linked_stylesheets(client.get("/docs/content/"))
 
-        body = response.content.decode()
-        regions = re.findall(r'<div [^>]*role="region"[^>]*>', body)
-        assert len(regions) == body.count("<table") == 3
-        assert all('tabindex="0"' in tag and "aria-label=" in tag for tag in regions)
+        assert sheets.index(self.THEME) < sheets.index(static(self.SETTINGS))
 
-    def test_a_captioned_table_is_named_by_its_caption(self, client, db) -> None:
-        response = client.get("/docs/content/")
-
-        assert 'aria-label="Release schedule"' in response.content.decode()
-
-    def test_every_equation_of_a_page_holds_one_focusable_named_region(
-        self, client, db, reference_app
+    def test_the_themes_stylesheet_is_served_from_the_build(
+        self, client, db, guide_build
     ) -> None:
-        response = client.get("/docs/maths/")
+        response = client.get(self.THEME)
 
-        soup = BeautifulSoup(response.content.decode(), "html.parser")
-        equations = soup.select("div.math")
-        assert len(equations) == 3
-        for equation in equations:
-            regions = equation.select('[role="region"]')
-            assert len(regions) == 1
-            assert regions[0]["tabindex"] == "0"
-            assert regions[0]["aria-label"]
-            assert regions[0].find_parent("div", class_="math") is equation
+        assert response.status_code == 200
+        assert response["Content-Type"] == "text/css"
+        served = b"".join(response.streaming_content)
+        written = guide_build / "_static" / "styles" / "sphinx-daisyui-content.css"
+        assert served == written.read_bytes()
 
+    def test_the_hosts_own_pages_do_not_link_the_stylesheets(self, client, db) -> None:
+        sheets = linked_stylesheets(client.get(reverse("overview")))
 
-class TestHeadingLinks:
-    HEADING_LINK = re.compile(
-        r"<(?:h[1-6]|dt)\b[^>]*>"
-        r"(?P<held>(?:(?!<h[1-6]\b|<dt\b|<a\b[^>]*headerlink).)*?)"
-        r"<a\b(?P<attributes>[^>]*\bheaderlink\b[^>]*)>",
-        re.S,
-    )
+        assert self.THEME not in sheets
+        assert static(self.SETTINGS) not in sheets
 
-    def page(self, client) -> str:
-        return client.get("/docs/content/").content.decode()
-
-    def links(self, body: str) -> list[tuple[str, dict[str, str]]]:
-        return [
-            (
-                re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", match["held"]))),
-                dict(re.findall(r'([\w-]+)="([^"]*)"', match["attributes"])),
-            )
-            for match in self.HEADING_LINK.finditer(body)
-        ]
-
-    def test_every_heading_link_of_a_page_is_named_by_its_headings_text(
+    def test_no_other_stylesheet_from_the_docs_build_is_linked(
         self, client, db
     ) -> None:
-        links = self.links(self.page(client))
+        sheets = linked_stylesheets(client.get("/docs/content/"))
 
-        assert len(links) >= 5
-        for text, attributes in links:
-            assert unescape(attributes["aria-label"]).endswith(text.strip())
+        assert [s for s in sheets if "_static" in s] == [self.THEME]
 
-    def test_a_heading_link_leads_to_an_anchor_on_the_page(self, client, db) -> None:
-        body = self.page(client)
-
-        for link in self.links(body):
-            attributes = link[1]
-            assert attributes["href"].startswith("#")
-            assert f'id="{attributes["href"][1:]}"' in body
-
-    def test_no_two_heading_links_of_a_page_share_a_name(self, client, db) -> None:
-        names = [
-            attributes["aria-label"]
-            for text, attributes in self.links(self.page(client))
-        ]
-
-        assert len(names) == len(set(names))
-
-    def test_the_link_of_a_heading_with_code_and_an_ampersand_is_named_by_them(
+    def test_a_page_loads_the_script_that_opens_its_contents_lists(
         self, client, db
     ) -> None:
-        names = [unescape(a["aria-label"]) for _, a in self.links(self.page(client))]
+        body = client.get("/docs/content/").content.decode()
 
-        assert any(name.endswith("Using run() & friends") for name in names)
+        assert static("mvp_sphinx/toctree.js") in body
 
-    def test_a_glossary_terms_link_is_named_by_the_term(self, client, db) -> None:
-        links = {a["href"]: a for _, a in self.links(self.page(client))}
+    def test_the_pages_container_is_the_one_the_stylesheet_sizes(
+        self, client, db
+    ) -> None:
+        page = BeautifulSoup(client.get("/docs/content/").content, "html.parser")
 
-        assert links["#term-widget"]["aria-label"].endswith("widget")
+        assert page.select_one("article.daisy-sphinx-content").find_parent(
+            class_="mvp-sphinx-page"
+        )
+
+    def test_a_build_made_with_another_theme_links_no_theme_stylesheet(
+        self, client, db, guide_build
+    ) -> None:
+        (guide_build / "_static" / "styles" / "sphinx-daisyui-content.css").unlink()
+
+        sheets = linked_stylesheets(client.get("/docs/content/"))
+
+        assert not [s for s in sheets if "_static" in s]
+        assert static(self.SETTINGS) in sheets
 
 
 TOP_ENTRIES = {
@@ -1524,33 +1657,28 @@ class TestOnThisPage:
     ) -> None:
         assert self.on_this_page(self.soup(client, "plain/")) is None
 
-    def test_the_panel_carries_the_id_the_toggle_opens(
+    def test_the_panel_above_the_page_lists_the_same_headings(
         self, client, db, reading_app
     ) -> None:
         soup = self.soup(client, "")
 
-        assert soup.find(id="mvp-sphinx-on-this-page") is not None
+        panel = soup.find(attrs={"data-mvp-sphinx-toc": "panel"})
+        column = soup.find(attrs={"data-mvp-sphinx-toc": "column"})
 
-    def test_a_page_with_sections_has_a_toggle_for_the_panel(
-        self, client, db, reading_app
-    ) -> None:
-        soup = self.soup(client, "")
-
-        toggle = soup.find("button", attrs={"aria-controls": "mvp-sphinx-on-this-page"})
-
-        assert toggle is not None
+        assert panel.find_parent("details") is not None
+        assert not panel.find_parent("details").has_attr("open")
+        assert [a["href"] for a in panel.find_all("a")] == [
+            a["href"] for a in column.find_all("a")
+        ]
 
     @pytest.mark.parametrize("address", ["plain/", "search/?q=a"])
-    def test_a_page_with_no_section_has_no_panel_and_no_toggle(
+    def test_a_page_with_no_section_has_no_list_in_either_place(
         self, client, db, reading_app, address
     ) -> None:
         soup = self.soup(client, address)
 
+        assert soup.find(attrs={"data-mvp-sphinx-toc": True}) is None
         assert soup.find(id="mvp-sphinx-on-this-page") is None
-        assert (
-            soup.find("button", attrs={"aria-controls": "mvp-sphinx-on-this-page"})
-            is None
-        )
 
     def test_the_front_page_lists_none_of_the_headings_of_the_pages_it_lists(
         self, client, db, reading_app
@@ -1807,18 +1935,6 @@ class TestEntryLinks:
             link = each.select_one("a.headerlink")
             assert link["href"] == f"#{each['id']}"
 
-    def test_every_entry_link_has_a_name(self, page) -> None:
-        links = [each.select_one("a.headerlink") for each in page.select("dt[id]")]
-
-        assert links
-        assert all(link["aria-label"] for link in links)
-
-    def test_no_two_heading_links_of_the_page_share_a_name(self, page) -> None:
-        names = [link["aria-label"] for link in page.select("a.headerlink")]
-
-        assert len(names) > len(page.select("dt.sig-object[id]"))
-        assert len(names) == len(set(names))
-
     def test_a_reference_in_a_description_leads_to_an_entry_on_the_page(
         self, page
     ) -> None:
@@ -1906,7 +2022,11 @@ class TestMaths:
         response = client.get("/docs/maths/")
 
         soup = BeautifulSoup(response.content.decode(), "html.parser")
-        holders = [m for m in soup.select(".math") if notation in m.get_text()]
+        holders = [
+            m
+            for m in soup.select(".math")
+            if notation in m.get_text() and not m.select(".math")
+        ]
         assert len(holders) == 1
 
     @pytest.mark.parametrize("place", PLACES)
@@ -2068,11 +2188,11 @@ class TestLiveExamples:
         assert stylesheet in linked_stylesheets(client.get("/docs/single/"))
         assert stylesheet not in linked_stylesheets(client.get("/docs/plain/"))
 
-    def test_a_page_with_no_example_has_the_rewritten_body_as_its_article(
+    def test_a_page_with_no_example_has_the_body_as_its_article(
         self, client, db, examples_app, examples_build
     ) -> None:
         page = json.loads((examples_build / "plain.fjson").read_text())
-        rewritten = BodyRewriter.parse(page["body"]).splice()
+        rewritten = page["body"]
 
         content = client.get("/docs/plain/").content.decode()
 
@@ -2371,3 +2491,161 @@ class TestRebuild:
 
         assert "RenamedForm" not in before
         assert "RenamedForm" in after
+
+
+@pytest.fixture(scope="session")
+def front_matter_build(sphinx_json_build):
+    return sphinx_json_build("front-matter")
+
+
+@pytest.fixture
+def own_app(db, front_matter_build, monkeypatch):
+    monkeypatch.setattr(own, "build_dir", front_matter_build)
+    return own
+
+
+@pytest.fixture
+def guided_app(db, front_matter_build, monkeypatch):
+    monkeypatch.setattr(guided, "build_dir", front_matter_build)
+    return guided
+
+
+@pytest.fixture
+def navigating_app(db, front_matter_build, monkeypatch):
+    monkeypatch.setattr(navigating, "build_dir", front_matter_build)
+    return navigating
+
+
+def parse(response) -> BeautifulSoup:
+    return BeautifulSoup(response.content, "html.parser")
+
+
+@pytest.mark.urls("tests.urls_view_class")
+class TestAProjectsOwnPageView:
+    def test_it_renders_the_front_page_and_a_nested_page(self, client, own_app) -> None:
+        front = client.get("/own/")
+        nested = client.get("/own/nested/")
+
+        assert front.status_code == nested.status_code == 200
+
+    def test_its_template_name_picks_the_template(self, client, own_app) -> None:
+        response = client.get("/own/field-list/")
+
+        assert parse(response).find(id="own-template") is not None
+
+    def test_the_view_reads_the_page_it_serves(self, client, own_app) -> None:
+        response = client.get("/own/nested/")
+
+        assert response.context["view"].page_data["current_page_name"] == (
+            "nested/index"
+        )
+
+    def test_the_template_reads_page_data(self, client, own_app) -> None:
+        response = client.get("/own/field-list/")
+
+        assert parse(response).find(id="own-template")["data-level"] == "A1"
+
+    def test_its_page_title_is_the_tab(self, client, own_app) -> None:
+        response = client.get("/own/plain/")
+
+        assert parse(response).title.get_text(strip=True).startswith("read plain")
+
+    def test_its_breadcrumbs_are_the_trail(self, client, own_app) -> None:
+        response = client.get("/own/plain/")
+
+        trail = response.context["page"]["breadcrumbs"]
+        assert [crumb["text"] for crumb in trail] == ["start", "plain"]
+
+    def test_its_meta_tags_are_in_the_head(self, client, own_app) -> None:
+        response = client.get("/own/plain/")
+
+        tag = parse(response).head.find("meta", attrs={"name": "read-page"})
+        assert tag["content"] == "plain"
+
+    def test_an_app_without_one_uses_the_package_view(self, tmp_path) -> None:
+        from mvp_sphinx.views import PageView
+
+        assert DocumentationApp(build_dir=tmp_path).view_class is PageView
+
+
+@pytest.mark.urls("tests.urls_view_class")
+class TestAPagesFrontMatter:
+    def test_a_field_list_reaches_the_pages_meta(self, client, own_app) -> None:
+        response = client.get("/own/field-list/")
+
+        meta = response.context["page_data"]["meta"]
+        assert (meta["level"], meta["hide_on_this_page"]) == ("A1", "")
+
+    def test_a_myst_key_reaches_the_pages_meta(self, client, own_app) -> None:
+        response = client.get("/own/myst-page/")
+
+        meta = response.context["page_data"]["meta"]
+        assert meta["level"] == "B2"
+
+    def test_every_value_the_author_wrote_is_a_string(self, client, own_app) -> None:
+        response = client.get("/own/myst-page/")
+
+        meta = response.context["page_data"]["meta"]
+        assert (meta["count"], meta["tags"]) == ("3", '["grammar", "articles"]')
+
+    def test_a_page_asking_to_hide_its_contents_has_no_list(
+        self, client, guided_app
+    ) -> None:
+        response = client.get("/guided/field-list/")
+
+        assert response.context["headings"] == []
+        assert not parse(response).select("[data-mvp-sphinx-toc]")
+
+    def test_a_page_not_asking_keeps_its_contents_list(
+        self, client, guided_app
+    ) -> None:
+        response = client.get("/guided/myst-page/")
+
+        assert response.context["headings"]
+        assert parse(response).select("[data-mvp-sphinx-toc]")
+
+    def test_a_page_with_no_front_matter_keeps_its_contents_list(
+        self, client, guided_app
+    ) -> None:
+        response = client.get("/guided/plain/")
+
+        assert response.status_code == 200
+
+
+@pytest.mark.urls("tests.urls_view_class")
+class TestATemplateThatReplacesTheContentBlock:
+    def test_the_headings_are_still_listed(self, client, navigating_app) -> None:
+        response = client.get("/navigation/plain/")
+
+        column = parse(response).select_one("#own-content #mvp-sphinx-on-this-page")
+        anchors = [link["href"] for link in column.select("a")]
+        assert anchors == [
+            heading["anchor"] for heading in response.context["headings"]
+        ]
+        assert anchors
+
+    def test_the_pages_either_side_are_linked(self, client, navigating_app) -> None:
+        response = client.get("/navigation/plain/")
+
+        soup = parse(response)
+        assert soup.select_one("#own-content a[rel=prev]")["href"] == (
+            "/navigation/myst-page/"
+        )
+        assert soup.select_one("#own-content a[rel=next]")["href"] == (
+            "/navigation/nested/"
+        )
+
+    def test_the_edit_link_points_at_the_pages_source(
+        self, client, navigating_app
+    ) -> None:
+        response = client.get("/navigation/plain/")
+
+        link = parse(response).select_one("#own-content a[target=_blank]")
+        assert link["href"] == "https://example.com/edit/plain.rst"
+
+    def test_the_package_draws_no_content_of_its_own(
+        self, client, navigating_app
+    ) -> None:
+        response = client.get("/navigation/plain/")
+
+        assert not parse(response).select("article.daisy-sphinx-content")

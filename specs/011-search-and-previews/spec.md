@@ -35,7 +35,7 @@ description for search results and for previews, without writing it again as met
 
 What an author has already written into a page's metadata, with MyST's `html_meta` front matter or
 the reStructuredText `meta` directive, keeps reaching the page's head exactly as written
-([#4](https://github.com/django-mvp/django-mvp-sphinx/issues/4), spec 001 User Story 5). Where the
+([#4](https://github.com/django-mvp/django-mvp-sphinx/issues/4), spec 001 User Story 6). Where the
 author has written a tag, the package writes no tag of the same name beside it.
 
 This feature builds on the pages served by spec 001 and the reader rule from spec 006. It leaves out:
@@ -232,7 +232,7 @@ read the tags in each page's head. Mount a second app with no image and read one
   has an image and for a summary card otherwise. (US2, US3)
 - **FR-009**: Where a page's metadata sets a tag of the same name or property as one the package
   writes, the page MUST carry the author's tag exactly as written and MUST NOT carry the package's.
-  The tags of a page's metadata MUST otherwise reach its head unchanged, as spec 001 FR-018 requires.
+  The tags of a page's metadata MUST otherwise reach its head unchanged, as spec 001 User Story 6 requires.
   (US2, US3)
 - **FR-010**: A page's description MUST be the description in its metadata when there is one, and
   otherwise the text `description` of its front matter. A page with a description MUST carry it as

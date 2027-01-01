@@ -31,6 +31,6 @@ its source under the page, however wide the screen.
    :title: An order's status
    :layout: stacked
 
-   ../../templates/demo/examples/status.html 3-9
+   ../../templates/demo/examples/status.html 3-13
 
 Using one example never changes the other.

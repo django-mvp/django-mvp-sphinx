@@ -1,7 +1,9 @@
 """The documentation app a host project mounts to serve its docs build."""
 
 import logging
+from dataclasses import dataclass
 from typing import Any
+from urllib.parse import quote
 
 from django.core.exceptions import ImproperlyConfigured
 from django.http import HttpRequest
@@ -9,6 +11,7 @@ from django.templatetags.static import static
 from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 from mvp.config import MVP_CONFIG
 from mvp.mounted import MountedApp
@@ -18,12 +21,31 @@ from mvp.search.registry import default_registry
 from mvp_sphinx.docs_build import DocsBuild
 from mvp_sphinx.examples import LiveExamples
 from mvp_sphinx.extracts import LinkRewriter, PageExtract, SectionFinder, plain_text
+from mvp_sphinx.languages import LanguageBuilds
 from mvp_sphinx.menus import DocumentationMenu
-from mvp_sphinx.page_body import BodyRewriter
 from mvp_sphinx.search import DocsSearch
 from mvp_sphinx.views import BranchView, PageView, SearchView
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class PageMarkup:
+    """A page of the docs build as markup, as ``DocumentationApp.page_markup`` gives it.
+
+    Attributes:
+        title: The page's title, or the section's, as plain text.
+        url: The page's address in the documentation app, with ``#`` and the
+            anchor for a section.
+        markup: The page's body without its title, links rewritten to lead
+            under the app's prefix.
+        build: The docs build the page was read from.
+    """
+
+    title: str
+    url: str
+    markup: str
+    build: DocsBuild
 
 
 class DocumentationApp(MountedApp):
@@ -51,9 +73,11 @@ class DocumentationApp(MountedApp):
             request is then served wholly from the build chosen for it, its
             pages, files, search, extracts and sidebar alike.
         source_dir: The Sphinx source directory the build is made from, the one
-            that holds ``conf.py``. Only the ``build_docs`` management command
-            reads it, to build from it into ``build_dir``. Serving never does,
-            so leave it out when the build is made some other way.
+            that holds ``conf.py``. The ``build_docs`` management command reads
+            it to build into ``build_dir``. Serving reads only its ``conf.py``
+            ``language``, to know the source language when it chooses among
+            language builds, and never imports Sphinx. Leave it out when the build
+            is made some other way.
         name: What the documentation is called, in the page title, breadcrumbs
             and the host's menu entry.
         icon: The icon name for the host's menu entry.
@@ -67,9 +91,26 @@ class DocumentationApp(MountedApp):
             An anonymous reader it excludes is sent to sign in and back, and a
             signed-in one gets the project's 403 page. An error it raises is a
             server error.
+        edit_url: Where a page's source is edited, as a pattern holding
+            ``{path}``: the page's source file below the Sphinx source
+            directory, such as ``guide/install.rst``. With it, every page made
+            from a source file links there as "Edit this page". Without it, the
+            default, no page does.
+        mcp_server: A django-mcpz ``MCPServer`` to give the guide to, so a
+            project's AI assistant can search and read it. The app adds a search
+            tool and a read tool to the server, named from ``namespace``:
+            ``search_guides`` and ``read_guide`` for ``docs``, otherwise
+            ``search_<namespace>_guides`` and ``read_<namespace>_guide`` with
+            each hyphen and full stop turned into an underscore. Their
+            descriptions hold the app's ``description``, or its ``name`` without
+            one. The reader rule and the language are asked for the assistant's
+            request, as they are for a page. django-mcpz must be installed to
+            pass one, and nothing from it is imported without one. Without it,
+            the default, the guide stays out of the assistant's reach.
 
     Raises:
-        ImproperlyConfigured: ``build_dir`` was not given.
+        ImproperlyConfigured: ``build_dir`` was not given, or ``mcp_server``
+            already holds a tool of the name this app would add.
 
     Example::
 
@@ -83,6 +124,8 @@ class DocumentationApp(MountedApp):
     namespace = "docs"
     build_dir: Any = None
     source_dir: Any = None
+    edit_url: str = ""
+    mcp_server: Any = None
     view_class = PageView
     urls: Any = []
 
@@ -113,6 +156,11 @@ class DocumentationApp(MountedApp):
                 label=self.name,
                 icon=self.icon,
             )
+        if self.mcp_server is not None:
+            # Imported here so a project without django-mcpz never loads it.
+            from mvp_sphinx.integrations.mcpz import GuideTools
+
+            GuideTools(self, self.mcp_server)
 
     def in_site_search(self) -> bool:
         """Say whether django-mvp's site search stands in for the app's own.
@@ -143,6 +191,47 @@ class DocumentationApp(MountedApp):
             address = reverse(f"{self.namespace}:front_page")
         return f"{address}#{anchor}" if anchor else address
 
+    def edit_address(self, source: str) -> str:
+        """Return where a page's source is edited, or nothing when editing is off.
+
+        Args:
+            source: The page's source file below the Sphinx source directory,
+                ``""`` for a page Sphinx made without one.
+
+        Returns:
+            ``edit_url`` with the source put in for ``{path}``, or an empty
+            string when there is no ``edit_url`` or no source.
+        """
+        if not self.edit_url or not source:
+            return ""
+        return self.edit_url.replace("{path}", quote(source))
+
+    def theme_stylesheet(self, build: DocsBuild) -> str:
+        """Return the address of the page-body stylesheet the build holds.
+
+        Args:
+            build: The docs build being served.
+
+        Returns:
+            The address of the stylesheet sphinx-daisyui writes into a build,
+            or an empty string when the build was made with another theme.
+        """
+        if build.file(DocsBuild.THEME_STYLESHEET) is None:
+            return ""
+        return self.address(DocsBuild.THEME_STYLESHEET)
+
+    def theme_stylesheet_link(self, build: DocsBuild) -> str:
+        """Return the ``<link>`` to the build's page-body stylesheet, if it has one.
+
+        Args:
+            build: The docs build being served.
+
+        Returns:
+            The tag, or an empty string when the build has no such stylesheet.
+        """
+        href = self.theme_stylesheet(build)
+        return format_html('<link rel="stylesheet" href="{}">', href) if href else ""
+
     def build_dir_for(self, request: HttpRequest) -> Any:
         """Return the build directory that serves ``request``.
 
@@ -150,15 +239,22 @@ class DocumentationApp(MountedApp):
             request: The request being served.
 
         Returns:
-            ``build_dir``, or what it returns for ``request`` when it is a
-            function.
+            What ``build_dir`` returns for ``request`` when it is a function.
+            Otherwise ``build_dir``, or, when it holds one build per language,
+            the build for Django's active language: the language itself, its
+            base language, ``LANGUAGE_CODE``, then the language the
+            documentation is written in.
         """
         if callable(self.build_dir):
             return self.build_dir(request)
-        return self.build_dir
+        return LanguageBuilds(self.build_dir).build_for(get_language(), self.source_dir)
 
-    def page_extract(self, address: str, request: HttpRequest) -> PageExtract | None:
-        """Return a page of the docs build, for use outside the documentation app.
+    def page_markup(self, address: str, request: HttpRequest) -> "PageMarkup | None":
+        """Return a page of the docs build as markup, for code that reshapes it.
+
+        The title heading is left out, and links are rewritten to lead under the
+        app's prefix. Nothing is wrapped in styles: ``page_extract`` and the
+        assistant's read tool each build on this.
 
         Args:
             address: The page's address below the app's prefix, such as
@@ -168,9 +264,10 @@ class DocumentationApp(MountedApp):
             request: The request being served.
 
         Returns:
-            The page's extract, or ``None`` when the reader may not read the
-            app, or the build or the page is missing or broken. A page that is
-            missing or can't be read is logged as a warning.
+            The page's title, address and markup, or ``None`` when the reader
+            may not read the app, or the build or the page is missing or
+            broken. A page that is missing or can't be read is logged as a
+            warning.
         """
         if not self.has_permission(request):
             return None
@@ -180,7 +277,8 @@ class DocumentationApp(MountedApp):
             # The address a reader without the slash is redirected to.
             page_path += "/"
         try:
-            page = DocsBuild(self.build_dir_for(request)).page(page_path)
+            build = DocsBuild(self.build_dir_for(request))
+            page = build.page(page_path)
         except (OSError, ValueError):
             logger.warning("%s: the page at %r can't be read.", self.namespace, address)
             return None
@@ -202,25 +300,51 @@ class DocumentationApp(MountedApp):
             markup = body[: found.heading_start] + body[found.start :]
         page_url = self.address(page_path)
         linked = LinkRewriter.rewrite(markup, page_url)
-        rewritten = BodyRewriter.parse(linked).splice()
+        if anchor:
+            return PageMarkup(
+                title=found.title,
+                url=f"{page_url}#{anchor}",
+                markup=linked,
+                build=build,
+            )
+        return PageMarkup(
+            title=plain_text(page.get("title", "")),
+            url=page_url,
+            markup=linked,
+            build=build,
+        )
+
+    def page_extract(self, address: str, request: HttpRequest) -> PageExtract | None:
+        """Return a page of the docs build, for use outside the documentation app.
+
+        Args:
+            address: The page's address below the app's prefix, such as
+                ``"reference/accounts"``, with a section's anchor after ``#`` or
+                not. The trailing slash may be left out. The empty address is
+                the front page.
+            request: The request being served.
+
+        Returns:
+            The page's extract, or ``None`` when the reader may not read the
+            app, or the build or the page is missing or broken. A page that is
+            missing or can't be read is logged as a warning.
+        """
+        page = self.page_markup(address, request)
+        if page is None:
+            return None
         # Live examples need the documentation app's own page around them.
         kept = "".join(
             str(part["html"])
-            for part in LiveExamples.parts(rewritten)
+            for part in LiveExamples.parts(page.markup)
             if "html" in part
         )
         content = format_html(
-            '<link rel="stylesheet" href="{}"><div class="mvp-sphinx-content">{}</div>',
-            static("mvp_sphinx/content.css"),
+            '{}<link rel="stylesheet" href="{}"><div class="daisy-sphinx-content">{}</div>',
+            self.theme_stylesheet_link(page.build),
+            static("mvp_sphinx/page.css"),
             mark_safe(kept),  # noqa: S308 the host's own docs build
         )
-        if anchor:
-            return PageExtract(
-                content=content, title=found.title, url=f"{page_url}#{anchor}"
-            )
-        return PageExtract(
-            content=content, title=plain_text(page.get("title", "")), url=page_url
-        )
+        return PageExtract(content=content, title=page.title, url=page.url)
 
 
 class DocumentationPages:

@@ -1,11 +1,23 @@
-# Research: FS-008 Show working examples live next to their source code
+# FS-008 research
 
-Research for the build, against main as of 2026-10-02 (ddcbfc1, which carries FS-009), django-mvp
-0.25.0 and Sphinx 9.1.0 as installed in the worktree. It answers each of the maintainer's planning
+Built from:
+
+- https://github.com/django-mvp/django-mvp-sphinx/blob/fe4971310a6b8da328bf0dff7ffea8d41477ac26/specs/008-live-examples/research.md (the whole file: its opening, its answers to the three planning notes, its reading against the API reference and maths work, R1 to R10 and what stayed from the prototype)
+
+Each section below keeps its own numbers, and every one of them belongs to old specification 008 (live examples, written for issue #12), named in each section's "From 008." line: a D-number is one of its decisions, an R-number a section of its research, an FR- or SC-number one of its requirements or success criteria, and "User Story n", "US1" or "US1.4" one of its stories or acceptance scenarios, which are not this spec's US-numbers. A file named beside the text (`spec.md`, `plan.md`, `sketch.md`, `tasks.md`) belonged to 008's own folder. FS-001, FS-006 and FS-007, where the old text names them, mean what they mean now: serving documentation, who can read it, and search. The old specification for API reference pages and maths, which the text once called FS-009, is now FS-004 (reference entries) and FS-005 (maths), and the text says so where it named it. Issue numbers are this repository's: #4 serving pages (FS-001), #7 the styling of page content (FS-004), #9 who may read (FS-006), #12 the issue 008 was written for, and #13 API reference pages and maths (FS-004, FS-005). An "Article" is an article of `CONSTITUTION.md`, and a G-number a goal in `GOALS.md`. ADR 0003 is the decision, since replaced by ADR 0008 and then ADR 0009, that the package styled page content with its own stylesheet and rewrote the body for what CSS could not do. The text was written before and while the feature was built; what the code does now is in [decisions.md](decisions.md), "Where the code differs".
+
+## Where the findings were read
+
+From 008.
+
+Research for the build, against main as of 2026-10-02 (ddcbfc1, which carries the API reference and maths work, now FS-004 and FS-005), django-mvp
+0.25.0 and Sphinx 9.1.0 as installed in the project's virtual environment. It answers each of the maintainer's planning
 notes under his own words, then each line of `sketch.md` under "What the screens need from the
 code" and "What the prototype faked".
 
-## Planning notes
+## A page shown without the application shell
+
+From 008: its answer to the planning note on the host base template, and R1.
 
 ### Host base template
 
@@ -64,8 +76,8 @@ inside a frame. Two things recommend doing it there:
   **A limit found on re-reading, 2026-10-02.** Browsers send `Sec-Fetch-Dest` only to an address
   they treat as secure: `https`, or `localhost` and `127.0.0.1` over plain `http`. A site reached
   over plain `http` by any other name gets no such header. That covers an intranet deployment
-  without TLS and the development server reached by its machine name, which is how a walkthrough
-  of this feature is opened. There the example would show with the whole shell inside the frame.
+  without TLS and the development server reached by its machine name, which is how this feature
+  was looked at in a browser while it was built. There the example would show with the whole shell inside the frame.
   The prototype's notes already recorded this and used `?example=1` for that reason. So the header
   alone is not enough. If django-mvp takes this on, it needs a second signal that works over plain
   `http`, and the natural one is in the page: `mvp/base.html` marks the document when it finds
@@ -86,39 +98,6 @@ the work described above for it is not being done.
 
 What that means for the build is under R1.
 
-### Frame setting
-
-> "X_FRAME settings is fine as long as we document it."
-
-**Adopted.** `X_FRAME_OPTIONS = "SAMEORIGIN"` is a setup step for a host that uses live examples.
-The README documents it, with the reason: Django's default refuses every frame, and the sign-in
-and error pages have to be frameable too because they are what a refused or failing example shows.
-The demo keeps the setting. A per-view decorator was looked at and not adopted: it cannot cover the
-sign-in redirect or the error pages.
-
-### Frame height
-
-> "We can talk about frame height later if we need to."
-
-**Adopted.** The frame keeps one fixed minimum height, fills its pane beside a taller source, and
-a taller example scrolls inside it. Nothing in the build measures the example or resizes the frame.
-
-## Read against FS-009, delivered since this specification was approved
-
-FS-009 styles API reference entries and typesets maths. Its specification leaves live examples to
-this feature by name, and nothing in it changes a behaviour this specification describes:
-
-- It changes how reference entries and maths look and nothing about ordinary highlighted code, so
-  an example's source is still highlighted as a code block of the same language is (FR-005).
-- Its links on reference entries are not headings, so a page's headings list is still what this
-  specification says an example leaves alone (FR-010).
-- Its rule that a page with neither reference entries nor maths looks and loads as before is about
-  what FS-009 itself adds. It does not stop a page with an example loading what the example needs.
-
-No contradiction, and nothing here that FS-009 already delivered.
-
-## What the build settles
-
 ### R1. A page without the shell
 
 `mvp/base.html` draws the shell inside `{% block app %}` (site-packages `mvp/templates/mvp/base.html`,
@@ -136,6 +115,45 @@ Removed with it: the prototype's `mvp_sphinx/base.html`, the `?example=1` flag a
 `framed_address` built from it. The demo's `base.html` goes back to extending `mvp/base.html`.
 "Start again" is a link to the example's address aimed at the frame, and "Open on its own" is the
 same address with no target.
+
+## Framing the site's own pages
+
+From 008: its answer to the planning note on the frame setting, and R7.
+
+### Frame setting
+
+> "X_FRAME settings is fine as long as we document it."
+
+**Adopted.** `X_FRAME_OPTIONS = "SAMEORIGIN"` is a setup step for a host that uses live examples.
+The README documents it, with the reason: Django's default refuses every frame, and the sign-in
+and error pages have to be frameable too because they are what a refused or failing example shows.
+The demo keeps the setting. A per-view decorator was looked at and not adopted: it cannot cover the
+sign-in redirect or the error pages.
+
+### R7. The frame, and the setup step
+
+No `sandbox` attribute: the example is the same site and needs its forms, its scripts and the
+reader's session. `loading="lazy"` is kept from the prototype.
+
+The host sets `X_FRAME_OPTIONS = "SAMEORIGIN"` (planning note, adopted). A host that sends a
+`Content-Security-Policy` with `frame-ancestors` needs `'self'` in it. Both go in the README. The
+package cannot check either for the host: a system check cannot tell whether a docs build holds
+examples, and a view can exempt itself with a decorator.
+
+## The frame's height
+
+From 008: its answer to the planning note on the frame height.
+
+### Frame height
+
+> "We can talk about frame height later if we need to."
+
+**Adopted.** The frame keeps one fixed minimum height, fills its pane beside a taller source, and
+a taller example scrolls inside it. Nothing in the build measures the example or resizes the frame.
+
+## How an example is written and carried through the build
+
+From 008.
 
 ### R2. How an example is held in the docs build
 
@@ -207,6 +225,19 @@ Pygments' own table, by file name (`pygments.lexers.find_lexer_class_for_filenam
 override: `.html` is `html+django`, because in a Django project it is a template. No match is
 `text`. Pygments is installed wherever Sphinx is, and this code runs only during a build.
 
+### R9. Which modules import Sphinx
+
+Two: `mvp_sphinx.navigation`, the extension a host names, and `mvp_sphinx.live_example`, the
+directive it registers. Article XII says the only code that imports Sphinx is the extension that
+runs during the build, and a directive the extension registers is part of it. The notes that say
+"the only module" (`navigation.py`, `AGENTS.md`) are corrected. `mvp_sphinx.examples`, which
+serves, imports neither, and owns the class names and attribute names both sides use, so the
+build module imports them from it and never the other way round.
+
+## Serving an example
+
+From 008.
+
 ### R6. Whether the site has the example's page
 
 `django.urls.resolve` on the address's path, with the request's own urlconf, at the moment the
@@ -219,16 +250,6 @@ or altered extension cannot put another site in the frame (FR-003).
 What it cannot know: that the site will refuse the reader or fail. The frame then shows the
 site's own answer, which is what the specification asks for (screen 7).
 
-### R7. The frame, and the setup step
-
-No `sandbox` attribute: the example is the same site and needs its forms, its scripts and the
-reader's session. `loading="lazy"` is kept from the prototype.
-
-The host sets `X_FRAME_OPTIONS = "SAMEORIGIN"` (planning note, adopted). A host that sends a
-`Content-Security-Policy` with `frame-ancestors` needs `'self'` in it. Both go in the README. The
-package cannot check either for the host: a system check cannot tell whether a docs build holds
-examples, and a view can exempt itself with a decorator.
-
 ### R8. A stylesheet a browser does not keep an old copy of
 
 The rules live in `example.css`, a file of their own (ruled by eye). It is linked only by a page
@@ -236,18 +257,29 @@ that holds an example, which also keeps a page without one as it was (FR-017). C
 static files in general is the host's static files storage, as for every other file the package
 ships, and nothing is built for it here.
 
-### R9. Which modules import Sphinx
+## Read against API reference entries and maths, built since this specification was approved
 
-Two: `mvp_sphinx.navigation`, the extension a host names, and `mvp_sphinx.live_example`, the
-directive it registers. Article XII says the only code that imports Sphinx is the extension that
-runs during the build, and a directive the extension registers is part of it. The notes that say
-"the only module" (`navigation.py`, `AGENTS.md`) are corrected. `mvp_sphinx.examples`, which
-serves, imports neither, and owns the class names and attribute names both sides use, so the
-build module imports them from it and never the other way round.
+From 008.
+
+The API reference and maths work, now FS-004 (reference entries) and FS-005 (maths), styles API
+reference entries and typesets maths. Its specification leaves live examples to this feature by name, and nothing in it changes a behaviour this specification describes:
+
+- It changes how reference entries and maths look and nothing about ordinary highlighted code, so
+  an example's source is still highlighted as a code block of the same language is (FR-005).
+- Its links on reference entries are not headings, so a page's headings list is still what this
+  specification says an example leaves alone (FR-010).
+- Its rule that a page with neither reference entries nor maths looks and loads as before is about
+  what FS-004 and FS-005 themselves add. It does not stop a page with an example loading what the example needs.
+
+No contradiction, and nothing here that FS-004 or FS-005 already delivered.
+
+## What only a browser shows, and what stayed from the prototype
+
+From 008.
 
 ### R10. What only a browser shows
 
-Checked in a browser at convergence and recorded, because no test in this suite runs one: a form
+Checked in a browser once the build was complete and recorded, because no test in this suite runs one: a form
 sent inside the frame shows the site's answer and the documentation page's address does not
 change (US1.4, SC-002); "Start again" returns the example without reloading the page (US2.4); two
 examples do not affect each other (US1.7); at 320 pixels wide neither the example nor its source

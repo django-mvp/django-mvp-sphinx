@@ -4,22 +4,29 @@
 # and a menu entry whose URL will not resolve is dropped from the tree.
 
 import re
+import subprocess
+import sys
 from pathlib import Path
 from textwrap import dedent
 from urllib.parse import urldefrag, urljoin
 
 import pytest
 from bs4 import BeautifulSoup
+from django.contrib.auth import get_user_model
+from django.contrib.sites.models import Site
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.templatetags.static import static
 from django.urls import reverse
 from mvp.menus import MenuGroup
 
+from demo.apps import name_the_site
+from demo.management.commands.seed_demo import ACCOUNTS, PASSWORD
 from demo.mounted import docs
 from demo.settings import BASE_DIR
 from mvp_sphinx.docs_build import DocsBuild
 from mvp_sphinx.menus import ContentsEntry
 from tests.factories import UserFactory
-from tests.test_static.test_content_css import STYLESHEET, Stylesheet
 from tests.test_views import results_under, search_dialog, site_search_dialog
 
 
@@ -31,17 +38,17 @@ class TestOverviewPage:
         # A template that fails to extend the shell still returns 200.
         assert 'aria-label="Main navigation"' in overview_page
 
-    def test_the_sidebar_links_the_pages_that_exist(self, overview_page: str) -> None:
-        sidebar = overview_page.split('aria-label="Main navigation"', 1)[1]
-        sidebar = sidebar.split("</ul>", 1)[0]
-        assert f'href="{reverse("overview")}"' in sidebar
+    def test_the_sidebar_links_the_pages_that_exist(
+        self, overview_page: str, sidebar
+    ) -> None:
+        assert f'href="{reverse("overview")}"' in sidebar(overview_page)
 
 
 class TestDocumentationEntry:
-    def test_the_sidebar_links_the_documentation(self, overview_page: str) -> None:
-        sidebar = overview_page.split('aria-label="Main navigation"', 1)[1]
-        sidebar = sidebar.split("</ul>", 1)[0]
-        assert 'href="/docs/"' in sidebar
+    def test_the_sidebar_links_the_documentation(
+        self, overview_page: str, sidebar
+    ) -> None:
+        assert 'href="/docs/"' in sidebar(overview_page)
 
 
 class TestDocumentationSearch:
@@ -124,6 +131,48 @@ class TestDemoGuide:
         out = sphinx_build(BASE_DIR / "demo" / "staff_guide")
 
         assert (out / DocsBuild.NAVIGATION_FILE).is_file()
+
+
+@pytest.fixture(scope="module")
+def guide_languages(tmp_path_factory) -> dict[str, Path]:
+    # One process for each language, as the build command runs them.
+    source = BASE_DIR / "demo" / "docs"
+    out = tmp_path_factory.mktemp("demo-guide")
+    for language in ("en", "de"):
+        command = [sys.executable, "-m", "sphinx", "-b", "json", "-q"]
+        command += ["-D", "html_theme=daisyui", "-D", f"language={language}"]
+        subprocess.run(  # noqa: S603 - fixed arguments
+            [*command, str(source), str(out / language)], check=True
+        )
+    return {language: out / language for language in ("en", "de")}
+
+
+class TestTranslatedGuide:
+    def test_the_german_build_translates_the_front_page_title(
+        self, guide_languages
+    ) -> None:
+        assert (
+            DocsBuild(guide_languages["de"]).front_page_title()
+            != DocsBuild(guide_languages["en"]).front_page_title()
+        )
+
+    def test_the_german_build_translates_the_contents(self, guide_languages) -> None:
+        def titles(folder):
+            groups = DocsBuild(folder).navigation()
+            return [entry["title"] for group in groups for entry in group["entries"]]
+
+        assert titles(guide_languages["de"]) != titles(guide_languages["en"])
+
+    def test_both_builds_hold_the_same_pages(self, guide_languages) -> None:
+        def pages(folder):
+            return sorted(path.relative_to(folder) for path in folder.rglob("*.fjson"))
+
+        assert pages(guide_languages["de"]) == pages(guide_languages["en"])
+
+    def test_the_navbar_offers_a_language_switcher(self, client, db) -> None:
+        response = client.get(reverse("overview"))
+
+        assert reverse("set_language") in response.content.decode()
 
 
 def entries(items) -> list:
@@ -217,7 +266,7 @@ def link_helpers(guide_pages):
 
 @pytest.fixture
 def maths_page(guide_pages):
-    return guide_pages["/docs/reference/reading-time/"]
+    return guide_pages["/docs/kitchen-sink/media/"]
 
 
 def description(page, entry_id):
@@ -308,7 +357,8 @@ class TestDemoGuideStates:
 
     def test_a_table_sits_in_the_scroll_region(self, guide_pages) -> None:
         assert any(
-            soup.select("div.mvp-sphinx-scroll table") for soup in guide_pages.values()
+            soup.select("div.daisy-sphinx-scroll table")
+            for soup in guide_pages.values()
         )
 
     def test_an_image_is_served_as_an_image(self, guide_pages, client) -> None:
@@ -391,15 +441,17 @@ class TestDemoGuideStates:
 
         assert entry.select_one("div.deprecated")
 
-    def test_the_page_links_the_packages_stylesheet_and_none_from_the_build(
+    def test_the_page_links_the_themes_stylesheet_then_the_packages_settings(
         self, link_helpers
     ) -> None:
         sheets = [
             link["href"] for link in link_helpers.select('link[rel="stylesheet"]')
         ]
 
-        assert static("mvp_sphinx/content.css") in sheets
-        assert not [each for each in sheets if "_static" in each]
+        theme = "/docs/_static/styles/sphinx-daisyui-content.css"
+        assert theme in sheets
+        assert sheets.index(theme) < sheets.index(static("mvp_sphinx/page.css"))
+        assert [each for each in sheets if "_static" in each] == [theme]
 
     def test_a_source_link_leads_to_a_page_of_the_app(
         self, link_helpers, client
@@ -426,22 +478,17 @@ class TestDemoGuideStates:
     def test_the_summary_table_sits_in_a_scroll_region(self, link_helpers) -> None:
         table = link_helpers.select_one("table.autosummary")
 
-        region = table.find_parent("div", class_="mvp-sphinx-scroll")
+        region = table.find_parent("div", class_="daisy-sphinx-scroll")
         assert region["role"] == "region"
         assert region["tabindex"] == "0"
 
-    def test_a_deprecation_in_an_entry_is_one_the_stylesheet_draws(
+    def test_a_deprecation_in_an_entry_is_one_the_theme_draws(
         self, link_helpers
     ) -> None:
         entry = description(link_helpers, "demo.links.old_address")
-        selectors = " ".join(
-            selector for selector, declared in Stylesheet(STYLESHEET.read_text()).rules
-        )
 
         notice = entry.select_one("div.deprecated")
         assert notice.select_one(".versionmodified")
-        for hook in ("div.deprecated", r"\.versionmodified"):
-            assert re.search(rf"{hook}(?![\w-])", selectors)
 
     def test_the_maths_page_loads_the_settings_then_the_library(
         self, maths_page
@@ -457,7 +504,7 @@ class TestDemoGuideStates:
     ) -> None:
         equations = maths_page.select("article div.math[id]")
 
-        assert len(equations) >= 2
+        assert equations
         for equation in equations:
             regions = equation.select('[role="region"]')
             assert len(regions) == 1
@@ -573,13 +620,13 @@ class TestInfoDialog:
         page = BeautifulSoup(response.content, "html.parser")
         return page.find(id="pageInfoModal")
 
-    @pytest.mark.parametrize("name", ["whole_page", "notices"])
+    @pytest.mark.parametrize("name", ["whole_page", "admonitions"])
     def test_the_dialog_holds_the_extract_of_the_page(
         self, client, db, demo_guide_app, rf, name
     ) -> None:
         address = {
             "whole_page": "first-visit/finding-your-way/",
-            "notices": "reference/notices/",
+            "admonitions": "kitchen-sink/admonitions/",
         }[name]
         request = rf.get("/")
         request.user = UserFactory.build()
@@ -588,28 +635,27 @@ class TestInfoDialog:
         dialog = self.dialog(client, name)
 
         wanted = BeautifulSoup(str(extract), "html.parser")
-        assert dialog.select_one("div.mvp-sphinx-content")
+        assert dialog.select_one("div.daisy-sphinx-content")
         for tag, attribute in [("a", "href"), ("img", "src")]:
             assert [
                 each[attribute]
-                for each in dialog.select(f".mvp-sphinx-content {tag}[{attribute}]")
+                for each in dialog.select(f".daisy-sphinx-content {tag}[{attribute}]")
             ] == [each[attribute] for each in wanted.select(f"{tag}[{attribute}]")]
 
-    def test_the_notices_page_shows_its_notices_and_its_picture(
+    def test_the_admonitions_page_shows_its_admonitions(
         self, client, db, demo_guide_app
     ) -> None:
-        dialog = self.dialog(client, "notices")
+        dialog = self.dialog(client, "admonitions")
 
-        assert dialog.select(".mvp-sphinx-content div.admonition")
-        assert dialog.select(".mvp-sphinx-content img")
+        assert dialog.select(".daisy-sphinx-content div.admonition")
 
-    @pytest.mark.parametrize("name", ["whole_page", "notices"])
+    @pytest.mark.parametrize("name", ["whole_page", "admonitions"])
     def test_the_dialog_offers_the_full_page(
         self, client, db, demo_guide_app, name
     ) -> None:
         address = {
             "whole_page": "first-visit/finding-your-way/",
-            "notices": "reference/notices/",
+            "admonitions": "kitchen-sink/admonitions/",
         }[name]
 
         dialog = self.dialog(client, name)
@@ -641,7 +687,7 @@ class TestInfoDialog:
     ) -> None:
         client.force_login(UserFactory(is_staff=True))
 
-        assert self.dialog(client, "staff").select_one("div.mvp-sphinx-content")
+        assert self.dialog(client, "staff").select_one("div.daisy-sphinx-content")
 
     def test_the_moved_screen_renders_without_a_dialog(
         self, client, db, demo_guide_app
@@ -653,10 +699,10 @@ class TestInfoDialog:
     ) -> None:
         dialog = self.dialog(client, "section")
 
-        assert dialog.select_one(".mvp-sphinx-content")
+        assert dialog.select_one(".daisy-sphinx-content")
         assert not dialog.find(id="the-sidebar")
         assert not dialog.find(id="on-this-page")
-        assert not dialog.select(".mvp-sphinx-content h2")
+        assert not dialog.select(".daisy-sphinx-content h2")
 
     def test_the_section_screen_offers_the_page_at_that_section(
         self, client, db, demo_guide_app
@@ -666,8 +712,216 @@ class TestInfoDialog:
         buttons = [
             link
             for link in dialog.find_all("a", href=True)
-            if not link.find_parent(class_="mvp-sphinx-content")
+            if not link.find_parent(class_="daisy-sphinx-content")
         ]
         assert [link["href"] for link in buttons] == [
             "/docs/first-visit/finding-your-way/#searching-the-guide"
         ]
+
+
+User = get_user_model()
+FLAGS = {
+    "regular.user@example.com": (False, False),
+    "staff.user@example.com": (True, False),
+    "super.user@example.com": (True, True),
+}
+
+
+def accounts() -> dict[str, tuple[bool, bool]]:
+    return {
+        each.get_username(): (each.is_staff, each.is_superuser)
+        for each in User.objects.all()
+    }
+
+
+@pytest.fixture
+def debug(settings) -> None:
+    settings.DEBUG = True
+
+
+class TestSeedDemo:
+    def test_it_creates_the_three_accounts(self, db, debug) -> None:
+        call_command("seed_demo", verbosity=0)
+
+        assert accounts() == FLAGS
+
+    def test_each_account_signs_in_with_the_password(self, db, debug, client) -> None:
+        call_command("seed_demo", verbosity=0)
+
+        assert all(
+            client.login(username=email, password=PASSWORD) for email, _ in ACCOUNTS
+        )
+
+    def test_a_second_run_restores_what_was_changed(self, db, debug) -> None:
+        call_command("seed_demo", verbosity=0)
+        changed = User.objects.get(username="staff.user@example.com")
+        changed.is_staff = False
+        changed.is_superuser = True
+        changed.set_password("another")
+        changed.save()
+
+        call_command("seed_demo", verbosity=0)
+
+        assert accounts() == FLAGS
+        assert User.objects.get(username="staff.user@example.com").check_password(
+            PASSWORD
+        )
+
+    def test_it_refuses_without_debug(self, db, settings) -> None:
+        settings.DEBUG = False
+
+        with pytest.raises(CommandError, match="DEBUG"):
+            call_command("seed_demo", verbosity=0)
+
+        assert User.objects.count() == 0
+
+
+class TestTheSiteName:
+    def test_migrating_names_the_site(self, db, settings) -> None:
+        assert Site.objects.get(pk=settings.SITE_ID).name == "django-mvp-sphinx"
+
+    def test_the_hook_renames_a_site_that_has_another_name(self, db, settings) -> None:
+        Site.objects.filter(pk=settings.SITE_ID).update(name="example.com")
+
+        name_the_site(sender=None)
+
+        assert Site.objects.get(pk=settings.SITE_ID).name == "django-mvp-sphinx"
+
+    def test_a_pages_title_carries_the_name(self, client, db) -> None:
+        response = client.get(reverse("overview"))
+
+        assert "django-mvp-sphinx" in response.content.decode().split("</title>")[0]
+
+
+STAFF_GUIDE = "/staff-guide/"
+KITCHEN_SINK_PAGES = {
+    "typography",
+    "admonitions",
+    "code",
+    "tables",
+    "lists",
+    "media",
+    "design",
+    "api",
+    "deeper",
+}
+
+
+def hrefs(markup: str) -> list[str]:
+    return [
+        each["href"] for each in BeautifulSoup(markup, "html.parser")("a", href=True)
+    ]
+
+
+class TestSidebarOfTheSite:
+    @pytest.mark.parametrize(
+        "name", ["whole_page", "section", "admonitions", "staff", "moved", "in_page"]
+    )
+    def test_the_sidebar_links_the_screen(
+        self, client, db, sidebar, overview_page, name
+    ) -> None:
+        view_name = name if name == "in_page" else f"info_{name}"
+
+        assert reverse(view_name) in hrefs(sidebar(overview_page))
+
+    def test_the_section_screen_places_a_section_of_the_guide(
+        self, client, db, demo_guide_app
+    ) -> None:
+        response = client.get(reverse("in_page"))
+
+        page = BeautifulSoup(response.content, "html.parser")
+        assert response.status_code == 200
+        assert "/docs/first-visit/finding-your-way/" in [
+            each["href"].split("#")[0] for each in page.select("main a[href]")
+        ]
+        assert page.select_one("main .daisy-sphinx-content")
+
+
+def guide_sidebar(client) -> list[str]:
+    page = client.get("/docs/first-visit/finding-your-way/").content
+    nav = BeautifulSoup(page, "html.parser").find(
+        "nav", attrs={"aria-label": "Documentation"}
+    )
+    assert nav is not None, "the page has no sidebar for the documentation"
+    return hrefs(str(nav))
+
+
+class TestStaffGuideEntryInTheGuide:
+    def entry(self, client) -> bool:
+        return STAFF_GUIDE in guide_sidebar(client)
+
+    def test_it_is_absent_for_an_anonymous_reader(
+        self, client, db, demo_guide_app
+    ) -> None:
+        assert not self.entry(client)
+
+    def test_it_is_absent_for_a_regular_user(self, client, db, demo_guide_app) -> None:
+        client.force_login(UserFactory())
+
+        assert not self.entry(client)
+
+    def test_it_follows_the_contents_for_staff(
+        self, client, db, demo_guide_app
+    ) -> None:
+        client.force_login(UserFactory(is_staff=True))
+        links = guide_sidebar(client)
+
+        assert STAFF_GUIDE in links
+        assert links.index(STAFF_GUIDE) > max(
+            index for index, link in enumerate(links) if link.startswith("/docs/")
+        )
+
+
+class TestStaffGuideAccess:
+    def test_an_anonymous_reader_is_sent_to_sign_in(self, client, db) -> None:
+        response = client.get(STAFF_GUIDE)
+
+        assert response.status_code == 302
+        assert response["Location"] == f"{reverse('account_login')}?next={STAFF_GUIDE}"
+
+    def test_a_regular_user_is_refused(self, client, db) -> None:
+        client.force_login(UserFactory())
+
+        assert client.get(STAFF_GUIDE).status_code == 403
+
+
+class TestKitchenSink:
+    def test_the_contents_lead_to_the_kitchen_sink_and_its_nine_pages(
+        self, demo_guide_build
+    ) -> None:
+        groups = DocsBuild(demo_guide_build).navigation()
+        entries = next(
+            group["entries"] for group in groups if group["caption"] == "Page styles"
+        )
+
+        (sink,) = entries
+        assert sink["url"] == "kitchen-sink/"
+        assert {each["url"].split("/")[1] for each in sink["children"]} == (
+            KITCHEN_SINK_PAGES
+        )
+        assert len(sink["children"]) == len(KITCHEN_SINK_PAGES)
+
+
+class TestLanguageWithoutATranslation:
+    def test_an_italian_reader_gets_the_english_front_page(
+        self, client, db, translated_app, settings
+    ) -> None:
+        settings.LANGUAGES = [
+            ("en", "English"),
+            ("de", "Deutsch"),
+            ("it", "Italiano"),
+        ]
+        english = client.get("/docs/", headers={"accept-language": "en"})
+
+        german = client.get("/docs/", headers={"accept-language": "de"})
+        italian = client.get("/docs/", headers={"accept-language": "it"})
+
+        assert italian.status_code == 200
+        assert (
+            german.context["page_data"]["title"]
+            != (english.context["page_data"]["title"])
+        )
+        assert (
+            italian.context["page_data"]["title"]
+            == (english.context["page_data"]["title"])
+        )

@@ -38,5 +38,14 @@ class SidebarRenderer(MvpSidebarRenderer):
         return template
 
     def get_context_data(self, item: MenuItem, **kwargs: Any) -> dict[str, Any]:
-        """Add the request, which a project's own entry template may read."""
-        return {**super().get_context_data(item, **kwargs), "request": item.request}
+        """Add the request, and keep a page's own ``current``.
+
+        django-mvp works ``current`` out from the item's menu children, which a
+        page of the contents never has, so it would mark every page on the way
+        to the one being read. The entry already knows whether it is the page
+        itself, so its own answer stands.
+        """
+        context = {**super().get_context_data(item, **kwargs), "request": item.request}
+        if isinstance(item, ContentsEntry):
+            context["current"] = item.extra_context["current"]
+        return context

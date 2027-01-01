@@ -1,0 +1,6 @@
+Contents page
+=============
+
+.. toctree::
+
+   contents

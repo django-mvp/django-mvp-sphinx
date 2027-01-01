@@ -1,7 +1,12 @@
 """DocumentationApp is a mounted app that serves one docs build."""
 
+import json
+import os
 import re
 import shutil
+import subprocess
+import sys
+import threading
 from pathlib import Path
 from urllib.parse import quote, urljoin
 
@@ -13,7 +18,9 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.shortcuts import resolve_url
+from django.test import override_settings
 from django.urls import reverse
+from django.utils import translation
 from flex_menu.checks import (
     user_has_any_permission,
     user_in_any_group,
@@ -28,6 +35,7 @@ from mvp_sphinx.docs_build import DocsBuild
 from mvp_sphinx.mounted import DocumentationApp
 from mvp_sphinx.search import DocsSearch
 from tests.factories import UserFactory
+from tests.urls_main import main_docs
 from tests.urls_quickstart import docs as quickstart_docs
 
 
@@ -46,6 +54,36 @@ class TestDocumentationApp:
 
     def test_its_landing_is_the_mount_prefix(self, docs_app) -> None:
         assert reverse(docs_app.landing) == "/docs/"
+
+
+class TestEditAddress:
+    def test_the_source_is_put_in_for_path(self, tmp_path) -> None:
+        app = DocumentationApp(
+            build_dir=tmp_path, edit_url="https://example.com/{path}?plain=1"
+        )
+
+        assert app.edit_address("guide/install.rst") == (
+            "https://example.com/guide/install.rst?plain=1"
+        )
+
+    def test_a_source_name_is_quoted_for_an_address(self, tmp_path) -> None:
+        app = DocumentationApp(
+            build_dir=tmp_path, edit_url="https://example.com/{path}"
+        )
+
+        assert app.edit_address("guide/first steps.md") == (
+            "https://example.com/guide/first%20steps.md"
+        )
+
+    def test_there_is_no_address_without_an_edit_url(self, tmp_path) -> None:
+        assert DocumentationApp(build_dir=tmp_path).edit_address("index.rst") == ""
+
+    def test_there_is_no_address_without_a_source(self, tmp_path) -> None:
+        app = DocumentationApp(
+            build_dir=tmp_path, edit_url="https://example.com/{path}"
+        )
+
+        assert app.edit_address("") == ""
 
 
 class TestMenuEntry:
@@ -79,7 +117,14 @@ def sign_in_address(address: str) -> str:
 def body(response) -> bytes:
     if response.streaming:
         return b"".join(response.streaming_content)
-    return response.content
+    # The CSRF token is masked anew each time, both in the language switcher's
+    # form and in the shell's csrf-token meta tag, and the shell gives its
+    # sidebar a fresh id on every render.
+    content = re.sub(
+        rb'name="csrfmiddlewaretoken" value="[^"]*"', b"", response.content
+    )
+    content = re.sub(rb'<meta name="csrf-token" content="[^"]*"', b"", content)
+    return re.sub(rb'id="sidebar-[0-9a-f]+"', b"", content)
 
 
 def asset_addresses(client, guide_build) -> list[str]:
@@ -376,11 +421,11 @@ class TestPermissionRule:
     @pytest.fixture(autouse=True)
     def permission_rule(self, docs_app, monkeypatch):
         monkeypatch.setattr(
-            docs_app, "check", user_has_any_permission("auth.view_user")
+            docs_app, "check", user_has_any_permission("auth.view_group")
         )
 
     def test_a_user_granted_the_permission_gets_a_page(self, client, user):
-        user.user_permissions.add(Permission.objects.get(codename="view_user"))
+        user.user_permissions.add(Permission.objects.get(codename="view_group"))
         client.force_login(user)
 
         assert client.get("/docs/page/").status_code == 200
@@ -931,3 +976,526 @@ class TestSiteSearchKind:
 
     def test_an_app_the_request_has_not_mounted_finds_nothing(self, rf) -> None:
         assert site_search(quickstart_docs, "install", rf.get("/")) == []
+
+
+def served_title(client, language, address="/docs/"):
+    response = client.get(address, headers={"Accept-Language": language})
+    assert response.status_code == 200
+    return response.context["page_data"]["title"]
+
+
+def built_title(translated_build, folder, path=""):
+    return DocsBuild(translated_build / folder).page(path)["title"]
+
+
+class TestPagesFollowTheLanguage:
+    def test_a_german_reader_is_served_the_german_build(
+        self, client, db, translated_app, translated_build
+    ) -> None:
+        assert served_title(client, "de") == built_title(translated_build, "de")
+
+    def test_an_english_reader_is_served_the_english_build(
+        self, client, db, translated_app, translated_build
+    ) -> None:
+        assert served_title(client, "en") == built_title(translated_build, "en")
+
+    def test_a_regional_reader_is_served_the_build_of_that_region(
+        self, client, db, translated_app, translated_build
+    ) -> None:
+        assert served_title(client, "pt-br") == built_title(translated_build, "pt_BR")
+
+    def test_a_page_the_translation_left_alone_is_served_in_the_german_build(
+        self, client, db, translated_app, translated_build
+    ) -> None:
+        title = served_title(client, "de", "/docs/untranslated/")
+
+        assert title == built_title(translated_build, "de", "untranslated/")
+
+    def test_the_layout_is_read_on_every_request(
+        self, client, db, translated_app, translated_build, tmp_path, monkeypatch
+    ) -> None:
+        shutil.copytree(translated_build / "en", tmp_path / "build" / "en")
+        monkeypatch.setattr(translated_app, "build_dir", tmp_path / "build")
+        assert served_title(client, "de") == built_title(translated_build, "en")
+
+        shutil.copytree(translated_build / "de", tmp_path / "build" / "de")
+
+        assert served_title(client, "de") == built_title(translated_build, "de")
+
+    def test_a_build_dir_holding_a_build_of_its_own_serves_it_in_every_language(
+        self, client, db, translated_app, translated_build, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(translated_app, "build_dir", translated_build / "de")
+
+        assert served_title(client, "en") == built_title(translated_build, "de")
+
+    def test_a_function_build_dir_is_not_given_a_language_choice(
+        self, client, db, translated_app, translated_build, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(
+            translated_app, "build_dir", lambda request: translated_build / "pt_BR"
+        )
+
+        assert served_title(client, "de") == built_title(translated_build, "pt_BR")
+
+    def test_a_reader_is_served_when_sphinx_cannot_be_imported(
+        self, translated_app, translated_build
+    ) -> None:
+        code = (
+            "import sys; sys.modules['sphinx'] = None; "
+            "import django; django.setup(); "
+            "from django.test import RequestFactory; "
+            "from django.utils import translation; "
+            "from demo.mounted import docs; "
+            f"docs.build_dir = r'{translated_build}'; "
+            "translation.activate('de'); "
+            "print(docs.build_dir_for(RequestFactory().get('/docs/')).name)"
+        )
+
+        result = subprocess.run(  # noqa: S603 - fixed arguments
+            [sys.executable, "-c", code],
+            cwd=Path(__file__).parent.parent,
+            env={**os.environ, "DJANGO_SETTINGS_MODULE": "tests.settings"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert result.stdout.strip() == "de", result.stderr
+
+
+@pytest.fixture
+def nested_app(tmp_path, monkeypatch, settings):
+    """A guide whose front page lists a page that lists a page, in two languages."""
+    from demo.mounted import docs
+
+    source = tmp_path / "source"
+    (source / "locales" / "de" / "LC_MESSAGES").mkdir(parents=True)
+    (source / "conf.py").write_text(
+        'extensions = ["mvp_sphinx.navigation"]\nlocale_dirs = ["locales"]\n'
+        "gettext_compact = False\n"
+    )
+    (source / "index.rst").write_text("Home\n====\n\n.. toctree::\n\n   parent\n")
+    (source / "parent.rst").write_text("Parent\n======\n\n.. toctree::\n\n   child\n")
+    (source / "child.rst").write_text("Child\n=====\n\nText.\n")
+    (source / "locales" / "de" / "LC_MESSAGES" / "child.po").write_text(
+        'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n'
+        '"Language: de\\n"\n\nmsgid "Child"\nmsgstr "Kind"\n'
+    )
+    for language in ("en", "de"):
+        subprocess.run(  # noqa: S603 - fixed arguments
+            [
+                *(sys.executable, "-m", "sphinx", "-b", "json", "-q"),
+                *("-D", f"language={language}"),
+                str(source),
+                str(tmp_path / "build" / language),
+            ],
+            check=True,
+        )
+    monkeypatch.setattr(docs, "build_dir", tmp_path / "build")
+    monkeypatch.setattr(docs, "source_dir", source)
+    settings.LANGUAGES = [("en", "English"), ("de", "German")]
+    settings.LANGUAGE_CODE = "en"
+    return docs
+
+
+def hrefs_under(response, prefix: str) -> list[str]:
+    main = BeautifulSoup(response.content, "html.parser").find("main")
+    return [
+        a["href"] for a in main.find_all("a", href=True) if a["href"].startswith(prefix)
+    ]
+
+
+def get_as(client, language: str, address: str, **query):
+    return client.get(address, query, headers={"Accept-Language": language})
+
+
+class TestEveryPartFollowsTheLanguage:
+    def test_the_page_of_each_language_holds_its_own_text(
+        self, client, db, translated_app, translated_build
+    ) -> None:
+        for language, folder in (("de", "de"), ("en", "en")):
+            built = DocsBuild(translated_build / folder).page("page/")["body"]
+            served = get_as(client, language, "/docs/page/").context["page_data"]
+
+            assert served["body"] == built
+
+    def test_the_two_languages_hold_different_text(
+        self, client, db, translated_app
+    ) -> None:
+        german = get_as(client, "de", "/docs/page/").context["page_data"]["body"]
+        english = get_as(client, "en", "/docs/page/").context["page_data"]["body"]
+
+        assert german != english
+
+    def test_an_image_and_a_download_are_served_in_each_language(
+        self, client, db, translated_app, translated_build
+    ) -> None:
+        for language in ("de", "en"):
+            html = get_as(client, language, "/docs/page/").content.decode()
+            files = [
+                urljoin("/docs/page/", re.search(pattern, html).group(1))
+                for pattern in (
+                    r'src="([^"]*_images/[^"]+)"',
+                    r'href="([^"]*_downloads/[^"]+)"',
+                )
+            ]
+
+            statuses = [
+                get_as(client, language, address).status_code for address in files
+            ]
+
+            assert statuses == [200, 200]
+
+    def test_a_german_search_stems_the_german_words(
+        self, client, db, translated_app
+    ) -> None:
+        # "Katze" is the singular of the "Katzen" the German page holds.
+        response = get_as(client, "de", "/docs/search/", q="Katze")
+
+        assert hrefs_under(response, "/docs/page/") != []
+
+    def test_an_english_reader_does_not_find_the_german_words(
+        self, client, db, translated_app
+    ) -> None:
+        response = get_as(client, "en", "/docs/search/", q="Katzen")
+
+        assert hrefs_under(response, "/docs/page/") == []
+
+    def test_an_english_search_finds_the_english_page(
+        self, client, db, translated_app
+    ) -> None:
+        response = get_as(client, "en", "/docs/search/", q="cats")
+
+        assert hrefs_under(response, "/docs/page/") != []
+
+    def test_the_sites_search_follows_the_language(
+        self, client, db, translated_app
+    ) -> None:
+        kind = translated_app.search_kind
+        german = get_as(client, "de", "/search/", q="Katze", kind=kind)
+        english = get_as(client, "en", "/search/", q="Katze", kind=kind)
+
+        assert hrefs_under(german, "/docs/page/") != []
+        assert hrefs_under(english, "/docs/page/") == []
+
+    def test_an_extract_is_read_from_the_readers_build(
+        self, rf, translated_app, translated_build
+    ) -> None:
+        def extract(language):
+            request = rf.get("/", headers={"Accept-Language": language})
+            request.user = AnonymousUser()
+            with translation.override(language):
+                return translated_app.page_extract("page/", request)
+
+        assert extract("de").content != extract("en").content
+
+    def test_the_branch_view_lists_the_pages_of_the_readers_build(
+        self, client, db, nested_app
+    ) -> None:
+        german = get_as(client, "de", "/docs/contents/", entry="parent/")
+        english = get_as(client, "en", "/docs/contents/", entry="parent/")
+
+        assert ("Kind" in german.content.decode()) is True
+        assert "Kind" not in english.content.decode()
+        assert "Child" in english.content.decode()
+
+    def test_an_anchor_reaches_the_same_section_in_each_language(
+        self, client, db, translated_app
+    ) -> None:
+        def anchors(language):
+            body = get_as(client, language, "/docs/page/").context["page_data"]["body"]
+            return re.findall(r'id="([^"]+)"', body)
+
+        assert anchors("de") == anchors("en")
+
+    def test_a_paragraph_the_catalogue_leaves_out_stays_in_english(
+        self, client, db, translated_app
+    ) -> None:
+        body = get_as(client, "de", "/docs/page/").context["page_data"]["body"]
+
+        assert "This paragraph is not translated yet." in body
+
+    def test_the_language_can_change_between_two_requests(
+        self, client, db, translated_app
+    ) -> None:
+        titles = [
+            get_as(client, language, "/docs/").context["page_data"]["title"]
+            for language in ("de", "en", "de")
+        ]
+
+        assert titles[0] == titles[2] != titles[1]
+
+
+class TestFallbackThroughTheClient:
+    def test_a_regional_reader_gets_the_language_without_the_region(
+        self, client, db, translated_app, translated_build
+    ) -> None:
+        title = get_as(client, "de-at", "/docs/").context["page_data"]["title"]
+
+        assert title == built_title(translated_build, "de")
+
+    def test_a_reader_with_no_build_gets_the_projects_language_code(
+        self, client, db, translated_app, translated_build, settings
+    ) -> None:
+        settings.LANGUAGE_CODE = "de"
+
+        title = get_as(client, "it", "/docs/").context["page_data"]["title"]
+
+        assert title == built_title(translated_build, "de")
+
+    def test_a_reader_with_no_build_and_no_matching_code_gets_the_source_language(
+        self, client, db, translated_app, translated_build, settings
+    ) -> None:
+        settings.LANGUAGE_CODE = "it"
+
+        title = get_as(client, "it", "/docs/").context["page_data"]["title"]
+
+        assert title == built_title(translated_build, "en")
+
+
+class TestPageMarkup:
+    @pytest.fixture
+    def reader(self, rf):
+        request = rf.get("/")
+        request.user = AnonymousUser()
+        return request
+
+    def test_a_page_gives_its_title_address_and_body_without_the_title_heading(
+        self, extracts_app, reader
+    ) -> None:
+        page = extracts_app.page_markup("screens/", reader)
+
+        assert page.title == "Screens"
+        assert page.url == "/docs/screens/"
+        soup = BeautifulSoup(page.markup, "html.parser")
+        assert not soup.find("h1")
+        assert soup.find(id="search-filters")
+
+    def test_the_trailing_slash_may_be_left_out(self, extracts_app, reader) -> None:
+        page = extracts_app.page_markup("screens", reader)
+
+        assert page.url == "/docs/screens/"
+
+    def test_an_anchor_gives_that_section_only(self, extracts_app, reader) -> None:
+        page = extracts_app.page_markup("screens/#search-filters", reader)
+
+        assert page.url == "/docs/screens/#search-filters"
+        soup = BeautifulSoup(page.markup, "html.parser")
+        assert not soup.find(id="first-section")
+        assert not soup.find(id="search-filters")
+
+    def test_links_are_rewritten_under_the_apps_prefix(
+        self, extracts_app, reader
+    ) -> None:
+        page = extracts_app.page_markup("screens/", reader)
+
+        hrefs = [
+            a["href"] for a in BeautifulSoup(page.markup, "html.parser")("a", href=True)
+        ]
+        assert hrefs
+        assert not [h for h in hrefs if h.startswith("../") or h.endswith(".html")]
+
+    def test_a_missing_page_gives_none(self, extracts_app, reader) -> None:
+        assert extracts_app.page_markup("no-such-page/", reader) is None
+
+    def test_a_reader_the_app_refuses_gets_none(self, staff_guide_app, reader) -> None:
+        assert staff_guide_app.page_markup("", reader) is None
+
+
+ENTRY_OVERRIDE = """{% extends "mvp_sphinx/contents/entry.html" %}
+{% block mvp_sphinx.entry_end %}<b data-marker="drawn"></b>{% endblock %}
+"""
+
+
+@pytest.fixture(scope="session")
+def all_hidden_build(sphinx_json_build):
+    return sphinx_json_build("all-hidden")
+
+
+@pytest.fixture
+def all_hidden_app(all_hidden_build, monkeypatch):
+    from demo.mounted import docs
+
+    monkeypatch.setattr(docs, "build_dir", all_hidden_build)
+    return docs
+
+
+def addresses(menu, rf, address="/docs/") -> list[str]:
+    """Return the address of every link the processed menu draws, in order."""
+    found = []
+    pending = list(menu.process(rf.get(address)).visible_children)
+    while pending:
+        item = pending.pop(0)
+        found += [item.url] if item.url else []
+        pending = [*getattr(item, "pages", item.visible_children), *pending]
+    return found
+
+
+class TestTheEntryEndBlockInAFetchedBranch:
+    def test_every_fetched_entry_carries_the_projects_block(
+        self, client, db, contents_app, tmp_path
+    ) -> None:
+        override = tmp_path / "mvp_sphinx" / "contents"
+        override.mkdir(parents=True)
+        (override / "entry.html").write_text(ENTRY_OVERRIDE)
+        from django.conf import settings
+
+        templates = [{**settings.TEMPLATES[0], "DIRS": [tmp_path]}]
+
+        with override_settings(TEMPLATES=templates):
+            response = client.get("/docs/contents/", {"entry": "chain/one/"})
+
+        soup = BeautifulSoup(response.content, "html.parser")
+        links = soup.select("li.mvp-sphinx-entry > a")
+        assert [link["href"] for link in links] == ["/docs/chain/two/"]
+        assert links[0].select_one("b[data-marker]") is not None
+
+    def test_without_an_override_the_entries_carry_no_such_marker(
+        self, client, db, contents_app
+    ) -> None:
+        response = client.get("/docs/contents/", {"entry": "chain/one/"})
+
+        assert response.status_code == 200
+        assert b"data-marker" not in response.content
+
+
+class TestAHiddenPage:
+    def test_it_is_served_at_its_address(self, client, db, menu_settings_app) -> None:
+        response = client.get("/docs/hidden/")
+
+        assert response.status_code == 200
+        assert response.context["page_data"]["current_page_name"] == "hidden"
+
+    def test_it_has_no_entry_in_the_contents(self, menu_settings_app, rf) -> None:
+        assert "/docs/hidden/" not in addresses(menu_settings_app.menu, rf)
+
+    def test_a_shown_page_beside_it_keeps_its_entry(
+        self, menu_settings_app, rf
+    ) -> None:
+        assert "/docs/shown/" in addresses(menu_settings_app.menu, rf)
+
+
+class TestAHiddenPageWhoseOwnPagesAreAllHidden:
+    def test_it_is_left_out_of_the_contents(self, all_hidden_app, rf) -> None:
+        found = addresses(all_hidden_app.menu, rf)
+
+        assert "/docs/shown/" in found
+        assert not [address for address in found if "vanished" in address]
+
+    def test_both_pages_are_still_served(self, client, db, all_hidden_app) -> None:
+        assert client.get("/docs/vanished/").status_code == 200
+        assert client.get("/docs/vanished/quiet/").status_code == 200
+
+
+class TestTheLockAroundARebuild:
+    def test_a_request_waits_while_another_holds_the_lock(
+        self, contents_app, rf
+    ) -> None:
+        menu = contents_app.menu
+        waiting = threading.Thread(target=menu.process, args=(rf.get("/docs/"),))
+
+        with menu.lock:
+            waiting.start()
+            waiting.join(timeout=0.5)
+            blocked = waiting.is_alive()
+        waiting.join()
+
+        assert blocked
+
+    def test_a_request_after_a_rebuild_draws_each_entry_once(
+        self, contents_app, contents_build, tmp_path, monkeypatch, rf
+    ) -> None:
+        build = tmp_path / "rebuilt"
+        shutil.copytree(contents_build, build)
+        monkeypatch.setattr(contents_app, "build_dir", build)
+        menu = contents_app.menu
+        menu.process(rf.get("/docs/"))
+        target = build / DocsBuild.NAVIGATION_FILE
+        data = json.loads(target.read_text())
+        data["groups"][1]["entries"].append(
+            {"title": "Added", "url": "added/", "children": []}
+        )
+        target.write_text(json.dumps(data))
+        results: list[list[str]] = []
+
+        def read() -> None:
+            processed = menu.process(rf.get("/docs/"))
+            results.append([child.name for child in processed.children])
+
+        readers = [threading.Thread(target=read) for _ in range(6)]
+        for reader in readers:
+            reader.start()
+        for reader in readers:
+            reader.join()
+
+        assert len(results) == 6
+        assert all(len(names) == len(set(names)) for names in results)
+
+
+@pytest.fixture(scope="session")
+def contents_page_build(sphinx_json_build):
+    return sphinx_json_build("contents-page")
+
+
+@pytest.fixture
+def contents_page_app(contents_page_build, monkeypatch):
+    from demo.mounted import docs
+
+    monkeypatch.setattr(docs, "build_dir", contents_page_build)
+    return docs
+
+
+class TestMenuEntryName:
+    def test_an_app_created_with_a_name_carries_it(self, tmp_path) -> None:
+        app = DocumentationApp(build_dir=tmp_path, name="Operations manual")
+
+        assert str(app.menu_item().extra_context["label"]) == "Operations manual"
+
+    def test_the_default_app_is_called_documentation(self, tmp_path) -> None:
+        app = DocumentationApp(build_dir=tmp_path)
+
+        assert str(app.menu_item().extra_context["label"]) == "Documentation"
+
+
+class TestAPageAtTheBranchAddress:
+    def test_the_address_answers_the_sidebars_branch_not_the_page(
+        self, client, db, contents_page_app
+    ) -> None:
+        response = client.get("/docs/contents/")
+
+        assert response.status_code == 404
+
+    def test_the_other_pages_are_served(self, client, db, contents_page_app) -> None:
+        assert client.get("/docs/").status_code == 200
+
+
+@pytest.mark.urls("tests.urls_main")
+class TestTheDocsAsTheMainApp:
+    @pytest.fixture
+    def main_app(self, db, guide_build, monkeypatch):
+        monkeypatch.setattr(main_docs, "build_dir", guide_build)
+        return main_docs
+
+    def links(self, response) -> list[str]:
+        soup = BeautifulSoup(response.content, "html.parser")
+        nav = soup.find("nav", attrs={"aria-label": str(main_docs.name)})
+        assert nav is not None, "the page draws no menu of the documentation"
+        return [link["href"] for link in nav.select("a[href]")]
+
+    def test_a_page_no_app_serves_draws_the_documentation_menu(
+        self, client, main_app
+    ) -> None:
+        response = client.get(reverse("overview"))
+
+        assert "/page/" in self.links(response)
+
+    def test_it_draws_the_projects_own_entries_with_it(self, client, main_app) -> None:
+        response = client.get(reverse("overview"))
+
+        assert reverse("overview") in self.links(response)
+
+    def test_its_own_pages_draw_the_same_menu(self, client, main_app) -> None:
+        response = client.get("/page/")
+
+        assert reverse("overview") in self.links(response)

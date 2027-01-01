@@ -1,0 +1,8 @@
+{% extends "mvp_sphinx/page.html" %}
+{% block content %}
+  <div id="own-content">
+    <c-mvp_sphinx.edit_link :href="edit_url" />
+    <c-mvp_sphinx.on_this_page :headings="headings" />
+    <c-mvp_sphinx.page_links :previous="previous_page" :next="next_page" />
+  </div>
+{% endblock content %}

@@ -28,8 +28,8 @@ It serves a Sphinx JSON build (`sphinx-build -b json`). Serving never needs
 Sphinx installed and never starts a build: the build is a file the project
 produces before a request arrives, however it already does that. The package
 adds a management command that runs the build when you ask for it. It does not
-host documentation for several projects, keep old versions, or manage
-translations.
+host documentation for several projects, keep old versions, or run the
+translation workflow.
 
 When two designs conflict, the one that makes the docs look like the rest of
 the site beats the one that copies a Sphinx theme.
@@ -38,8 +38,9 @@ the site beats the one that copies a Sphinx theme.
 
 - Python 3.12 or later.
 - Django 5.2, 6.0 or 6.1.
-- [django-mvp](https://github.com/django-mvp/django-mvp) 0.35.0 or later and
-  [django-flex-menus](https://github.com/django-mvp/django-flex-menus) 0.4.5 or later.
+- [django-mvp](https://github.com/django-mvp/django-mvp) 0.51.0 or later, below 0.55,
+  and [django-flex-menus](https://github.com/django-mvp/django-flex-menus) 0.4.5 or
+  later, below 0.5.
 
 ## Quickstart
 
@@ -54,8 +55,8 @@ whose application shell already works. This package renders inside django-mvp's
 layout and reads its colours from the theme django-mvp supplies, so it does
 nothing useful on its own.
 
-django-mvp has to be 0.30.1 or later. This package's templates use its `mvp.`
-component names and its page side panel.
+django-mvp has to be at the version under "Requirements". This
+package's templates use its `mvp.` component names and its page side panel.
 
 You also need a Sphinx source directory for your user guide. The examples call
 it `docs/`. If you don't have one yet, Sphinx's own
@@ -96,12 +97,35 @@ It draws every menu exactly as django-mvp's does, and draws the contents' entrie
 with the toggles that open them. The project won't start with another sidebar
 renderer, unless it is a subclass of this one.
 
-### 2. Add the Sphinx line
+The package's templates use Tailwind and daisyUI classes, so your project's
+Tailwind build has to produce them. The package ships
+`mvp_sphinx/tailwind/index.css`, a Tailwind source file that scans the installed
+package for every class it writes, and `MvpSphinxConfig.tailwind_css` names it.
+A project built with django-mvp's `mvp_tailwind` command picks it up from
+`INSTALLED_APPS` on its next build, with nothing to configure:
 
-Add the package's extension to your Sphinx project's `docs/conf.py`:
+```bash
+python manage.py mvp_tailwind build
+```
+
+A project with a Tailwind build of its own imports the file from its entry
+stylesheet instead, with the path from that stylesheet to the installed package:
+
+```css
+@import "../.venv/lib/python3.13/site-packages/mvp_sphinx/tailwind/index.css";
+```
+
+The file lists classes and defines no rules of its own, and it carries no daisyUI
+or theme: your build supplies both. The package's own stylesheets, such as
+`mvp_sphinx/page.css`, are linked by its templates and are not part of it.
+
+### 2. Set up Sphinx
+
+Add the package's extension and the theme to your Sphinx project's `docs/conf.py`:
 
 ```python
 extensions = ["mvp_sphinx.navigation"]
+html_theme = "daisyui"
 ```
 
 If `conf.py` already lists extensions, add this one to the list.
@@ -109,15 +133,20 @@ If `conf.py` already lists extensions, add this one to the list.
 The extension writes the contents the sidebar shows. Without it the sidebar holds
 only the front page's entry, and every page is still served.
 
+The `daisyui` theme comes from [sphinx-daisyui](https://pypi.org/project/sphinx-daisyui/),
+which this package installs. It draws the page body, and its stylesheet is what
+styles the pages (see "How pages look and the page template"). A project whose
+`conf.py` names another theme still builds and is served, but its pages come
+without that styling.
+
 ### 3. Build the docs
 
 ```bash
 sphinx-build -b json docs docs/_build/json
 ```
 
-Sphinx is needed where you run that command and nowhere else. The site that
-serves the pages reads the files the build left behind, never imports Sphinx and
-never starts a build, so Sphinx can stay out of your production requirements.
+The site that serves the pages reads the files the build left behind, never
+imports Sphinx and never starts a build.
 
 The output folder is yours to choose. A build made by a CI step, or one kept
 outside your project, works the same way once step 4 points at it. Until a build
@@ -177,8 +206,8 @@ Each page of the build answers under `docs/`, drawn by your own `base.html`
 inside the application shell. The front page is at `/docs/`, the contents are in
 the app sidebar, and your menu has an entry that leads to the front page. The tab
 title carries the page's title and the app's `name` (Documentation unless you
-change it), and the breadcrumbs lead back through the page's parents to the front
-page.
+change it), and the breadcrumbs in the app's header lead back through its
+parents to the front page.
 
 ### Changing the docs
 
@@ -213,7 +242,9 @@ python manage.py build_docs
 ```
 
 That runs Sphinx's JSON build from `source_dir` into `build_dir`, as
-`sphinx-build -b json` would, so the build lands where the app already reads it. With no arguments the command builds every
+`sphinx-build -b json` would, so the build lands where the app already reads it.
+It builds with the `daisyui` theme unless the source's `conf.py` assigns
+`html_theme` itself. With no arguments the command builds every
 mounted documentation app that has a `source_dir`, in the order they are mounted,
 and leaves the others alone. Name one or more apps by `namespace` to build only
 those:
@@ -230,8 +261,9 @@ stops the ones after it. `--verbosity 0` prints warnings and errors only.
 Sphinx has to be installed where you run the command, exactly as for
 `sphinx-build`. Nothing else changes: the site still never imports Sphinx and
 never starts a build to answer a request, so a page is only ever as new as the
-last build you ran. `source_dir` is read by this command and nothing else, and an
-app without one is served as before.
+last build you ran. `source_dir` is read by this command and, when the app serves
+language builds, for the language `conf.py` says the documentation is written in. An app
+without one is served as before, and takes the source language to be English.
 
 ### The contents in the sidebar
 
@@ -382,10 +414,11 @@ docs.menu.insert(
 
 ### The page's own headings
 
-On a wide screen, each page lists its own headings beside it, under "On this
-page", and the page's text widens into the room beside the list. The list is
-nested the way the page nests its sections, each entry links to its heading, and
-it stays in view below the top bar as the page scrolls. Sphinx already records
+Each page lists its own headings under "On this page": beside the page on a wide
+screen, where it stays in view below the top bar as the page scrolls, and in a
+closed panel above the title on a narrower one. The list is nested the way the
+page nests its sections, each entry links to its heading, and the heading being
+read is marked as the reader scrolls. Sphinx already records
 that tree in the build, so there is nothing to configure and the site that
 serves the pages still doesn't need Sphinx.
 
@@ -551,6 +584,46 @@ docs = DocumentationApp(
 )
 ```
 
+### Linking each page to its source
+
+Give the app an `edit_url` and every page shows an "Edit this page" pencil at the
+end of the row above its title, which opens the page's source in a new tab. The
+address is a pattern: `{path}` is replaced with the page's source file below your
+Sphinx source directory, such as `guide/install.rst`. Any host works:
+
+```python
+docs = DocumentationApp(
+    build_dir=settings.BASE_DIR / "docs" / "_build" / "json",
+    edit_url="https://github.com/your-org/your-project/edit/main/docs/{path}",
+)
+```
+
+There is no link unless you set one, and none on a page Sphinx makes without a
+source file, such as the general index.
+
+### Adding something above each page's title
+
+The edit link sits in the row above the page's title, which is the
+`mvp_sphinx.page_header` block of `mvp_sphinx/page.html`. To add something of
+your own to that row, such as a button that starts something from the page,
+override the page template in your own templates folder, extend the package's,
+and fill the block. Keep `{{ block.super }}` where you want the edit link:
+
+```django
+{# yourproject/templates/mvp_sphinx/page.html #}
+{% extends "mvp_sphinx/page.html" %}
+{% block mvp_sphinx.page_header %}
+  <div class="flex items-center justify-between gap-2">
+    <a class="btn btn-primary btn-sm" href="/practise/">Practise</a>
+    {{ block.super }}
+  </div>
+{% endblock mvp_sphinx.page_header %}
+```
+
+The block can read everything the page gets, such as `page`, `edit_url` and
+`request`. When it draws nothing the page has no row above its title at all, so
+a site with no edit address and nothing of its own there loses no space to it.
+
 ### Page metadata
 
 A page can carry its own metadata for search engines and link previews: a
@@ -625,7 +698,7 @@ from mvp_sphinx.views import PageView
 
 class GuidePageView(PageView):
     def get_headings(self):
-        if "hide_on_this_page" in self.page_data.get("meta", {}):
+        if "hide_on_this_page" in (self.page_data.get("meta") or {}):
             return []
         return super().get_headings()
 ```
@@ -796,6 +869,58 @@ contents of the build being read. `build_docs` leaves such an app out, because
 it has no one folder to build into: run `sphinx-build` into each folder the
 function returns. Two builds on one site are still two documentation apps.
 
+### Documentation in the reader's language
+
+Sphinx translates a project with gettext catalogues: `.po` files, one for each page and
+language, under the folders `locale_dirs` names in `conf.py` (`locales` by default). Set
+`gettext_compact = False` there to get one catalogue for each page. When the source has
+catalogues for languages the site offers, `build_docs` builds the documentation once for
+each of them and once in the source language, and the site serves each reader the build in
+their language.
+
+```python
+# docs/conf.py
+language = "en"
+locale_dirs = ["locales/"]
+gettext_compact = False
+```
+
+```text
+docs/locales/de/LC_MESSAGES/index.po
+docs/locales/de/LC_MESSAGES/guide/install.po
+```
+
+`python manage.py build_docs` then writes one folder for each language below `build_dir`:
+`build_dir/en/`, `build_dir/de/`. A language is built when it has a catalogue and its
+code is one of the project's `LANGUAGES` (`pt_BR` in Sphinx is `pt-br` in Django). The
+command prints one line for a catalogue it skips because the site doesn't offer its
+language, and none with `--verbosity 0`. A catalogue for the source language alone isn't a
+translation, so a source with only that builds into `build_dir` itself, as before. Each
+language is built in a process of its own, because Sphinx keeps the first language's
+catalogues for the life of a process.
+
+Every request is served from the build for Django's active language, so install
+`django.middleware.locale.LocaleMiddleware` and let readers choose a language, as the
+demo's language switcher does. A reader whose language has no build is served the first of
+the language without its region (`de-at` reads `de`), the project's `LANGUAGE_CODE`, the
+source language, and then the first build there is. Pages, images and downloads, search,
+page extracts, the sidebar and a page's own anchors all follow the build, so a search for
+"Katze" in German reads German pages with German stemming. A paragraph the catalogue
+doesn't translate stays in the source language. Anchors come from the source, so an
+address with an `#anchor` reaches the same section in every language.
+
+A folder of builds is read from disk on every request, so adding a language needs a
+rebuild and no restart. A `build_dir` that holds its own `globalcontext.json` is a single
+build and is served as it is, whatever the active language. A function for `build_dir`
+chooses the build itself and gets no language choice from the package. Once
+every build of a run has succeeded, the command removes the folders of a layout it no
+longer writes, so changing from one build to several, or back, leaves no old pages. A
+build that fails leaves what was being served as it was.
+
+The package's own strings, have a German
+catalogue, and a project overrides it with its own `locale` folder ahead of the package's
+in `LOCALE_PATHS`.
+
 ### Addresses and files served
 
 The images and downloads your pages link to (`_images/` and `_downloads/` in
@@ -825,18 +950,39 @@ drawn, subclass `PageView` and pass it to your app as `view_class`.
 
 Pages take your site's theme with nothing to configure: the colours are
 django-mvp's own, so a page follows the light and dark themes and any theme your
-project defines. The package's base template, `mvp_sphinx/base.html`, links a
-stylesheet, served like the rest of your static files, and only pages the
-documentation app renders load it: `mvp_sphinx/content.css` styles what Sphinx
-writes into the page. Sphinx's own stylesheets are never used. The stylesheet
-uses CSS `@scope`, which needs Chrome 118, Firefox 146 or Safari 17.4 or later.
-An older browser shows the page's text with the shell's own styles and none of
-the package's.
+project defines. The styles come from sphinx-daisyui. Every build made with its
+`daisyui` theme writes the page-body stylesheet,
+`_static/styles/sphinx-daisyui-content.css`, and the page template links that one
+file. It is served from the build, the way images and downloads are, and no other
+file of `_static/` is. The package's own `mvp_sphinx/page.css` follows it and sets
+the surfaces to django-mvp's `base-200` page.
+Sphinx's own stylesheets are never used, and a build made with another theme has
+no such file, so its pages link none. The stylesheet uses CSS `@scope`, which
+needs Chrome 118, Firefox 146 or Safari 17.4 or later. An older browser shows the
+page's text with the shell's own styles and none of the theme's.
 
-A page sits in django-mvp's `medium` container, centred, with "On this page"
-beside it from 1024 pixels wide. Its text keeps to about 75 characters a line at
-any width. The spacing between blocks follows one rhythm, and a heading has more
-space above it than below, so it reads as the start of what follows it.
+sphinx-design's and sphinx-copybutton's own stylesheets are still yours to load if
+you use them. The stylesheet draws footnote labels with daisyUI's `label`
+component, which django-mvp's stylesheet already holds.
+
+A page is laid out as sphinx-daisyui lays out its own, so the docs read the same
+whether they are built with the theme or served by this package. The breadcrumbs are
+in django-mvp's app header, where django-mvp draws them on every page: from the
+documentation's front page, marked with its icon, through each parent to the page
+itself. The header folds the steps in the middle of a trail too long for it into a
+"…" menu. The front page has no trail. A row above the page's title holds the
+page's "Edit this page" link at its end when the app has one (see below). A page is centred, with "On this page" beside it from 1280 pixels wide. On a
+narrower screen, or on a page with no headings, the page is as wide as its text, so the "On this page" panel
+and the text line up. The text is as wide as the theme's: 46rem, which is 736 pixels. To change it, set the
+theme's `--daisy-sphinx-max-width` in your own stylesheet, on `:root` or on any
+element around the page, not on the element that holds the body. The page's
+container grows and shrinks with it, so the "On this page" column keeps its place:
+
+```css
+:root {
+  --daisy-sphinx-max-width: 60rem;
+}
+```
 
 Each kind of element is drawn the way daisyUI draws its nearest component, from
 your theme's colours, corner radii and border width:
@@ -883,45 +1029,44 @@ badge and btn. A grid's columns follow the width of the text, not the window.
 The demo project's user guide has a page showing every one of these, written in
 MyST: "Kitchen sink", at `/docs/kitchen-sink/`.
 
-"On this page" is django-mvp's side panel. On a wide screen the list is a column
-beside the page that sticks under the header. On a narrower screen an
-"On this page" button in the top bar opens it as a drawer, so a reader can
-reach it anywhere down a long page. Following a heading from the drawer closes
-it and moves to that heading. A page with no headings has neither the
-column nor the button.
+"On this page" is a column beside the page from 1280 pixels wide: a small label,
+then the page's headings with a thin rule down their left edge, sub-headings
+indented. It is django-mvp's side panel, so it sticks under the header as the page
+scrolls. On a narrower screen it is a bordered panel above the page's title, closed
+until the reader opens it. Following a heading from the panel closes it and moves
+to that heading. A page with no headings has neither.
+
+As the reader scrolls, both mark the heading being read: the last one whose top
+has passed a line 120 pixels from the top of the window, or the last heading of
+all once the foot of the page is reached. Its link carries
+`aria-current="location"`, and each list item around it the
+`mvp-sphinx-toc-on-path` class, so a nested heading's sections stand out too.
+`mvp_sphinx/on_this_page.js` does this, and keeps doing it on a page reached
+through a boosted link.
 
 A heading you follow a link to lands below the header at whatever height it is,
 because django-mvp measures the header and leaves that much room above the
 linked heading.
 
-Before a page is rendered, `BodyRewriter` adds what a stylesheet cannot. It
-wraps each table in a scrolling region that takes keyboard focus and is named by
-the table's caption, or "Table" when it has none, so a table wider than the
-page scrolls sideways for a reader using only a keyboard and a screen reader
-announces what the region holds. An equation set out on its own line gets the
-same treatment, named "Equation" or, when it is numbered, "Equation (1)", so a
-wide equation can be scrolled from the keyboard before and after it is typeset;
-its number stays outside the region. It also names each heading link (the ¶ Sphinx
-puts beside a section heading, a glossary term or a caption) with the link's own
-title and the heading's text, such as "Link to this heading: Installing", so a
-screen reader tells one link from the next. A reference entry's link is named by
-the entry and not by its whole signature, such as "Link to this definition:
-demo.links.page_address", so a page of entries reads as a list of names.
-Everything else in the body reaches the page exactly as Sphinx wrote it.
-`PageView` applies it and hands the result to the template as `body`, so a
-`PageView` subclass gets it too; to use it elsewhere, call
-`BodyRewriter.rewrite(markup)`.
+A page body reaches the page exactly as Sphinx wrote it. With the `daisyui` theme
+that already holds what a stylesheet cannot add: each table and each equation set
+out on its own line sits in a scrolling region that takes keyboard focus and has a
+name, and each heading link (the ¶ Sphinx puts beside a section heading, a
+glossary term or a caption) is named for a screen reader by its title and the text
+it belongs to. `PageView` hands the body to the template as `body`.
 
 If you override `mvp_sphinx/page.html`, keep `{{ block.super }}` in its `styles`
-block so both stylesheets still reach the page, and in its `head` block if you
-override that, so the page's metadata does, render `{{ body }}` rather than
-`{{ page_data.body }}` so your override keeps the rewrite, and keep the
-`mvp-sphinx-content` class on the element that holds it, because every rule in
-`content.css` is scoped to that class. An override of the `content` block also
-takes over drawing "On this page" and the previous and next links, which the page
-gets as `headings`, `previous_page` and `next_page`. `BodyRewriter.rewrite` returns
-a plain string; `PageView` marks it safe because the docs build is your own, and a
-caller of its own does the same:
+block so the theme's stylesheet and the package's settings still reach the page,
+and in its `head` block if you override that, so the page's metadata does. Render
+`{{ body }}`, and keep the `daisy-sphinx-content` class on the element that holds
+it, because every rule in the theme's stylesheet is scoped to that class. Markup
+of your own inside it, which the stylesheet should leave alone, takes the
+`daisy-sphinx-escape` class. An override of the `content` block also takes over
+drawing the edit link, "On this page" and the previous and next links, which the
+page gets as `edit_url`, `headings`, `previous_page` and `next_page`. To add
+to the row above the title alone, fill the `mvp_sphinx.page_header` block
+instead. The breadcrumbs are `page.breadcrumbs`, which django-mvp's header
+draws:
 
 ```django
 {% extends "mvp_sphinx/page.html" %}
@@ -931,6 +1076,34 @@ caller of its own does the same:
   <link rel="stylesheet" href="{% static 'yourproject/docs.css' %}">
 {% endblock styles %}
 ```
+
+### Sphinx extensions with their own CSS or JavaScript
+
+Some Sphinx extensions only work with a stylesheet or a script of their own: a
+diagram extension that draws in the browser, a copy button for code blocks, an
+interactive plot. In an ordinary HTML build Sphinx adds those files to every page.
+A JSON build leaves them out, and the package serves only its own stylesheet, so
+the extension's markup reaches the page with nothing to style or run it.
+
+The package styles what Sphinx and the extensions most MyST guides use write
+(see above), and loads nothing for any other extension. A project that uses one
+adds its files itself, by overriding `mvp_sphinx/page.html` and extending its
+`styles` or `extra_js` block. To load a script only on the pages that need it, test
+`body`, which holds the page's markup:
+
+```django
+{% extends "mvp_sphinx/page.html" %}
+{% load static %}
+{% block extra_js %}
+  {{ block.super }}
+  {% if 'class="mermaid"' in body %}
+    <script src="{% static 'yourproject/diagrams.js' %}" defer></script>
+  {% endif %}
+{% endblock extra_js %}
+```
+
+Serve the extension's files from your own static files rather than a CDN, so the
+page doesn't depend on another site being reachable.
 
 ### Maths
 
@@ -1154,7 +1327,7 @@ class AccountsView(MVPTemplateView):
         return docs.page_extract("reference/accounts/", self.request)
 
     def get_page_info(self):
-        return self.extract or ""
+        return {"text": self.extract.content} if self.extract else {}
 
     def get_page_info_actions(self):
         if not self.extract:
@@ -1181,8 +1354,8 @@ is the front page. With several documentation apps mounted, ask the one the
 page belongs to: each gives addresses under its own prefix, and none gives an
 extract of another's pages.
 
-The extract renders as its content, so `page_info` takes it as it is, and
-`extract or ""` gives a page with nothing to show an empty `page_info`, which
+The extract's `content` is markup, so it goes in `page_info` as its `text`, and
+an empty dictionary gives a page with nothing to show an empty `page_info`, which
 draws no info icon. An extract is read from the docs build each time it is asked
 for, so a rebuild shows without a restart, and it works where Sphinx is not
 installed. Maths is left as Sphinx wrote it and a live example is left out. The
@@ -1228,7 +1401,7 @@ that can't be read, also log a warning that names the documentation app and the
 address, so a mistyped address does not fail without a trace. The warning comes
 from the `logger` of `mvp_sphinx.mounted`, so a project's `LOGGING` setting
 can route it by that name. A page with nothing to show, such as one holding only
-a table of contents, gives an extract that is false, so `extract or ""` handles
+a table of contents, gives an extract that is false, so an `if extract` check handles
 it the same way. In every case the view renders as if it had set no `page_info`.
 
 #### Placing a page from a template
@@ -1267,6 +1440,76 @@ context processor. A template rendered without
 `ImproperlyConfigured`: both are mistakes in the code rather than the
 documentation, so they fail where you will see them.
 
+### Giving an AI assistant the guides
+
+If your project runs an MCP server with [django-mcpz](https://pypi.org/project/django-mcpz/),
+a documentation app can give its guide to the assistant that connects to it.
+Pass your server as `mcp_server` where you create the app:
+
+```python
+# yourproject/mounted.py
+from django.conf import settings
+from django_mcpz.server import MCPServer, public
+
+from mvp_sphinx.mounted import DocumentationApp
+
+server = MCPServer(name="yourproject", version="1.0", auth=public)
+
+guide = DocumentationApp(
+    build_dir=settings.BASE_DIR / "docs" / "_build" / "json",
+    description="How to use the site, for the people who use it.",
+    mcp_server=server,
+)
+handbook = DocumentationApp(
+    build_dir=settings.BASE_DIR / "handbook" / "_build" / "json",
+    name="Staff handbook",
+    description="How the team runs the site day to day.",
+    namespace="handbook",
+    mcp_server=server,
+)
+```
+
+The server now lists two tools for each guide, a search and a read, named from
+the app's `namespace`:
+
+| Namespace | Search tool | Read tool |
+|-----------|-------------|-----------|
+| `docs` (the default) | `search_guides` | `read_guide` |
+| `handbook` | `search_handbook_guides` | `read_handbook_guide` |
+
+A hyphen or a full stop in the namespace becomes an underscore, so `staff-guide`
+gives `search_staff_guide_guides`. Each tool's description holds the app's
+`description`, or its `name` when it has none, so the assistant can tell the
+guides apart. Both tools are read-only. A guide created without `mcp_server`, the
+default, stays out of the assistant's reach, and a project that never passes one
+never imports django-mcpz.
+
+django-mcpz must be installed to create a server, and the package adds nothing
+to your requirements for it. Two apps with the same namespace on one server
+raise `ImproperlyConfigured`, because the second tool name is taken.
+
+The tools follow the rules a page does. The app's `check` is asked about the
+assistant's request, which django-mcpz authenticates and gives a user, and a
+reader it excludes gets an error saying the guide is not available to them. The
+language is the one Django has chosen for that request, with the same fallbacks as
+a page.
+
+Search returns `{"results": [{"title", "path", "passage"}]}`, where `path` is the
+page's path below the app's prefix, with `#anchor` when the match is in a
+section. Read takes that path, or the page's address on the site with or without
+host, anchor or trailing slash, and returns the whole page as Markdown, headed by
+its title, whatever the anchor names. Given no page it returns the guide's contents as a nested list of
+`[title](path)`, the front page first as `index`. A link to a page of the same
+guide becomes that page's path, so the assistant can pass it straight back to
+read. Images, downloads, pages of another guide and links elsewhere become full
+addresses. Reading an address that belongs to another guide on the same server
+gives an error naming that guide's read tool.
+
+Pages are converted from the docs build by `mvp_sphinx.markdown.to_markdown(body,
+link)`, which you can call yourself. `body` is a page's body as Sphinx wrote it,
+and `link` is called with every link and image address in it and returns the
+address to write in its place. It uses only the standard library.
+
 ## Public surface
 
 These are the names a project can use, grouped the way a project meets them.
@@ -1276,13 +1519,30 @@ These are the names a project can use, grouped the way a project meets them.
 - `mvp_sphinx` is the Django app. Add it to `INSTALLED_APPS` after `mvp`.
 - `mvp_sphinx.navigation` is the Sphinx extension. It writes `navigation.json`
   into a JSON build and adds the `live-example` directive.
+- `mvp_sphinx/tailwind/index.css` is the Tailwind source file a project's
+  Tailwind build imports so the classes the package writes are produced.
+  `MvpSphinxConfig.tailwind_css` names it for django-mvp's `mvp_tailwind` command.
+
+### The sidebar renderer
+
+- `mvp_sphinx.renderers.SidebarRenderer` is django-mvp's sidebar renderer, drawing
+  each page of the contents with the toggle that opens it. Name it as the
+  `sidebar` renderer in `FLEX_MENUS`, as the quickstart does.
+- `mvp_sphinx.checks.check_sidebar_renderer` is the system check that refuses
+  another renderer, with the error `mvp_sphinx.E001`. A subclass of
+  `SidebarRenderer` passes it.
 
 ### The documentation app
 
 - `mvp_sphinx.mounted.DocumentationApp` serves one docs build under the prefix
   you mount it at. Its keyword options are `build_dir` (required: a folder, or a
-  function of the request that returns one), `source_dir`, `name`, `icon`,
-  `namespace`, `view_class` and `check`.
+  function of the request that returns one), `source_dir`, `name`, `icon` (which
+  also marks the front page in the breadcrumbs), `namespace`, `view_class`,
+  `check`, `edit_url`, `mcp_server` and `description`. `description` comes from
+  django-mvp's `MountedApp`, and the assistant's tools carry it so it can tell
+  the apps apart.
+- `edit_address(source)` returns where a page's source file is edited, from
+  `edit_url`, or `""` when the app has no `edit_url` or the page no source.
 - `build_dir_for(request)` returns the folder that serves `request`.
 - `menu_item()`, inherited from django-mvp's `MountedApp`, returns the entry to
   add to your own menus.
@@ -1290,14 +1550,37 @@ These are the names a project can use, grouped the way a project meets them.
   sidebar.
 - `page_extract(address, request)` returns a page of the build as a
   `PageExtract`, or `None`. See "Showing a page somewhere else".
+- `page_markup(address, request)` returns the same page as a `PageMarkup`, with
+  `title`, `url` and `markup`: the body without its title and with its links
+  leading under the app's prefix, before any styles are put round it. It returns
+  `None` where `page_extract` does. `page_extract` and the assistant's read tool
+  are built on it.
+- `mcp_server` is the django-mcpz server the app adds its search and read tools
+  to, or `None`. See "Giving an AI assistant the guides".
 - Its URL names are `<namespace>:front_page`, `<namespace>:page` (which takes
-  `path`) and `<namespace>:search`.
+  `path`), `<namespace>:search` and `<namespace>:branch`, which the toggles
+  fetch an entry's pages from.
 - `address(path, anchor="")` returns the address of a page of the app, at a
   section when `anchor` is given. `path` is the page's address below the app's
   prefix, `""` for the front page.
 - `search_kind` is the name of the app's kind in django-mvp's site search, and
   `in_site_search()` says whether the site's search stands in for the app's own.
   See "In the site's search".
+
+### The assistant's tools
+
+- `mvp_sphinx.integrations.mcpz.GuideTools(app, server)` registers a documentation
+  app's search and read tools on a django-mcpz server. `DocumentationApp` creates
+  one when it is given `mcp_server`, so a project does not. `GuideTools.names(namespace)`
+  returns the two tool names.
+- `SearchArgs` (`query`) and `ReadArgs` (`page`) are the arguments the two tools
+  take, and the shape of their input schemas.
+
+### Markdown
+
+- `mvp_sphinx.markdown.to_markdown(body, link)` returns a page body as Markdown.
+  `link` is called with every link and image address and returns the address to
+  write in its place.
 
 ### Template tags
 
@@ -1319,7 +1602,11 @@ These are the names a project can use, grouped the way a project meets them.
   `view_class` to change how a page is drawn. A subclass may override
   `template_name`, `get_context_data()`, `get_page_title()`, `get_meta_tags()`,
   `get_headings()`,
-  `get_neighbour(key)` (`key` is `"prev"` or `"next"`) and `get_breadcrumbs()`.
+  `get_neighbour(key)` (`key` is `"prev"` or `"next"`), `get_breadcrumbs()` and
+  `get_edit_url()`. The breadcrumbs are left in
+  `page.breadcrumbs` for django-mvp's header to draw, the front page's step
+  carrying the app's `icon`. The front page's `page.breadcrumbs` is empty, so its
+  header draws no trail.
 - `mvp_sphinx.views.SearchView` renders the results of a search.
 
 ### Building blocks
@@ -1336,19 +1623,15 @@ For a custom view or template:
 - `mvp_sphinx.menus.DocumentationMenu` turns a build's navigation file into the
   sidebar menu. `front_page` is the front page's entry, `front_page_url(request)`
   is the address it links to, and `contents` lists the entries the last rebuild
-  read from the file.
+  read from the file. It is a django-flex-menus `Menu`, so `append(item)`,
+  `extend(items)` and `insert(item, position)` add your own entries to it, as
+  "Adding your own entries to the sidebar" does.
 - `mvp_sphinx.meta_tags.MetaTags`, through `MetaTags.from_markup(markup)`, turns
   a page's `metatags` value into the attributes of each `<meta>` tag, one dict per
   tag.
 - `mvp_sphinx.headings.PageHeadings`, through `PageHeadings.from_toc(toc)`, turns a
   page's `toc` value into nested headings.
-- `mvp_sphinx.page_body.BodyRewriter`, through `BodyRewriter.rewrite(markup)`,
-  names table regions, equation regions and heading links in a page body.
-  `BodyRewriter.parse(markup)` returns the parser itself: `splice()` gives the
-  same rewritten body, and `has_maths` says whether the body holds maths.
-  `mvp_sphinx.page_body.Equation` is the parser's own record of where one
-  equation's number and notation sit while it reads, and nothing a project needs
-  to build.
+- `mvp_sphinx.page_body.has_maths(markup)` says whether a page body holds maths.
 - `mvp_sphinx.search.DocsSearch(build)`, given a `DocsBuild`, searches it.
   `results(query)` lists the pages that hold every word of `query`, best match
   first, each with its `title`, `path`, `anchor` and `passage`, or returns `None`
@@ -1369,14 +1652,20 @@ For a custom view or template:
 ### Templates a project may override
 
 - `mvp_sphinx/base.html` is the base of `page.html` and `search.html`. It extends
-  your `base.html`, links the two stylesheets in `styles`, puts the search button
+  your `base.html`, puts the search button
   in the top bar in the `mvp_sphinx.search_toggle` block, and loads the shortcut
   script in `extra_js`. It leaves that block out when `site_search` is true.
+- `mvp_sphinx/contents/entry.html` draws one page of the contents in the sidebar.
+  Extend it and fill the `mvp_sphinx.entry_end` block to put something of your own
+  in each entry, as "Adding something to each entry" does.
 - `mvp_sphinx/page.html` draws a page. It receives `body`, `body_parts`,
-  `has_examples`, `meta_tags`, `headings`, `previous_page`, `next_page`,
-  `search_url`, `site_search` and `page_data`. It has the `title`, `head`, `styles` and
-  `content` blocks, writes `meta_tags` at the end of `head`, and holds the page's
-  body in an element with the `mvp-sphinx-content` class.
+  `has_examples`, `has_maths`, `theme_stylesheet`, `meta_tags`, `edit_url`,
+  `headings`, `previous_page`, `next_page`,
+  `search_url`, `site_search` and `page_data`. It has the `title`, `head`, `styles`,
+  `content` and `extra_js` blocks, and inside `content` the `mvp_sphinx.page_header`
+  block, the row above the page's title. It writes `meta_tags` at the end of
+  `head`, and holds the page's body in an element with the `daisy-sphinx-content`
+  class.
 - `mvp_sphinx/example.html` is the base for a page of your site that a documentation
   page shows as a live example. It extends your `base.html`, draws no shell, and has
   the `content` block.
@@ -1389,9 +1678,14 @@ For a custom view or template:
 
 Use these in your own templates as `<c-mvp_sphinx.on_this_page />` and so on:
 
-- `mvp_sphinx.on_this_page` draws a page's headings as the page's side panel. It takes
-  `headings`.
+- `mvp_sphinx.on_this_page` draws a page's headings as a column beside the page
+  from 1280 pixels wide, as django-mvp's side panel. It takes `headings`.
+- `mvp_sphinx.on_this_page_panel` draws them as a closed panel for a narrower
+  screen, hidden from 1280 pixels wide. It takes `headings`.
 - `mvp_sphinx.heading_list` draws nested headings as a list. It takes `headings`.
+  Each list has the `mvp-sphinx-toc-list` class and each link `mvp-sphinx-toc-link`.
+- `mvp_sphinx.edit_link` draws the "Edit this page" pencil. It takes `href` and
+  draws nothing without one.
 - `mvp_sphinx.page_links` draws the links to the previous and next page. It takes
   `previous` and `next`.
 - `mvp_sphinx.search_form` draws the search box on the results page. It takes
@@ -1408,7 +1702,18 @@ Use these in your own templates as `<c-mvp_sphinx.on_this_page />` and so on:
 
 ### Static files
 
-- `mvp_sphinx/content.css` is the stylesheet page content uses.
+- `mvp_sphinx/page.css` sets the reading width and surfaces that sphinx-daisyui's
+  page-body stylesheet takes from its host, and lays out the edit-link row and
+  "On this page". Every page of a documentation app loads it, after the theme's
+  stylesheet.
+- `mvp_sphinx/toctree.js` opens and closes the contents lists inside a page's body.
+  Every page of a documentation app loads it.
+- `mvp_sphinx/contents.css` and `mvp_sphinx/contents.js` style the sidebar's
+  contents and open an entry's toggle. `SidebarRenderer` loads them, so a project
+  that overrides a template keeps them by keeping the renderer.
+- `mvp_sphinx/on_this_page.js` marks the heading being read in "On this page" and
+  closes the panel when a heading is followed from it. A page with headings loads
+  it.
 - `mvp_sphinx/maths.js` holds the settings for the maths typesetting. A page
   with maths loads it before the library.
 - `mvp_sphinx/search.js` opens the search box with Ctrl+K, or ⌘K on a Mac. Every
@@ -1437,6 +1742,10 @@ uv sync
 uv run pytest
 uv run pre-commit install
 ```
+
+The test of the Tailwind source file installs Tailwind and daisyUI from npm and
+builds the file, so it needs Node and the network. It is skipped where `npm` is
+not installed.
 
 ### The demo
 

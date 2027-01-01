@@ -16,6 +16,7 @@ class MvpSphinxConfig(AppConfig):
     name = "mvp_sphinx"
     label = "mvp_sphinx"
     verbose_name = _("Sphinx")
+    tailwind_css = "tailwind/index.css"
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:

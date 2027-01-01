@@ -1,8 +1,12 @@
 """Fixtures shared across the test suite."""
 
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from django.urls import reverse
 from mvp.config import MVP_CONFIG
 from sphinx.cmd.build import build_main
@@ -16,8 +20,13 @@ DEMO_GUIDE = Path(__file__).parent.parent / "demo" / "docs"
 @pytest.fixture(scope="session")
 def sidebar():
     # The shell's main navigation, where the host's menu entries are drawn.
+    # The sidebar panel around it carries the same label, so match the nav.
     def region(page):
-        return page.split('aria-label="Main navigation"', 1)[1].split("</ul>", 1)[0]
+        nav = BeautifulSoup(page, "html.parser").find(
+            "nav", attrs={"aria-label": "Main navigation"}
+        )
+        assert nav is not None, "the page has no main navigation"
+        return str(nav)
 
     return region
 
@@ -36,6 +45,8 @@ def sphinx_json_build(tmp_path_factory):
             [
                 "-b",
                 "json",
+                "-D",
+                "html_theme=daisyui",
                 "-q",
                 "-w",
                 str(warnings),
@@ -54,7 +65,9 @@ def sphinx_json_build(tmp_path_factory):
 def sphinx_build(tmp_path):
     def build(source, builder="json"):
         out = tmp_path / f"{builder}-build"
-        status = build_main(["-b", builder, "-q", str(source), str(out)])
+        status = build_main(
+            ["-b", builder, "-D", "html_theme=daisyui", "-q", str(source), str(out)]
+        )
         assert status == 0
         return out
 
@@ -117,6 +130,51 @@ def demo_guide_build(tmp_path_factory):
     status = build_main(["-b", "json", "-q", "-W", str(DEMO_GUIDE), str(out)])
     assert status == 0
     return out
+
+
+@pytest.fixture(scope="session")
+def translated_build(tmp_path_factory):
+    # The layout build_docs writes: one build in a folder named for each language.
+    root = tmp_path_factory.mktemp("translated-build")
+    # A copy, because Sphinx compiles each catalogue next to its .po file.
+    source = shutil.copytree(SPHINX_SOURCES / "translated", root / "source")
+    for language in ["en", "de", "pt_BR"]:
+        # One process for each language, as build_docs runs them: Sphinx keeps
+        # the first language's catalogues for the life of a process.
+        subprocess.run(  # noqa: S603 - fixed arguments
+            [
+                sys.executable,
+                "-m",
+                "sphinx",
+                "-b",
+                "json",
+                "-D",
+                "html_theme=daisyui",
+                "-D",
+                f"language={language}",
+                "-q",
+                str(source),
+                str(root / "build" / language),
+            ],
+            check=True,
+        )
+    return root / "build"
+
+
+@pytest.fixture
+def translated_app(translated_build, monkeypatch, settings):
+    from demo.mounted import docs
+
+    monkeypatch.setattr(docs, "build_dir", translated_build)
+    monkeypatch.setattr(docs, "source_dir", SPHINX_SOURCES / "translated")
+    settings.LANGUAGES = [
+        ("en", "English"),
+        ("de", "German"),
+        ("pt-br", "Brazilian Portuguese"),
+        ("it", "Italian"),
+    ]
+    settings.LANGUAGE_CODE = "en"
+    return docs
 
 
 @pytest.fixture
@@ -232,3 +290,20 @@ def without_site_search(monkeypatch):
     monkeypatch.setitem(
         navbar, "end", [name for name in navbar["end"] if name != "mvp.actions.search"]
     )
+
+
+def build_demo_json(tmp_path_factory, source):
+    out = tmp_path_factory.mktemp(f"{source.name}-json-build")
+    status = build_main(["-b", "json", "-q", "-W", str(source), str(out)])
+    assert status == 0
+    return out
+
+
+@pytest.fixture(scope="session")
+def demo_docs_json_build(tmp_path_factory):
+    return build_demo_json(tmp_path_factory, DEMO_GUIDE)
+
+
+@pytest.fixture(scope="session")
+def demo_staff_guide_json_build(tmp_path_factory):
+    return build_demo_json(tmp_path_factory, DEMO_GUIDE.parent / "staff_guide")

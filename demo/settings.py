@@ -35,11 +35,15 @@ INSTALLED_APPS = [
     # Below "mvp": both ship an icon component, and django-mvp's has to be the
     # one the template loader finds.
     "daisy_cotton",
+    # Stacks the parts of django-mvp's cards and dialogs, and lays out the page.
+    "mvp_layout",
     "easy_icons",
     "crispy_forms",
     "mvp_forms",
     "flex_menu",
     "django_cotton",
+    # Where django-mvp keeps each person's preferences, on the user model.
+    "object_preferences",
     # Reloads the browser on a change to a template, a stylesheet or Python. It
     # arrives with the shared development bundle rather than a pin of its own,
     # and its middleware removes itself from the chain unless DEBUG is on.
@@ -51,12 +55,18 @@ SITE_ID = 1
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # Picks the reader's language: the language switcher's cookie, then the
+    # browser's Accept-Language, then LANGUAGE_CODE. The guide follows it.
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     # The shell puts the site's name in every page title, reading it from
     # request.site. This middleware is what puts it there.
     "django.contrib.sites.middleware.CurrentSiteMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Shows a signed-in person times in their timezone and pages in their
+    # language. It reads the user, so it sits below authentication.
+    "mvp.middleware.PreferencesMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Last, because it rewrites the response body to insert its script tag and
@@ -70,6 +80,10 @@ MIDDLEWARE = [
 X_FRAME_OPTIONS = "SAMEORIGIN"
 
 ROOT_URLCONF = "demo.urls"
+
+# django-mvp stores each person's preferences on the user model, so the demo has
+# one of its own.
+AUTH_USER_MODEL = "demo.User"
 
 TEMPLATES = [
     {
@@ -126,6 +140,7 @@ EASY_ICONS = {
         "packs": ["mvp.utils.BS5_ICONS"],
         "icons": {
             "overview": "bi bi-house",
+            "book": "bi bi-book",
         },
     },
 }
@@ -141,6 +156,7 @@ MVP_CONFIG = {
         "navbar": {
             "end": [
                 "mvp.actions.search",
+                "mvp.actions.language-switcher",
                 "mvp.actions.theme-controller",
                 "mvp.actions.login",
             ],
@@ -158,5 +174,8 @@ STATIC_URL = "/static/"
 USE_TZ = True
 USE_I18N = True
 LANGUAGE_CODE = "en-us"
+# The site's languages. The guide is translated into German only, so a reader
+# who picks Italian gets the English guide.
+LANGUAGES = [("en", "English"), ("de", "Deutsch"), ("it", "Italiano")]
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

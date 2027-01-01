@@ -44,9 +44,9 @@ registry is one more story here once that issue ships, delivered as a resolve ru
 
 ## Spec 001 edited in this pull request
 
-Spec 001 User Story 5, scenario 3, said a page with no metadata carries the host project's tags
+Spec 001 User Story 6, scenario 3, said a page with no metadata carries the host project's tags
 "and no others". The preview tags make that untrue, so it is restated in this pull request to allow
-them, and FR-018 points here.
+them, and its Metadata section points here.
 
 ## Glossary
 
