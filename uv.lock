@@ -748,7 +748,7 @@ dev = [
 requires-dist = [
     { name = "django", specifier = ">=5.2" },
     { name = "django-flex-menus", specifier = ">=0.4.5,<0.5" },
-    { name = "django-mvp", specifier = ">=0.51.0,<0.55" },
+    { name = "django-mvp", specifier = ">=0.51.0,<0.56" },
     { name = "snowballstemmer", specifier = ">=2.2" },
     { name = "sphinx-daisyui", specifier = ">=0.4.0,<0.7" },
 ]
