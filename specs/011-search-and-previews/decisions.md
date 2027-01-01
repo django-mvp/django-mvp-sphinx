@@ -52,3 +52,60 @@ them, and its Metadata section points here.
 
 `CONTEXT.md` gains **Preview tags** (as in Key Entities) when the feature is built, alongside the
 code that writes them.
+
+## D1: What the sitemap lists
+
+The sitemap lists the front page and every distinct page address in the navigation file, each
+once, including entries the contents hide from the sidebar. A hidden entry is a real page that
+search engines can read, and it stays out of the sidebar only to keep the sidebar short.
+
+**ADR:** none — the build's own list of pages, read the way the sidebar reads it.
+
+## D2: The sitemap is a class bound to the app
+
+`DocumentationApp.sitemap` is a class, made once for the app, that Django's sitemap views create
+afresh for each request. A shared instance would keep the pages of the first request's site in its
+cached paginator. The project writes `sitemaps = {"docs": docs.sitemap}`.
+
+**ADR:** none — follows how Django's sitemap views already treat a class.
+
+## D3: The build for a site is chosen from the site
+
+`get_urls` builds a request for the site it is given: its domain as the host, the protocol's scheme,
+an anonymous user, and the active language. The app's reader rule and `build_dir_for` are asked
+about that request, so one rule and one choice of build serve pages and sitemap alike. A site whose
+domain Django does not accept as a host is a misconfigured `Site` row, and the request for the
+sitemap fails as any request for that host would.
+
+**ADR:** none — reuses the app's own rule and build choice with a request made for the site.
+
+## D4: An author's tag is found by its name or its property
+
+A tag of the page's metadata holds the same tag as the package's when its `name` or its `property`
+attribute, compared without regard to case, equals the package's. So an author's `name="og:title"`
+and `property="og:title"` each keep the package's `og:title` out. Anything the package writes is
+written once, so a head never holds two tags of a name.
+
+**ADR:** none — the rule is in the spec (FR-009) and the matching is a detail of one function.
+
+## D5: A front matter description that is not text is ignored
+
+A list or a mapping reaches the build as a JSON string, so a description string that is valid JSON
+for a list or mapping is ignored, as the spec's edge case asks. A blank description is ignored too.
+
+**ADR:** none — a detail of reading one field.
+
+## D6: The card asks for a large image when the page's preview has one
+
+A preview has an image when the app was given one or the page's metadata sets its own
+`og:image`. The card tag is the package's only when the author has not set one.
+
+**ADR:** none — the spec's FR-008 applied to the author's image.
+
+## D7: The preview image address is a plain string
+
+`DocumentationApp.preview_image` is an address, absolute or starting with a slash, made absolute
+against the request. A project that needs the static files' address calls `static()` when it
+creates the app, as it would for any other address.
+
+**ADR:** none — an attribute of the app, as `edit_url` is.

@@ -74,6 +74,8 @@ This feature builds on the pages served by spec 001 and the reader rule from spe
 
 ### User Story 1 - A developer lists the documentation in the site's sitemap (Priority: P1)
 
+Issue: https://github.com/django-mvp/django-mvp-sphinx/issues/234
+
 A developer whose documentation is public wants search engines to find every page of it. They add
 the documentation app's sitemap to the sitemaps their site already serves. The site's sitemap then
 lists the documentation's front page and each of its pages, at the addresses the documentation app
@@ -115,6 +117,8 @@ serves.
 
 ### User Story 2 - A reader shares a link to a page and the preview shows that page (Priority: P1)
 
+Issue: https://github.com/django-mvp/django-mvp-sphinx/issues/235
+
 A reader of the documentation copies a page's address into a chat, a post or an email. The preview
 that appears names the page, the documentation's site and the address it leads to, rather than
 showing a bare link. A search engine that reaches the page by an address with a query string
@@ -153,6 +157,8 @@ tags in each page's head.
 ---
 
 ### User Story 3 - A developer gives the documentation's previews an image and its pages a description (Priority: P2)
+
+Issue: https://github.com/django-mvp/django-mvp-sphinx/issues/236
 
 A developer wants previews of the documentation to show the project's image, and the pages they
 have described to show that description in search results and previews. They give the documentation

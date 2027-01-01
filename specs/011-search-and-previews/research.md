@@ -26,3 +26,38 @@ Run on `main` at 9f154b3, 2026-11-17, before the spec gate.
   `django.contrib.sites` and its middleware, so the demo can serve a sitemap.
 - **The results page is a template of its own.** `mvp_sphinx/search.html` does not extend
   `mvp_sphinx/page.html`, so tags added to the page template do not reach it (FR-013). Holds.
+
+## Checked again on main at 1c6b65e, 2027-01-01
+
+- **A front matter value that is not text reaches `meta` as a JSON string.** A scratch build with
+  `description: [a, b]` wrote `'["a", "b"]'` into the page's `meta`, and Sphinx's own `wordcount`
+  sits in `meta` as a mapping. A description is therefore read only when it is a string, and a
+  string that is valid JSON for a list or a mapping is the mark of a value that was not text.
+- **Django's sitemap view builds one instance per request from a class, and the index view reads
+  the page count before any site is known.** `django.contrib.sitemaps.views` calls a callable
+  section to get its instance, so a class bound to the documentation app gives each request a fresh
+  object. `Sitemap.get_urls(page, site, protocol)` is the only call that is handed the site, so the
+  build for a site is chosen there.
+- **Every page of the contents is a page the package serves.** `DocsBuild.navigation()` lists each
+  page once per place it appears, including entries a contents group hides from the sidebar, each
+  with its address below the app's prefix. The front page is not an entry.
+- **The head already ends with the author's tags.** `mvp_sphinx/page.html` writes `meta_tags` at the
+  end of its `head` block. `tests/test_views.py::TestPageMetadata` pins that a page with no
+  metadata carries exactly the host's own tags, which spec 001 now restates.
+
+## What already exists
+
+Searched `mvp_sphinx/`, `tests/` and the installed `mvp`, `django.contrib.sitemaps`, and
+`django.contrib.sites` for each new piece.
+
+- **Sitemap of the pages** (new `mvp_sphinx/sitemaps.py`): `django.contrib.sitemaps.Sitemap` is
+  the base, with `DocsBuild.navigation()` for the pages and `DocumentationApp.has_permission` for
+  the reader rule. Nothing in the package lists pages with their files' times. New code subclasses
+  Django's class and reads what `DocsBuild` already reads.
+- **Preview tags** (new `mvp_sphinx/preview_tags.py`): `MetaTags.from_markup` reads the author's
+  tags and `mvp.utils.site_name` names the site. Nothing writes Open Graph tags. The class is the
+  computation that combines them and is tested by itself, as `MetaTags` is.
+- **A page's description from front matter**: `page_data["meta"]` is already in the view's context
+  (spec 001 US6). Only the choice between it and the metadata is new.
+- **Absolute addresses**: `HttpRequest.build_absolute_uri`, as Django gives it. No helper is added.
+- **A preview image setting**: a plain attribute on `DocumentationApp`, as `edit_url` is.
