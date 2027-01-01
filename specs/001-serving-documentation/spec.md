@@ -261,7 +261,7 @@ Full reasoning, rejected alternatives and history: [decisions.md](decisions.md).
 - Live examples: FS-008. Page extracts and `page_markup`: FS-009.
 - The `build_docs` command: FS-010. A language build for each language: FS-011. The assistant's tools: FS-012.
 - The README quickstart, the public surface list and the demo project: FS-013.
-- A sitemap of the docs and canonical and preview tags on every page: a roadmap item with no spec yet (issue 137).
+- A sitemap of the docs and canonical and preview tags on every page: specified in spec 011 (issue 137).
 - Versions of a build side by side, a version picker, a working general index, uploading builds through the site: not part of the package (CONSTITUTION.md Article XII).
 
 ## Code

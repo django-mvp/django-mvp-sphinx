@@ -13,11 +13,13 @@ Run on `main` at 9f154b3, 2026-11-17, before the spec gate.
   two are told apart when a page is served. Holds.
 - **The author's metadata already reaches the head.** `PageView.get_meta_tags` reads `metatags`
   through `MetaTags.from_markup` and drops the viewport tag. `uv run pytest tests -k meta` is green
-  (7 passed). The demo guide's kitchen-sink page sets `myst.html_meta.description`, and its build
+  (7 passed). The demo guide's front page sets `.. meta::` metadata, and its build
   carries it in `metatags`. Holds.
 - **The site's name is available from django-mvp.** The installed django-mvp has
-  `MVP_CONFIG["site_name"]` (default `None`) and `mvp.utils.site_name(request)`, which falls back
-  from the current site's name to the request's host. Holds.
+  `MVP_CONFIG["site_name"]` (default `None`) and `mvp.utils.site_name(request)`, which gives the
+  current site's name and otherwise the request's host and never reads the configured name. django-mvp's
+  context processor uses `MVP_CONFIG["site_name"] or site_name(request)` (`mvp/context_processors.py:48-49`),
+  and the preview tags do the same. Holds.
 - **Django's sitemap framework takes a site, not a request.** `Sitemap.get_urls(page, site,
   protocol)` is called with the `Site` (or `RequestSite`) the sitemap is served for, and `items()`
   takes no arguments. A documentation app whose `build_dir` is a function of the request has no
@@ -57,6 +59,11 @@ Searched `mvp_sphinx/`, `tests/` and the installed `mvp`, `django.contrib.sitema
 - **Preview tags** (new `mvp_sphinx/preview_tags.py`): `MetaTags.from_markup` reads the author's
   tags and `mvp.utils.site_name` names the site. Nothing writes Open Graph tags. The class is the
   computation that combines them and is tested by itself, as `MetaTags` is.
+- **The file that serves an address** (new `DocsBuild.page_file`): `DocsBuild.page()` already
+  chooses among `index.fjson` and `<path>.fjson` candidates. The choice is split out and reused, never
+  written twice.
+- **A request for a site's sitemap**: built by hand from the `Site`'s domain, as Django's own
+  `RequestSite` is. Nothing in the package or in django-mvp builds one.
 - **A page's description from front matter**: `page_data["meta"]` is already in the view's context
   (spec 001 US6). Only the choice between it and the metadata is new.
 - **Absolute addresses**: `HttpRequest.build_absolute_uri`, as Django gives it. No helper is added.

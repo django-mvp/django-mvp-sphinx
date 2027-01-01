@@ -61,13 +61,14 @@ search engines can read, and it stays out of the sidebar only to keep the sideba
 
 **ADR:** none — the build's own list of pages, read the way the sidebar reads it.
 
-## D2: The sitemap is a class bound to the app
+## D2: The sitemap is a method that returns a new sitemap
 
-`DocumentationApp.sitemap` is a class, made once for the app, that Django's sitemap views create
-afresh for each request. A shared instance would keep the pages of the first request's site in its
-cached paginator. The project writes `sitemaps = {"docs": docs.sitemap}`.
+`DocumentationApp.sitemap` is a method returning a `DocumentationSitemap` for the app. Django's
+sitemap views call a callable section once for each request, so each request gets its own object,
+which holds the request made for its site (D3) while `items()` reads it. The project writes
+`sitemaps = {"docs": docs.sitemap}`.
 
-**ADR:** none — follows how Django's sitemap views already treat a class.
+**ADR:** none — follows how Django's sitemap views already treat a callable.
 
 ## D3: The build for a site is chosen from the site
 
@@ -109,3 +110,25 @@ against the request. A project that needs the static files' address calls `stati
 creates the app, as it would for any other address.
 
 **ADR:** none — an attribute of the app, as `edit_url` is.
+
+## D8: The site's name
+
+`og:site_name` is `MVP_CONFIG["site_name"]` when set, otherwise `mvp.utils.site_name(request)`, as
+django-mvp's own context processor gives it. `site_name` alone never reads the configured name.
+
+**ADR:** none — the spec's clarification applied to what the installed django-mvp provides.
+
+## D9: The sitemap's own lookup of a page's file
+
+`DocsBuild.page()` picks the file that serves an address from a list of candidates. That choice
+moves into `DocsBuild.page_file(path)`, which `page()` and the sitemap's last modification both use.
+
+**ADR:** none — one lookup where there were to be two.
+
+## D10: What the sitemap's request carries
+
+The request made for a site carries its domain as host, the protocol's scheme, an anonymous user
+and the active language, and nothing else. A reader rule or build choice that reads more (a
+session, `request.site`) fails the sitemap, which fails closed. The README says so.
+
+**ADR:** none — documentation of D3.

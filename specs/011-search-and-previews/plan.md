@@ -72,8 +72,9 @@ an `og:image`, otherwise `summary` (D6). An image address is made absolute with
 ### The page view and template
 
 `PageView.get_context_data` adds `canonical_url` and `preview_tags`. The site's name is
-`mvp.utils.site_name(request)`, which falls back from the configured site name to the current site's
-name to the host, as the spec's clarification asks. `page.html` writes
+`MVP_CONFIG["site_name"] or mvp.utils.site_name(request)`: the configured name, otherwise the current
+site's name, otherwise the host, as django-mvp names the site in its context processor and as the
+spec's clarification asks. `page.html` writes
 `<link rel="canonical" href="{{ canonical_url }}">` and one `<meta>` per preview tag in its `head`
 block, **before** the author's tags, inside the same block. `search.html` does not extend
 `page.html`, so the results page carries none (FR-013).
@@ -81,18 +82,20 @@ block, **before** the author's tags, inside the same block. `search.html` does n
 ### The sitemap (`mvp_sphinx/sitemaps.py`, new)
 
 `DocumentationSitemap` subclasses `django.contrib.sitemaps.Sitemap` and holds `app`.
-`DocumentationApp.sitemap` is a class made once for the app that names it (D2). `get_urls(page, site,
+`DocumentationApp.sitemap` is a method that returns a new `DocumentationSitemap` for the app, which
+Django's views call once for each request (D2). `get_urls(page, site,
 protocol)` builds the request for the site (D3), lists nothing when `app.has_permission` refuses it
 or the build's navigation is unusable, and otherwise lists the front page then each distinct
-address of the navigation file (D1). `location` is `app.address(path)`. `lastmod` is the page's
-`.fjson` file's modification time. The count of sections that Django's index view reads before any
-site is known is that of an empty list, which is one section.
+address of the navigation file (D1). `location` is `app.address(path)`. `lastmod` is the modification time of the file that serves the address, found by a new
+`DocsBuild.page_file(path)` that `DocsBuild.page()` also uses, so the two never disagree about which
+file serves an address. Django's index view reads the page count and the latest modification before any site is
+known, so `items()` returns an empty list when it has no site, which is one page and no time.
 
 Nothing in either module imports Sphinx.
 
 ### The app
 
-`DocumentationApp.preview_image: str = ""` (D7) and `sitemap`, both documented in the class's
+`DocumentationApp.preview_image: str = ""` (D7) and the `sitemap()` method, both documented in the class's
 docstring.
 
 ### The demo
@@ -116,7 +119,8 @@ section says which tags the package writes beside the author's, its public surfa
 mvp_sphinx/
 ├── preview_tags.py     # new: the tags of one page
 ├── sitemaps.py         # new: the sitemap
-├── mounted.py          # preview_image, sitemap
+├── docs_build.py       # page_file, split out of page()
+├── mounted.py          # preview_image, sitemap()
 ├── views.py            # context: canonical_url, preview_tags
 └── templates/mvp_sphinx/page.html
 tests/
@@ -124,6 +128,7 @@ tests/
 ├── test_sitemaps.py       # new
 └── test_views.py          # new classes for the head of a page; TestPageMetadata's last test restated
 demo/                       # settings, urls
+tests/test_demo.py          # the demo guides' metadata reaches each head
 README.md  CHANGELOG fragment  CONTEXT.md
 ```
 

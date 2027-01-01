@@ -17,10 +17,10 @@ contents, read through Django's sitemap view.
 
 ### Group 1
 
-- [ ] T001 [US1] Write the failing tests in `tests/test_sitemaps.py` for scenarios 1 to 10: each page once at the address the app serves and every address answered with a page, the mount prefix, pages left out of the contents, the page's file's time as its last modification, an anonymous-refusing reader rule giving nothing, a missing build giving nothing with the site's sitemap still rendering, a rebuild without a restart, two apps each listing their own, a per-site `build_dir`, and no Sphinx import (FR-001 to FR-004)
-- [ ] T002 [US1] Add `mvp_sphinx/sitemaps.py` with `DocumentationSitemap` and `DocumentationApp.sitemap` in `mvp_sphinx/mounted.py`, with their docstrings (D1, D2, D3)
+- [ ] T001 [US1] Write the failing tests in `tests/test_sitemaps.py` for scenarios 1 to 10: each page once at the address the app serves and every address answered with a page, the mount prefix, pages left out of the contents, the page's file's time as its last modification, an anonymous-refusing reader rule giving nothing, a missing build giving nothing with the site's sitemap still rendering, a rebuild without a restart, two apps each listing their own, a per-site `build_dir`, the app's sitemap as a section of Django's sitemap index (one page, answered 200), and no Sphinx import. The per-site test removes `SITE_ID`, creates a `Site` row for each host and allows those hosts (FR-001 to FR-004)
+- [ ] T002 [US1] Split `DocsBuild.page_file` out of `DocsBuild.page()` in `mvp_sphinx/docs_build.py`, and add `mvp_sphinx/sitemaps.py` with `DocumentationSitemap` and the `DocumentationApp.sitemap` method in `mvp_sphinx/mounted.py`, with their docstrings (D1, D2, D3, D9)
 - [ ] T003 [US1] Serve `sitemap.xml` from the demo: `django.contrib.sitemaps` in `demo/settings.py` and the route with both guides in `demo/urls.py`
-- [ ] T004 [US1] Add the README section "Getting found and shared" with the sitemap part, the public surface entry for `DocumentationApp.sitemap`, the `CONTEXT.md` term **Sitemap**, and the changelog fragment `changelog.d/20270101_120000_search_and_previews.md`
+- [ ] T004 [US1] Add the README section "Getting found and shared" with the sitemap part, the public surface entry for `DocumentationApp.sitemap`, what the sitemap's request carries (D10), the `CONTEXT.md` term **Sitemap**, and the changelog fragment `changelog.d/20270101_120000_search_and_previews.md`
 
 ## Phase 2: User Story 2 — A reader shares a link to a page and the preview shows that page (P1)
 
@@ -31,9 +31,9 @@ index, each requested with and without a query string.
 
 ### Group 2
 
-- [ ] T005 [US2] Write the failing tests in `tests/test_preview_tags.py` for `PreviewTags` (absolute canonical address without the query string, site name, type, title as plain text, none without a title, the author's tag by `name` or by `property` keeping the package's out, escaping once) and in `tests/test_views.py` for the head of a served page (scenarios 1 to 9, the results page bare, one canonical link and one tag of each name, a per-app prefix on the address) (FR-005 to FR-009, FR-012, FR-013)
+- [ ] T005 [US2] Write the failing tests in `tests/test_preview_tags.py` for `PreviewTags` (absolute canonical address without the query string, site name, type, title as plain text, none without a title, the author's tag by `name` or by `property` keeping the package's out, escaping once) and in `tests/test_views.py` for the head of a served page (scenarios 1 to 9, the results page bare, one canonical link and one tag of each name, a per-app prefix on the address) and one test that sets `MVP_CONFIG["site_name"]` and expects it as the Open Graph site name (D8), and in `tests/test_demo.py` one collected test over the existing guide pages checking that every tag the page's build metadata holds, less the viewport, is in its head as written (SC-005) (FR-005 to FR-009, FR-012, FR-013)
 - [ ] T006 [US2] Restate `TestPageMetadata.test_a_page_without_metadata_adds_no_tags` in `tests/test_views.py`: a page with no metadata carries the host's tags and the preview tags, and no others
-- [ ] T007 [US2] Add `mvp_sphinx/preview_tags.py`, the view's `canonical_url` and `preview_tags`, and the page template's canonical link and tags (D4)
+- [ ] T007 [US2] Add `mvp_sphinx/preview_tags.py` (the site's name from D8), the view's `canonical_url` and `preview_tags`, and the page template's canonical link and tags (D4)
 - [ ] T008 [US2] Update the README's "Page metadata" section and the getting-found section for the tags the package writes beside the author's, the `CONTEXT.md` term **Preview tags**, and the changelog fragment
 
 ## Phase 3: User Story 3 — A developer gives the documentation's previews an image and its pages a description (P2)
