@@ -38,7 +38,7 @@ the site beats the one that copies a Sphinx theme.
 
 - Python 3.12 or later.
 - Django 5.2, 6.0 or 6.1.
-- [django-mvp](https://github.com/django-mvp/django-mvp) 0.51.0 or later, below 0.55,
+- [django-mvp](https://github.com/django-mvp/django-mvp) 0.51.0 or later, below 0.56,
   and [django-flex-menus](https://github.com/django-mvp/django-flex-menus) 0.4.5 or
   later, below 0.5.
 
