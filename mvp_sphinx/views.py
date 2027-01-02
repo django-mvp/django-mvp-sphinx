@@ -123,6 +123,8 @@ class PageView(PageMixin, TemplateView):
             title=self.get_page_title(),
             author_tags=context["meta_tags"],
             site_name=MVP_CONFIG["site_name"] or site_name(self.request),
+            meta=self.page_data.get("meta"),
+            image=self.app.preview_image,
         )
         context["canonical_url"] = preview.canonical_url
         context["preview_tags"] = preview.tags()

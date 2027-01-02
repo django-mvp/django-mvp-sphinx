@@ -97,6 +97,12 @@ class DocumentationApp(MountedApp):
             directory, such as ``guide/install.rst``. With it, every page made
             from a source file links there as "Edit this page". Without it, the
             default, no page does.
+        preview_image: The address of the image a link to any page of the app is
+            previewed with, written as the page's Open Graph image and asking
+            for a large card. Absolute, or starting with a slash to be made
+            absolute against the request, such as ``/static/docs/preview.png``.
+            A page's own ``og:image`` tag wins. Without it, the default, the
+            app writes no image and asks for a summary card.
         mcp_server: A django-mcpz ``MCPServer`` to give the guide to, so a
             project's AI assistant can search and read it. The app adds a search
             tool and a read tool to the server, named from ``namespace``:
@@ -126,6 +132,7 @@ class DocumentationApp(MountedApp):
     build_dir: Any = None
     source_dir: Any = None
     edit_url: str = ""
+    preview_image: str = ""
     mcp_server: Any = None
     view_class = PageView
     urls: Any = []
