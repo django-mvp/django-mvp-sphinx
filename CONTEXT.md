@@ -135,6 +135,14 @@ documentation app, the page's title as plain text and the page's address in the
 documentation app. It is read from the docs build each time it is asked for.
 _Avoid_: snippet, excerpt, embed, fragment.
 
+**Preview tags**:
+The tags in the head of every served page that a shared link's preview is drawn
+from: a canonical link and Open Graph and card tags holding the page's absolute
+address, the site's name, its type and its title. They are computed from the
+request and the page, and any tag the page's author wrote into its metadata
+takes the place of the one of the same name. The results page carries none.
+_Avoid_: meta tags (those are the author's own), social tags, SEO tags.
+
 **Sitemap**:
 The list of a documentation app's pages that search engines read, in Django's
 sitemap form: one address and last modification per page. It holds the front

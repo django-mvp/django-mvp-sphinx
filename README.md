@@ -657,7 +657,20 @@ In reStructuredText, use the `meta` directive at the top of the page:
 Each entry becomes one `<meta>` tag. A plain key is the tag's `name`, and a key
 such as `property=og:title` names the attribute itself. Sphinx also writes a
 viewport tag into every page, which is left out because your site's base template
-already sets one. A page with no metadata adds no tags.
+already sets one.
+
+Every page also carries the tags a link preview is drawn from, written before
+yours: a canonical link and Open Graph `og:url` holding the page's absolute
+address without its query string, `og:site_name`, `og:type` set to `article`,
+`og:title` holding the page's title as plain text (left out when the page has
+none, such as Sphinx's general index), and a `twitter:card` of `summary`. The
+site's name is `MVP_CONFIG["site_name"]` when you set it, otherwise the current
+site's name, otherwise the request's host. The search results page carries none
+of these.
+
+Your tags always win. When a page's metadata sets a tag the package would also
+write, whether by `name` or by `property`, the page carries yours exactly as
+written and the package's tag of that name is left out.
 
 ### Getting found and shared
 
