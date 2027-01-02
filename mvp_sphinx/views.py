@@ -19,6 +19,8 @@ from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import TemplateView
 from flex_menu.renderers import get_renderer
+from mvp.config import MVP_CONFIG
+from mvp.utils import site_name
 from mvp.views.base import PageMixin
 
 from mvp_sphinx.docs_build import DocsBuild
@@ -27,6 +29,7 @@ from mvp_sphinx.extracts import plain_text
 from mvp_sphinx.headings import PageHeadings
 from mvp_sphinx.meta_tags import MetaTags
 from mvp_sphinx.page_body import has_maths
+from mvp_sphinx.preview_tags import PreviewTags
 from mvp_sphinx.search import DocsSearch
 
 if TYPE_CHECKING:
@@ -104,8 +107,9 @@ class PageView(PageMixin, TemplateView):
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         """Add the app's search address and whether the site's search stands in.
 
-        Also adds the page's metadata, headings, neighbours, breadcrumbs and the
-        address its source is edited at. The breadcrumbs are left in
+        Also adds the page's metadata, canonical address and preview tags,
+        headings, neighbours, breadcrumbs and the address its source is edited
+        at. The breadcrumbs are left in
         ``page.breadcrumbs`` for the shell's header to draw, with the app's icon
         on the front page's step. The front page's trail is the app's name
         alone, so it is emptied and the header draws none.
@@ -114,6 +118,16 @@ class PageView(PageMixin, TemplateView):
         context["search_url"] = reverse(f"{self.app.namespace}:search")
         context["site_search"] = self.app.in_site_search()
         context["meta_tags"] = self.get_meta_tags()
+        preview = PreviewTags(
+            request=self.request,
+            title=self.get_page_title(),
+            author_tags=context["meta_tags"],
+            site_name=MVP_CONFIG["site_name"] or site_name(self.request),
+            meta=self.page_data.get("meta"),
+            image=self.app.preview_image,
+        )
+        context["canonical_url"] = preview.canonical_url
+        context["preview_tags"] = preview.tags()
         context["headings"] = self.get_headings()
         context["previous_page"] = self.get_neighbour("prev")
         context["next_page"] = self.get_neighbour("next")

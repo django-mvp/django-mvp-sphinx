@@ -75,7 +75,7 @@ An author writes a description, keywords or Open Graph properties with MyST's `h
 
 1. **Given** a page whose source gives it metadata, **When** it renders, **Then** its head carries one tag per entry, with the entry's name or property and its value exactly as the author wrote it, markup characters included.
 2. **Given** any served page, **When** it renders, **Then** its head carries exactly one viewport tag, the one the host project's base template sets.
-3. **Given** a page whose source gives it no metadata, **When** it renders, **Then** its head carries the same tags as the host project's own pages and no others.
+3. **Given** a page whose source gives it no metadata, **When** it renders, **Then** its head carries the same tags as the host project's own pages, the preview tags of `specs/014-search-and-previews` and no others.
 
 ### US-7 — A developer serves a docs build by mounting one documentation app — **delivered**
 
@@ -183,7 +183,7 @@ Delivered before this spec was written; described from the code in https://githu
 
 ### Mounting
 
-- `DocumentationApp` (`mvp_sphinx/mounted.py`) is a django-mvp `MountedApp`. The host creates it once and mounts it with django-mvp's `mount(prefix, app)`. Its keyword options are `build_dir` (required), `source_dir` (FS-010, FS-011), `name` (default "Documentation", translated), `icon` (default `document`), `namespace` (default `docs`), `view_class` (default `PageView`), `check` (FS-006), `edit_url` (FS-003) and `mcp_server` (FS-012).
+- `DocumentationApp` (`mvp_sphinx/mounted.py`) is a django-mvp `MountedApp`. The host creates it once and mounts it with django-mvp's `mount(prefix, app)`. Its keyword options are `build_dir` (required), `source_dir` (FS-010, FS-011), `name` (default "Documentation", translated), `icon` (default `document`), `namespace` (default `docs`), `view_class` (default `PageView`), `check` (FS-006), `edit_url` (FS-003), `preview_image` (`specs/014-search-and-previews`) and `mcp_server` (FS-012).
 - `__init__` raises `ImproperlyConfigured` when `build_dir` is missing, then builds the app's URL patterns under `namespace`: `<namespace>:front_page` at the prefix, `<namespace>:search` (FS-007), `<namespace>:branch` (FS-002) and `<namespace>:page`, which takes `path` and catches every other address. The app's landing is `<namespace>:front_page`, and `menu_item()`, inherited from `MountedApp`, is the entry the host adds to its own menus. The app's `menu` is its `DocumentationMenu`, named `mvp_sphinx-<namespace>` (FS-002). Each of these is derived from `namespace` when the instance is created, so `urls`, `landing` or `menu` passed by keyword are overwritten.
 - `build_dir` is not read until a request arrives, so it need not exist when the app is created.
 
@@ -218,6 +218,7 @@ Delivered before this spec was written; described from the code in https://githu
 ### Metadata
 
 - `PageView.get_meta_tags` reads the page's `metatags`, which Sphinx writes as rendered `<meta>` tags from the `meta` directive or MyST's `html_meta`, with `MetaTags.from_markup` (`mvp_sphinx/meta_tags.py`), and drops the viewport tag Sphinx adds, because the shell sets one. The template writes each tag again at the end of its `head` block through Django's escaping, so a value keeps its markup characters as text. A template override keeps `{{ block.super }}` in `head` for the tags to reach the page.
+- The preview tags `specs/014-search-and-previews` adds stand beside them, and give way to any tag of the same name or property that the source sets.
 
 ### A view of the project's own
 
@@ -260,7 +261,7 @@ Full reasoning, rejected alternatives and history: [decisions.md](decisions.md).
 - Live examples: FS-008. Page extracts and `page_markup`: FS-009.
 - The `build_docs` command: FS-010. A language build for each language: FS-011. The assistant's tools: FS-012.
 - The README quickstart, the public surface list and the demo project: FS-013.
-- A sitemap of the docs and canonical and preview tags on every page: a roadmap item with no spec yet (issue 137).
+- A sitemap of the docs and canonical and preview tags on every page: specified in `specs/014-search-and-previews` (issue 137).
 - Versions of a build side by side, a version picker, a working general index, uploading builds through the site: not part of the package (CONSTITUTION.md Article XII).
 
 ## Code

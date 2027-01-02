@@ -45,6 +45,24 @@ class DocsBuild:
         Raises:
             json.JSONDecodeError: The page's file exists but is not valid JSON.
         """
+        target = self.page_file(path)
+        if target is None:
+            return None
+        data: dict[str, Any] = json.loads(target.read_text(encoding="utf-8"))
+        return data
+
+    def page_file(self, path: str) -> Path | None:
+        """Return the file that serves the page at ``path``, or ``None``.
+
+        The address rules are those of ``page()``, which reads this file.
+
+        Args:
+            path: The address below the documentation app's prefix.
+
+        Returns:
+            The file's resolved path, or ``None`` when there is no page at
+            ``path`` inside the build.
+        """
         if path == "":
             candidates = ["index.fjson"]
         elif path.endswith("/") and self.is_canonical(path[:-1]):
@@ -57,8 +75,7 @@ class DocsBuild:
         for candidate in candidates:
             target = self.contained_file(candidate)
             if target is not None:
-                data: dict[str, Any] = json.loads(target.read_text(encoding="utf-8"))
-                return data
+                return target
         return None
 
     def file(self, path: str) -> Path | None:

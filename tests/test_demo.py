@@ -8,7 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 from textwrap import dedent
-from urllib.parse import urldefrag, urljoin
+from urllib.parse import urldefrag, urljoin, urlsplit
+from xml.etree import ElementTree
 
 import pytest
 from bs4 import BeautifulSoup
@@ -26,6 +27,7 @@ from demo.mounted import docs
 from demo.settings import BASE_DIR
 from mvp_sphinx.docs_build import DocsBuild
 from mvp_sphinx.menus import ContentsEntry
+from mvp_sphinx.meta_tags import MetaTags
 from tests.factories import UserFactory
 from tests.test_views import results_under, search_dialog, site_search_dialog
 
@@ -271,6 +273,29 @@ def maths_page(guide_pages):
 
 def description(page, entry_id):
     return page.select_one(f'dt.sig-object[id="{entry_id}"]').find_next_sibling("dd")
+
+
+class TestDemoGuidePageMetadata:
+    def test_every_tag_a_pages_build_holds_is_in_its_head_as_written(
+        self, guide_responses, demo_guide_app, rf
+    ) -> None:
+        build = DocsBuild(demo_guide_app.build_dir_for(rf.get("/docs/")))
+        missing = {}
+        for address, response in guide_responses.items():
+            written = MetaTags.from_markup(
+                build.page(address.removeprefix("/docs/"))["metatags"]
+            )
+            head = BeautifulSoup(response.content, "html.parser").head
+            served = [dict(tag.attrs) for tag in head.find_all("meta")]
+            lost = [
+                tag
+                for tag in written
+                if tag.get("name") != "viewport" and tag not in served
+            ]
+            if lost:
+                missing[address] = lost
+
+        assert missing == {}
 
 
 class TestDemoGuideStates:
@@ -883,6 +908,39 @@ class TestStaffGuideAccess:
         client.force_login(UserFactory())
 
         assert client.get(STAFF_GUIDE).status_code == 403
+
+
+class TestSitemap:
+    def listed(self, client) -> list[str]:
+        response = client.get("/sitemap.xml")
+        assert response.status_code == 200
+        root = ElementTree.fromstring(response.content)  # noqa: S314 - our own response
+        locs = root.iterfind(
+            "{http://www.sitemaps.org/schemas/sitemap/0.9}url"
+            "/{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
+        )
+        return [urlsplit(loc.text).path for loc in locs]
+
+    def test_the_user_guides_pages_are_listed_and_answered(
+        self, client, db, demo_guide_app
+    ) -> None:
+        paths = self.listed(client)
+
+        assert "/docs/" in paths
+        assert len(paths) > 1
+        assert {p for p in paths if client.get(p).status_code != 200} == set()
+
+    def test_the_staff_guides_pages_are_not_listed_to_an_anonymous_reader(
+        self, client, db, demo_guide_app, staff_guide_app
+    ) -> None:
+        client.force_login(UserFactory(is_staff=True))
+        assert client.get(STAFF_GUIDE).status_code == 200
+        client.logout()
+
+        paths = self.listed(client)
+
+        assert [p for p in paths if p.startswith(STAFF_GUIDE)] == []
+        assert [p for p in paths if p.startswith("/docs/")] != []
 
 
 class TestKitchenSink:

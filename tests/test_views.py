@@ -11,9 +11,11 @@ from urllib.parse import urldefrag, urljoin
 import pytest
 from bs4 import BeautifulSoup
 from django.conf import settings
+from django.contrib.sites.models import Site
 from django.templatetags.static import static
 from django.test import Client, override_settings
 from django.urls import reverse
+from django.utils.html import escape
 from django_cotton.utils import render_component
 from mvp.config import MVP_CONFIG
 
@@ -673,12 +675,21 @@ class TestPageMetadata:
         assert len(page) == 1
         assert page == viewports(client.get(reverse("overview")))
 
-    def test_a_page_without_metadata_adds_no_tags(
+    def test_a_page_without_metadata_adds_only_the_preview_tags(
         self, client, db, metadata_app
     ) -> None:
         page = client.get("/docs/plain/")
         assert page.status_code == 200
-        assert head_meta_tags(page) == head_meta_tags(client.get(reverse("overview")))
+        host = head_meta_tags(client.get(reverse("overview")))
+        added = [tag for tag in head_meta_tags(page) if tag not in host]
+        assert [tag.get("property") or tag.get("name") for tag in added] == [
+            "og:url",
+            "og:site_name",
+            "og:type",
+            "og:title",
+            "twitter:card",
+        ]
+        assert [tag for tag in head_meta_tags(page) if tag in host] == host
 
 
 class TestContentStyling:
@@ -2649,3 +2660,322 @@ class TestATemplateThatReplacesTheContentBlock:
         response = client.get("/navigation/plain/")
 
         assert not parse(response).select("article.daisy-sphinx-content")
+
+
+def head_links(response, rel: str) -> list[dict[str, str]]:
+    """Return the attributes of every ``<link>`` of the given ``rel`` in the head."""
+    soup = BeautifulSoup(response.content, "html.parser")
+    return [dict(tag.attrs) for tag in soup.head.find_all("link", rel=rel)]
+
+
+def tag_named(tags, key: str) -> list[dict[str, str]]:
+    """Return every tag whose ``name`` or ``property`` is ``key``, in order."""
+    return [tag for tag in tags if key in (tag.get("name"), tag.get("property"))]
+
+
+PREVIEW_KEYS = [
+    "og:url",
+    "og:site_name",
+    "og:type",
+    "og:title",
+    "twitter:card",
+]
+
+
+class TestServedPreviewTags:
+    def test_a_page_carries_one_canonical_link_to_its_absolute_address(
+        self, client, db, metadata_app
+    ) -> None:
+        links = head_links(client.get("/docs/plain/"), "canonical")
+
+        assert links == [
+            {"rel": ["canonical"], "href": "http://testserver/docs/plain/"}
+        ]
+
+    def test_the_query_string_is_left_out_of_the_canonical_and_open_graph_address(
+        self, client, db, metadata_app
+    ) -> None:
+        response = client.get("/docs/plain/?utm_source=chat&page=2")
+
+        [link] = head_links(response, "canonical")
+        [url] = tag_named(head_meta_tags(response), "og:url")
+        assert link["href"] == url["content"] == "http://testserver/docs/plain/"
+
+    def test_a_folders_address_is_canonical_with_its_trailing_slash(
+        self, client, db, metadata_app
+    ) -> None:
+        [link] = head_links(client.get("/docs/"), "canonical")
+
+        assert link["href"] == "http://testserver/docs/"
+
+    def test_a_page_with_a_title_carries_one_tag_of_each_name(
+        self, client, db, metadata_app
+    ) -> None:
+        tags = head_meta_tags(client.get("/docs/plain/"))
+
+        assert {key: tag_named(tags, key) for key in PREVIEW_KEYS} == {
+            "og:url": [
+                {"property": "og:url", "content": "http://testserver/docs/plain/"}
+            ],
+            "og:site_name": [
+                {
+                    "property": "og:site_name",
+                    "content": Site.objects.get_current().name,
+                },
+            ],
+            "og:type": [{"property": "og:type", "content": "article"}],
+            "og:title": [{"property": "og:title", "content": "Plain page"}],
+            "twitter:card": [{"name": "twitter:card", "content": "summary"}],
+        }
+
+    def test_the_configured_site_name_is_the_open_graph_site_name(
+        self, client, db, metadata_app, monkeypatch
+    ) -> None:
+        monkeypatch.setitem(MVP_CONFIG, "site_name", "Kitchen Docs")
+
+        tags = head_meta_tags(client.get("/docs/plain/"))
+
+        assert tag_named(tags, "og:site_name") == [
+            {"property": "og:site_name", "content": "Kitchen Docs"}
+        ]
+
+    def test_an_authors_open_graph_tags_are_kept_and_the_packages_left_out(
+        self, client, db, metadata_app
+    ) -> None:
+        tags = head_meta_tags(client.get("/docs/"))
+
+        assert tag_named(tags, "og:title") == [
+            {"property": "og:title", "content": "Fish and chips"}
+        ]
+        assert tag_named(tags, "og:type") == [
+            {"property": "og:type", "content": "article"}
+        ]
+        assert len(tag_named(tags, "og:url")) == 1
+
+    def test_an_authors_tag_written_by_name_keeps_the_packages_out(
+        self, client, db, metadata_app
+    ) -> None:
+        tags = head_meta_tags(client.get("/docs/named/"))
+
+        assert tag_named(tags, "og:title") == [
+            {"name": "og:title", "content": "Named by the author"}
+        ]
+
+    def test_a_title_with_markup_characters_is_escaped_once(
+        self, client, db, metadata_app
+    ) -> None:
+        response = client.get("/docs/markup/")
+
+        [title] = tag_named(head_meta_tags(response), "og:title")
+        assert title["content"] == "Fish & <chips>"
+        assert b'<meta property="og:title" content="Fish &amp; &lt;chips&gt;">' in (
+            response.content
+        )
+        assert b"&amp;amp;" not in response.content
+
+    def test_a_page_with_no_title_carries_no_title_tag(
+        self, client, db, docs_app
+    ) -> None:
+        response = client.get("/docs/genindex/")
+
+        tags = head_meta_tags(response)
+        assert tag_named(tags, "og:title") == []
+        assert len(tag_named(tags, "og:url")) == 1
+        assert len(head_links(response, "canonical")) == 1
+
+    def test_the_results_page_carries_no_preview_tags(
+        self, client, db, docs_app
+    ) -> None:
+        response = client.get("/docs/search/?q=guide")
+
+        assert head_links(response, "canonical") == []
+        tags = head_meta_tags(response)
+        assert {key: tag_named(tags, key) for key in PREVIEW_KEYS} == {
+            key: [] for key in PREVIEW_KEYS
+        }
+
+    def test_a_second_app_writes_addresses_under_its_own_prefix(
+        self, client, db, handbook_app
+    ) -> None:
+        response = client.get("/manuals/admin/")
+
+        [link] = head_links(response, "canonical")
+        [url] = tag_named(head_meta_tags(response), "og:url")
+        assert link["href"] == url["content"] == "http://testserver/manuals/admin/"
+
+
+@pytest.fixture(scope="session")
+def previews_build(sphinx_json_build):
+    return sphinx_json_build("previews")
+
+
+@pytest.fixture
+def previews_app(db, previews_build, monkeypatch):
+    from demo.mounted import docs
+
+    monkeypatch.setattr(docs, "build_dir", previews_build)
+    return docs
+
+
+def description_tags(response) -> dict[str, list[dict[str, str]]]:
+    tags = head_meta_tags(response)
+    return {key: tag_named(tags, key) for key in ("description", "og:description")}
+
+
+class TestServedPreviewImage:
+    def test_an_absolute_image_is_the_open_graph_image_and_asks_for_a_large_card(
+        self, client, previews_app, monkeypatch
+    ) -> None:
+        image = "https://cdn.example.com/docs.png"
+        monkeypatch.setattr(previews_app, "preview_image", image)
+
+        tags = head_meta_tags(client.get("/docs/both/"))
+
+        assert tag_named(tags, "og:image") == [
+            {"property": "og:image", "content": image}
+        ]
+        assert tag_named(tags, "twitter:card") == [
+            {"name": "twitter:card", "content": "summary_large_image"}
+        ]
+
+    def test_an_image_below_the_site_is_made_absolute_against_the_request(
+        self, client, previews_app, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(previews_app, "preview_image", "/static/docs.png")
+
+        tags = head_meta_tags(client.get("/docs/both/", secure=True))
+
+        assert tag_named(tags, "og:image") == [
+            {"property": "og:image", "content": "https://testserver/static/docs.png"}
+        ]
+
+    def test_an_app_with_no_image_writes_no_image_and_asks_for_a_summary(
+        self, client, previews_app
+    ) -> None:
+        tags = head_meta_tags(client.get("/docs/both/"))
+
+        assert tag_named(tags, "og:image") == []
+        assert tag_named(tags, "twitter:card") == [
+            {"name": "twitter:card", "content": "summary"}
+        ]
+
+    def test_every_page_of_the_app_carries_its_image(
+        self, client, previews_app, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(previews_app, "preview_image", "/static/docs.png")
+
+        images = [
+            tag_named(head_meta_tags(client.get(f"/docs/{path}")), "og:image")
+            for path in ("", "front-matter-only/", "list/")
+        ]
+
+        assert all(len(found) == 1 for found in images)
+
+    def test_only_the_app_given_an_image_carries_it(
+        self, client, previews_app, handbook_app, previews_build, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(handbook_app, "build_dir", previews_build)
+        monkeypatch.setattr(previews_app, "preview_image", "/static/docs.png")
+
+        with_image = head_meta_tags(client.get("/docs/both/"))
+        without = head_meta_tags(client.get("/manuals/admin/both/"))
+
+        assert len(tag_named(with_image, "og:image")) == 1
+        assert tag_named(without, "og:image") == []
+        assert tag_named(without, "twitter:card")[0]["content"] == "summary"
+
+    def test_an_authors_image_and_card_are_kept_and_the_apps_left_out(
+        self, client, previews_app, monkeypatch
+    ) -> None:
+        monkeypatch.setattr(previews_app, "preview_image", "/static/docs.png")
+
+        tags = head_meta_tags(client.get("/docs/own-tags/"))
+
+        assert tag_named(tags, "og:image") == [
+            {"property": "og:image", "content": "https://cdn.example.com/own.png"}
+        ]
+        assert tag_named(tags, "twitter:card") == [
+            {"name": "twitter:card", "content": "player"}
+        ]
+
+
+class TestServedPageDescription:
+    def test_a_front_matter_description_fills_both_descriptions(
+        self, client, previews_app
+    ) -> None:
+        found = description_tags(client.get("/docs/front-matter-only/"))
+
+        assert found == {
+            "description": [
+                {"name": "description", "content": "Written once, in the front matter"}
+            ],
+            "og:description": [
+                {
+                    "property": "og:description",
+                    "content": "Written once, in the front matter",
+                }
+            ],
+        }
+
+    def test_a_metadata_description_is_kept_as_written_and_opens_the_preview(
+        self, client, previews_app
+    ) -> None:
+        found = description_tags(client.get("/docs/metadata-only/"))
+
+        assert found["description"][0]["content"] == "Written in the metadata"
+        assert len(found["description"]) == 1
+        assert [tag["content"] for tag in found["og:description"]] == [
+            "Written in the metadata"
+        ]
+
+    def test_the_metadata_description_wins_over_the_front_matters(
+        self, client, previews_app
+    ) -> None:
+        found = description_tags(client.get("/docs/both/"))
+
+        assert [tag["content"] for tag in found["description"]] == [
+            "Written in the metadata"
+        ]
+        assert [tag["content"] for tag in found["og:description"]] == [
+            "Written in the metadata"
+        ]
+
+    def test_an_authors_open_graph_description_is_kept_and_the_packages_left_out(
+        self, client, previews_app
+    ) -> None:
+        found = description_tags(client.get("/docs/own-tags/"))
+
+        assert [tag["content"] for tag in found["og:description"]] == [
+            "The author's own preview description"
+        ]
+        assert [tag["content"] for tag in found["description"]] == [
+            "Written in the front matter"
+        ]
+
+    def test_a_page_with_no_description_carries_neither(
+        self, client, previews_app
+    ) -> None:
+        found = description_tags(client.get("/docs/"))
+
+        assert found == {"description": [], "og:description": []}
+
+    def test_a_description_with_markup_characters_is_escaped_once(
+        self, client, previews_app
+    ) -> None:
+        response = client.get("/docs/markup/")
+
+        [tag] = description_tags(response)["og:description"]
+        assert tag["content"] == response.context["page_data"]["meta"]["description"]
+        assert "<served>" in tag["content"]
+        written = f'content="{escape(tag["content"])}"'.encode()
+        assert response.content.count(written) == 2
+        assert b"&amp;amp;" not in response.content
+
+    @pytest.mark.parametrize("path", ["list", "blank"])
+    def test_a_description_that_is_not_text_is_ignored(
+        self, client, previews_app, path
+    ) -> None:
+        response = client.get(f"/docs/{path}/")
+
+        assert response.status_code == 200
+        assert description_tags(response) == {"description": [], "og:description": []}

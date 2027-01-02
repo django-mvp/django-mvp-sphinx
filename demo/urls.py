@@ -1,5 +1,6 @@
 """URL routes for the demo project."""
 
+from django.contrib.sitemaps.views import sitemap
 from django.urls import include, path
 from mvp.mounted import mount
 from mvp.views.account import SignInView
@@ -26,6 +27,14 @@ urlpatterns = [
     path("examples/broken/", examples.BrokenView.as_view(), name="example_broken"),
     mount("docs/", docs),
     mount("staff-guide/", staff_guide),
+    # The sitemap search engines read: every page of each guide a reader without
+    # an account may read, so none of the staff guide's.
+    path(
+        "sitemap.xml",
+        sitemap,
+        {"sitemaps": {"docs": docs.sitemap, "staff-guide": staff_guide.sitemap}},
+        name="django.contrib.sitemaps.views.sitemap",
+    ),
     # The site's search, which searches both documentation apps.
     path("search/", include("mvp.search.urls")),
     # Django's set_language view, which the navbar's language switcher posts to.

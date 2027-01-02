@@ -656,7 +656,135 @@ In reStructuredText, use the `meta` directive at the top of the page:
 Each entry becomes one `<meta>` tag. A plain key is the tag's `name`, and a key
 such as `property=og:title` names the attribute itself. Sphinx also writes a
 viewport tag into every page, which is left out because your site's base template
-already sets one. A page with no metadata adds no tags.
+already sets one.
+
+Every page also carries the tags a link preview is drawn from, written before
+yours: a canonical link and Open Graph `og:url` holding the page's absolute
+address without its query string, `og:site_name`, `og:type` set to `article`,
+`og:title` holding the page's title as plain text (left out when the page has
+none, such as Sphinx's general index), the page's description as `description`
+and `og:description` (left out when the page has none), the app's preview image
+as `og:image` (left out when the app has none), and a `twitter:card` asking for
+`summary_large_image` when there is an image and `summary` when there is not.
+The site's name is `MVP_CONFIG["site_name"]` when you set it, otherwise the
+current site's name, otherwise the request's host. The search results page
+carries none of these. See "Giving previews an image" and "Describing a page"
+for the last three.
+
+`PageView` works them out with `PreviewTags` from `mvp_sphinx.preview_tags`, given
+the request, the page's title, the tags your page's metadata wrote, the site's
+name, the page's front matter and the app's preview image. Its `canonical_url`
+and the list its `tags()` returns reach the page's template as `canonical_url`
+and `preview_tags`, so a template that extends `mvp_sphinx/page.html` and
+replaces its `head` block can draw them itself.
+
+Your tags always win. When a page's metadata sets a tag the package would also
+write, whether by `name` or by `property`, the page carries yours exactly as
+written and the package's tag of that name is left out.
+
+### Getting found and shared
+
+#### Listing the pages in your sitemap
+
+Search engines find a page more reliably when your site's sitemap lists it. Give
+your sitemaps the app's `sitemap` method:
+
+```python
+# yourproject/urls.py
+from django.contrib.sitemaps.views import sitemap
+from django.urls import path
+
+from yourproject.docs import docs
+
+urlpatterns = [
+    path(
+        "sitemap.xml",
+        sitemap,
+        {"sitemaps": {"docs": docs.sitemap}},
+        name="django.contrib.sitemaps.views.sitemap",
+    ),
+]
+```
+
+Add `django.contrib.sitemaps` and `django.contrib.sites` to `INSTALLED_APPS`, and
+pass the method itself: Django asks it for a new sitemap on every request. A
+project that serves Django's sitemap index lists the app as one section of it.
+
+The sitemap lists the front page and every page in the contents, each once, at
+the address the app serves it at, including the prefix you mounted it under. A
+page the contents hide from the sidebar is listed too. Each page's last
+modification is the time its file was last written. It does not list a page
+outside the contents, the search page, the general index, or an image or
+download. Two apps list only their own pages.
+
+It is read each time it is asked for, so a rebuilt guide is listed without a
+restart, and it lists nothing while the app's `check` turns an anonymous reader
+away or the build does not exist yet. Your site's sitemap still renders then.
+
+The sitemap asks the app's `check`, and a `build_dir` that is a function, about a
+request it makes for the site it is listing. That request carries the host, which
+is the site's domain; the scheme, which is the protocol the sitemap was asked
+for; an anonymous user; and the active language. It has no session, cookies or
+`request.site`, so a rule or a choice of build that reads more than these fails
+the sitemap. Because the app chooses its build from that request, a project
+that serves a build of its own to each site lists each site's own pages.
+
+Every address in the sitemap is built from the domain of the `Site` row, the one
+Django's sitemap framework gives it, so that row must hold your site's real
+domain: `django.contrib.sites` creates it as `example.com`, and the sitemap then
+lists `example.com` addresses. A rule or a choice of build that calls
+`request.get_host()` gets Django's host check for that domain, and one that does
+not is never asked about the host.
+
+#### Giving previews an image
+
+Give the app the address of the image a link to any of its pages is previewed
+with:
+
+```python
+docs = DocumentationApp(
+    build_dir=BASE_DIR / "docs" / "_build" / "json",
+    preview_image="/static/yourproject/docs-preview.png",
+)
+```
+
+Every page of the app then carries it as `og:image`, and its card asks for a large
+image. An address starting with a slash is made absolute against the scheme and
+host of the request, because a preview is read away from your site; an absolute
+address is used as it is. An image set in a page's own metadata
+(`property=og:image`) is kept in its place, and the page's card still asks for a
+large image. The app's image is the same for every page, and two apps can have
+different ones. With no `preview_image`, the page writes no `og:image` and asks
+for a summary card.
+
+#### Describing a page
+
+A page's description is written once, in its front matter, and appears as its
+`description` tag and its Open Graph description. In a Markdown page read by
+MyST it is the top-level `description` key, beside `myst:`. In reStructuredText it
+is a `description` field in the field list at the very top of the file:
+
+```yaml
+---
+description: "The German definite article in the nominative and accusative."
+---
+```
+
+```rst
+:description: The German definite article in the nominative and accusative.
+
+Definite articles
+=================
+```
+
+Your own tags win. When a page's metadata (`html_meta` in MyST, the `meta`
+directive in reStructuredText) has a `description`, the page carries that tag
+exactly as written, its Open Graph description is the same text, and the front
+matter's is not used. A page whose metadata sets its own `og:description` keeps
+it, and a `description` from the front matter still fills the `description` tag.
+A description that is blank, or that is not text, such as a list, a number or an
+empty value, is ignored, and the page has no description. A description's markup characters and quotes reach
+the head as text, escaped once.
 
 ### Reading a page's front matter
 
@@ -1537,11 +1665,15 @@ These are the names a project can use, grouped the way a project meets them.
   you mount it at. Its keyword options are `build_dir` (required: a folder, or a
   function of the request that returns one), `source_dir`, `name`, `icon` (which
   also marks the front page in the breadcrumbs), `namespace`, `view_class`,
-  `check`, `edit_url`, `mcp_server` and `description`. `description` comes from
+  `check`, `edit_url`, `preview_image`, `mcp_server` and `description`.
+  `description` comes from
   django-mvp's `MountedApp`, and the assistant's tools carry it so it can tell
   the apps apart.
 - `edit_address(source)` returns where a page's source file is edited, from
   `edit_url`, or `""` when the app has no `edit_url` or the page no source.
+- `preview_image` is the address of the image every page's link preview shows,
+  absolute or starting with a slash, or `""` for none. See "Giving previews an
+  image".
 - `build_dir_for(request)` returns the folder that serves `request`.
 - `menu_item()`, inherited from django-mvp's `MountedApp`, returns the entry to
   add to your own menus.
@@ -1562,6 +1694,9 @@ These are the names a project can use, grouped the way a project meets them.
 - `address(path, anchor="")` returns the address of a page of the app, at a
   section when `anchor` is given. `path` is the page's address below the app's
   prefix, `""` for the front page.
+- `sitemap()` returns a new `mvp_sphinx.sitemaps.DocumentationSitemap` listing
+  the app's pages, for a project's sitemaps: `{"docs": docs.sitemap}`. See
+  "Listing the pages in your sitemap".
 - `search_kind` is the name of the app's kind in django-mvp's site search, and
   `in_site_search()` says whether the site's search stands in for the app's own.
   See "In the site's search".
@@ -1619,6 +1754,11 @@ For a custom view or template:
   `front_page_title()` returns the root document's title it records or `None`,
   `navigation_file()` returns the whole file or `None`, and `trails()` returns
   the titles above each page in the contents, by the page's address.
+- `mvp_sphinx.preview_tags.PreviewTags` works out a page's preview tags from the
+  request, its title, the tags its author wrote, the site's name, its front matter
+  and the app's preview image. `canonical_url` is the page's absolute address
+  without its query string, and `tags()` returns the attributes of each tag to
+  write, leaving out any the author wrote.
 - `mvp_sphinx.menus.DocumentationMenu` turns a build's navigation file into the
   sidebar menu. `front_page` is the front page's entry, `front_page_url(request)`
   is the address it links to, and `contents` lists the entries the last rebuild
@@ -1659,11 +1799,11 @@ For a custom view or template:
   in each entry, as "Adding something to each entry" does.
 - `mvp_sphinx/page.html` draws a page. It receives `body`, `body_parts`,
   `has_examples`, `has_maths`, `theme_stylesheet`, `meta_tags`, `edit_url`,
-  `headings`, `previous_page`, `next_page`,
+  `headings`, `previous_page`, `next_page`, `canonical_url`, `preview_tags`,
   `search_url`, `site_search` and `page_data`. It has the `title`, `head`, `styles`,
   `content` and `extra_js` blocks, and inside `content` the `mvp_sphinx.page_header`
-  block, the row above the page's title. It writes `meta_tags` at the end of
-  `head`, and holds the page's body in an element with the `daisy-sphinx-content`
+  block, the row above the page's title. It writes the canonical link and
+  `preview_tags` in `head`, then `meta_tags` at its end, and holds the page's body in an element with the `daisy-sphinx-content`
   class.
 - `mvp_sphinx/example.html` is the base for a page of your site that a documentation
   page shows as a live example. It extends your `base.html`, draws no shell, and has

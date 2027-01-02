@@ -24,6 +24,7 @@ from mvp_sphinx.extracts import LinkRewriter, PageExtract, SectionFinder, plain_
 from mvp_sphinx.languages import LanguageBuilds
 from mvp_sphinx.menus import DocumentationMenu
 from mvp_sphinx.search import DocsSearch
+from mvp_sphinx.sitemaps import DocumentationSitemap
 from mvp_sphinx.views import BranchView, PageView, SearchView
 
 logger = logging.getLogger(__name__)
@@ -96,6 +97,12 @@ class DocumentationApp(MountedApp):
             directory, such as ``guide/install.rst``. With it, every page made
             from a source file links there as "Edit this page". Without it, the
             default, no page does.
+        preview_image: The address of the image a link to any page of the app is
+            previewed with, written as the page's Open Graph image and asking
+            for a large card. Absolute, or starting with a slash to be made
+            absolute against the request, such as ``/static/docs/preview.png``.
+            A page's own ``og:image`` tag wins. Without it, the default, the
+            app writes no image and asks for a summary card.
         mcp_server: A django-mcpz ``MCPServer`` to give the guide to, so a
             project's AI assistant can search and read it. The app adds a search
             tool and a read tool to the server, named from ``namespace``:
@@ -125,6 +132,7 @@ class DocumentationApp(MountedApp):
     build_dir: Any = None
     source_dir: Any = None
     edit_url: str = ""
+    preview_image: str = ""
     mcp_server: Any = None
     view_class = PageView
     urls: Any = []
@@ -231,6 +239,22 @@ class DocumentationApp(MountedApp):
         """
         href = self.theme_stylesheet(build)
         return format_html('<link rel="stylesheet" href="{}">', href) if href else ""
+
+    def sitemap(self) -> DocumentationSitemap:
+        """Return a sitemap of the app's pages, for the site's sitemaps.
+
+        Django's sitemap views call a section that is callable once for each
+        request, so a project passes the method itself::
+
+            sitemaps = {"docs": docs.sitemap}
+
+        Returns:
+            A new sitemap listing the front page and every page of the
+            contents, each with the time its file was last written. It lists
+            nothing to a reader the app turns away, or when the docs build is
+            missing.
+        """
+        return DocumentationSitemap(self)
 
     def build_dir_for(self, request: HttpRequest) -> Any:
         """Return the build directory that serves ``request``.
