@@ -135,6 +135,14 @@ documentation app, the page's title as plain text and the page's address in the
 documentation app. It is read from the docs build each time it is asked for.
 _Avoid_: snippet, excerpt, embed, fragment.
 
+**Sitemap**:
+The list of a documentation app's pages that search engines read, in Django's
+sitemap form: one address and last modification per page. It holds the front
+page and every page in the contents, each once, and is read from the docs build
+each time it is asked for. It lists nothing to a reader the app turns away.
+_Avoid_: page index, site map page, general index (that is Sphinx's own list of
+names).
+
 ## Terms deliberately not used
 
 **Theme**, for anything this package ships. The host project's django-mvp theme

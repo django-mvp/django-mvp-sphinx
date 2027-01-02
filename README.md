@@ -659,6 +659,57 @@ such as `property=og:title` names the attribute itself. Sphinx also writes a
 viewport tag into every page, which is left out because your site's base template
 already sets one. A page with no metadata adds no tags.
 
+### Getting found and shared
+
+#### Listing the pages in your sitemap
+
+Search engines find a page more reliably when your site's sitemap lists it. Give
+your sitemaps the app's `sitemap` method:
+
+```python
+# yourproject/urls.py
+from django.contrib.sitemaps.views import sitemap
+from django.urls import path
+
+from yourproject.docs import docs
+
+urlpatterns = [
+    path(
+        "sitemap.xml",
+        sitemap,
+        {"sitemaps": {"docs": docs.sitemap}},
+        name="django.contrib.sitemaps.views.sitemap",
+    ),
+]
+```
+
+Add `django.contrib.sitemaps` and `django.contrib.sites` to `INSTALLED_APPS`, and
+pass the method itself: Django asks it for a new sitemap on every request. A
+project that serves Django's sitemap index lists the app as one section of it.
+
+The sitemap lists the front page and every page in the contents, each once, at
+the address the app serves it at, including the prefix you mounted it under. A
+page the contents hide from the sidebar is listed too. Each page's last
+modification is the time its file was last written. It does not list a page
+outside the contents, the search page, the general index, or an image or
+download. Two apps list only their own pages.
+
+It is read each time it is asked for, so a rebuilt guide is listed without a
+restart, and it lists nothing while the app's `check` turns an anonymous reader
+away or the build does not exist yet. Your site's sitemap still renders then.
+
+The sitemap asks the app's `check`, and a `build_dir` that is a function, about a
+request it makes for the site it is listing. That request carries the host, which
+is the site's domain; the scheme, which is the protocol the sitemap was asked
+for; an anonymous user; and the active language. It has no session, cookies or
+`request.site`, so a rule or a choice of build that reads more than these fails
+the sitemap. Because the app chooses its build from that request, a project
+that serves a build of its own to each site lists each site's own pages.
+
+The domain of each `Site` row must be one that `ALLOWED_HOSTS` accepts, or the
+request the sitemap makes for it is refused as any request for that host would
+be.
+
 ### Reading a page's front matter
 
 The other keys of a page's front matter reach the page too, so a `PageView`
@@ -1563,6 +1614,9 @@ These are the names a project can use, grouped the way a project meets them.
 - `address(path, anchor="")` returns the address of a page of the app, at a
   section when `anchor` is given. `path` is the page's address below the app's
   prefix, `""` for the front page.
+- `sitemap()` returns a new `mvp_sphinx.sitemaps.DocumentationSitemap` listing
+  the app's pages, for a project's sitemaps: `{"docs": docs.sitemap}`. See
+  "Listing the pages in your sitemap".
 - `search_kind` is the name of the app's kind in django-mvp's site search, and
   `in_site_search()` says whether the site's search stands in for the app's own.
   See "In the site's search".
