@@ -5,6 +5,10 @@
 {% endblock title %}
 {% block head %}
   {{ block.super }}
+  <link rel="canonical" href="{{ canonical_url }}">
+  {% for tag in preview_tags %}
+    <meta{% for name, value in tag.items %} {{ name }}="{{ value }}"{% endfor %}>
+  {% endfor %}
   {% for tag in meta_tags %}
     <meta{% for name, value in tag.items %} {{ name }}="{{ value }}"{% endfor %}>
   {% endfor %}

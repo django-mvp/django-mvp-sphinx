@@ -27,6 +27,7 @@ from demo.mounted import docs
 from demo.settings import BASE_DIR
 from mvp_sphinx.docs_build import DocsBuild
 from mvp_sphinx.menus import ContentsEntry
+from mvp_sphinx.meta_tags import MetaTags
 from tests.factories import UserFactory
 from tests.test_views import results_under, search_dialog, site_search_dialog
 
@@ -272,6 +273,29 @@ def maths_page(guide_pages):
 
 def description(page, entry_id):
     return page.select_one(f'dt.sig-object[id="{entry_id}"]').find_next_sibling("dd")
+
+
+class TestDemoGuidePageMetadata:
+    def test_every_tag_a_pages_build_holds_is_in_its_head_as_written(
+        self, guide_responses, demo_guide_app, rf
+    ) -> None:
+        build = DocsBuild(demo_guide_app.build_dir_for(rf.get("/docs/")))
+        missing = {}
+        for address, response in guide_responses.items():
+            written = MetaTags.from_markup(
+                build.page(address.removeprefix("/docs/"))["metatags"]
+            )
+            head = BeautifulSoup(response.content, "html.parser").head
+            served = [dict(tag.attrs) for tag in head.find_all("meta")]
+            lost = [
+                tag
+                for tag in written
+                if tag.get("name") != "viewport" and tag not in served
+            ]
+            if lost:
+                missing[address] = lost
+
+        assert missing == {}
 
 
 class TestDemoGuideStates:
