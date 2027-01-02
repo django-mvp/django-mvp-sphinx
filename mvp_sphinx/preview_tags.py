@@ -45,9 +45,9 @@ class PreviewTags:
 
         The description is the content of the author's ``description`` tag when
         there is one, otherwise the front matter's ``description``. A front matter
-        description that is blank, is not text, or is the JSON of a list or a
-        mapping (as the build writes every front matter value that is not text)
-        is ignored.
+        description that is blank, is not text, or reads as JSON (as the build
+        writes every front matter value that is not text: a list, a mapping, a
+        number, ``null``) is ignored.
 
         Returns:
             The description, or an empty string when the page has none.
@@ -59,10 +59,10 @@ class PreviewTags:
         if not isinstance(value, str) or not value.strip():
             return ""
         try:
-            parsed = json.loads(value)
+            json.loads(value)
         except ValueError:
             return value
-        return "" if isinstance(parsed, list | dict) else value
+        return ""
 
     def tags(self) -> list[dict[str, str]]:
         """Return the preview tags the author has not written, in drawing order.

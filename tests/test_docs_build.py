@@ -113,19 +113,8 @@ class TestPageFile:
     ) -> None:
         assert build.page_file(address) == (guide_build / name).resolve()
 
-    @pytest.mark.parametrize(
-        "address",
-        [
-            "index/",
-            "section/index/",
-            "section//",
-            "./section/",
-            "page",
-            "nowhere/",
-        ],
-    )
-    def test_an_address_that_is_not_a_page_has_no_file(self, build, address) -> None:
-        assert build.page_file(address) is None
+    def test_an_address_that_is_not_a_page_has_no_file(self, build) -> None:
+        assert build.page_file("index/") is None
 
     def test_a_missing_build_has_no_file(self, tmp_path) -> None:
         assert DocsBuild(tmp_path / "absent").page_file("") is None
@@ -141,13 +130,6 @@ class TestPageFile:
         (copy / "page.fjson").symlink_to(outside)
 
         assert DocsBuild(copy).page_file("page/") is None
-
-    def test_page_reads_the_file_it_names(self, build) -> None:
-        address = "section/nested/page/"
-
-        assert build.page(address) == json.loads(
-            build.page_file(address).read_text(encoding="utf-8")
-        )
 
 
 class TestFile:

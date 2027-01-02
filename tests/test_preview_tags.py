@@ -202,7 +202,8 @@ class TestDescription:
         assert {"description", "og:description"}.isdisjoint(keys)
 
     @pytest.mark.parametrize(
-        "description", ["", "   ", '["fish", "chips"]', '{"fish": 1}', None, 3]
+        "description",
+        ["", "   ", '["fish", "chips"]', '{"fish": 1}', "null", "42", None, 3],
     )
     def test_a_blank_or_non_text_description_is_ignored(self, rf, description) -> None:
         keys = described(rf, description)

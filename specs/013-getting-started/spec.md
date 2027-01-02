@@ -145,7 +145,7 @@ Full reasoning, rejected alternatives and history: [decisions.md](decisions.md).
 - How each step works: serving pages, `DocumentationApp` and the Tailwind source, FS-001; the contents and `SidebarRenderer`, FS-002; the theme, FS-004; building with `build_docs`, FS-010.
 - The demo's screens that show one feature at work: the info dialogs and the section placed in a page, FS-009; the live example pages, FS-008; the search in the top bar and the staff guide's search button, FS-007; the reader rule behind the staff guide, FS-006; the German build and the choice of build for a reader's language, FS-011.
 - Starting a Sphinx project, and setting up django-mvp itself: Sphinx's and django-mvp's own documentation.
-- A sitemap and canonical and preview tags on every page: specified in spec 011 (issue 137).
+- A sitemap and canonical and preview tags on every page: specified in `specs/011-search-and-previews` (issue 137).
 
 ## Code
 

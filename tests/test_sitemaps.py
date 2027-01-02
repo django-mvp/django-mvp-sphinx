@@ -14,6 +14,7 @@ from django.contrib.sites.models import Site
 from django.urls import path, reverse
 from flex_menu.checks import user_is_authenticated
 
+from mvp_sphinx.sitemaps import DocumentationSitemap
 from tests.urls import urlpatterns as suite_urlpatterns
 
 NAMESPACE = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
@@ -307,3 +308,22 @@ class TestWithoutSphinx:
         SITEMAPS["docs"] = contents_app.sitemap
 
         assert sorted(listed(client)) == sorted(CONTENTS_PAGES)
+
+
+class TestTheRequestMadeForASite:
+    @pytest.mark.parametrize(
+        ("domain", "host", "port"),
+        [
+            ("example.org", "example.org", "80"),
+            ("example.org:8000", "example.org", "8000"),
+            ("[::1]:8000", "[::1]", "8000"),
+            ("[::1]", "[::1]", "80"),
+        ],
+    )
+    def test_the_domain_is_split_into_its_host_and_port(
+        self, domain, host, port
+    ) -> None:
+        request = DocumentationSitemap.request_for(domain, "http")
+
+        assert request.META["HTTP_HOST"] == domain
+        assert (request.META["SERVER_NAME"], request.get_port()) == (host, port)

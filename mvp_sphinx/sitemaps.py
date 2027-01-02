@@ -10,6 +10,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.contrib.sitemaps import Sitemap
 from django.core.handlers.wsgi import WSGIRequest
 from django.http import HttpRequest
+from django.http.request import split_domain_port
 from django.utils.translation import get_language
 
 from mvp_sphinx.docs_build import DocsBuild
@@ -133,7 +134,7 @@ class DocumentationSitemap(Sitemap):
             An anonymous request for the site's front page in the active
             language.
         """
-        host, _, port = domain.partition(":")
+        host, port = split_domain_port(domain)
         request = WSGIRequest(
             {
                 "REQUEST_METHOD": "GET",

@@ -730,9 +730,12 @@ for; an anonymous user; and the active language. It has no session, cookies or
 the sitemap. Because the app chooses its build from that request, a project
 that serves a build of its own to each site lists each site's own pages.
 
-The domain of each `Site` row must be one that `ALLOWED_HOSTS` accepts, or the
-request the sitemap makes for it is refused as any request for that host would
-be.
+Every address in the sitemap is built from the domain of the `Site` row, the one
+Django's sitemap framework gives it, so that row must hold your site's real
+domain: `django.contrib.sites` creates it as `example.com`, and the sitemap then
+lists `example.com` addresses. A rule or a choice of build that calls
+`request.get_host()` gets Django's host check for that domain, and one that does
+not is never asked about the host.
 
 #### Giving previews an image
 
@@ -780,8 +783,8 @@ directive in reStructuredText) has a `description`, the page carries that tag
 exactly as written, its Open Graph description is the same text, and the front
 matter's is not used. A page whose metadata sets its own `og:description` keeps
 it, and a `description` from the front matter still fills the `description` tag.
-A description that is blank, or that is not text, such as a list, is ignored, and
-the page has no description. A description's markup characters and quotes reach
+A description that is blank, or that is not text, such as a list, a number or an
+empty value, is ignored, and the page has no description. A description's markup characters and quotes reach
 the head as text, escaped once.
 
 ### Reading a page's front matter
@@ -1752,6 +1755,11 @@ For a custom view or template:
   `front_page_title()` returns the root document's title it records or `None`,
   `navigation_file()` returns the whole file or `None`, and `trails()` returns
   the titles above each page in the contents, by the page's address.
+- `mvp_sphinx.preview_tags.PreviewTags` works out a page's preview tags from the
+  request, its title, the tags its author wrote, the site's name, its front matter
+  and the app's preview image. `canonical_url` is the page's absolute address
+  without its query string, and `tags()` returns the attributes of each tag to
+  write, leaving out any the author wrote.
 - `mvp_sphinx.menus.DocumentationMenu` turns a build's navigation file into the
   sidebar menu. `front_page` is the front page's entry, `front_page_url(request)`
   is the address it links to, and `contents` lists the entries the last rebuild
@@ -1792,11 +1800,11 @@ For a custom view or template:
   in each entry, as "Adding something to each entry" does.
 - `mvp_sphinx/page.html` draws a page. It receives `body`, `body_parts`,
   `has_examples`, `has_maths`, `theme_stylesheet`, `meta_tags`, `edit_url`,
-  `headings`, `previous_page`, `next_page`,
+  `headings`, `previous_page`, `next_page`, `canonical_url`, `preview_tags`,
   `search_url`, `site_search` and `page_data`. It has the `title`, `head`, `styles`,
   `content` and `extra_js` blocks, and inside `content` the `mvp_sphinx.page_header`
-  block, the row above the page's title. It writes `meta_tags` at the end of
-  `head`, and holds the page's body in an element with the `daisy-sphinx-content`
+  block, the row above the page's title. It writes the canonical link and
+  `preview_tags` in `head`, then `meta_tags` at its end, and holds the page's body in an element with the `daisy-sphinx-content`
   class.
 - `mvp_sphinx/example.html` is the base for a page of your site that a documentation
   page shows as a live example. It extends your `base.html`, draws no shell, and has

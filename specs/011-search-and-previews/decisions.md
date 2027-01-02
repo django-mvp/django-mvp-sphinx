@@ -74,9 +74,9 @@ which holds the request made for its site (D3) while `items()` reads it. The pro
 
 `get_urls` builds a request for the site it is given: its domain as the host, the protocol's scheme,
 an anonymous user, and the active language. The app's reader rule and `build_dir_for` are asked
-about that request, so one rule and one choice of build serve pages and sitemap alike. A site whose
-domain Django does not accept as a host is a misconfigured `Site` row, and the request for the
-sitemap fails as any request for that host would.
+about that request, so one rule and one choice of build serve pages and sitemap alike. The sitemap does not check
+the domain against the allowed hosts: a rule or a choice of build that calls `request.get_host()` gets Django's check, and the addresses listed are those of the `Site`
+row, which has to hold the site's real domain.
 
 **ADR:** none — reuses the app's own rule and build choice with a request made for the site.
 
@@ -129,7 +129,7 @@ moves into `DocsBuild.page_file(path)`, which `page()` and the sitemap's last mo
 
 The request made for a site carries its domain as host, the protocol's scheme, an anonymous user
 and the active language, and nothing else. A reader rule or build choice that reads more (a
-session, `request.site`) fails the sitemap, which fails closed. The README says so.
+session, `request.site`) fails the sitemap: the request raises, so the whole site's sitemap answers an error and lists nothing, which is closed. The README says so.
 
 **ADR:** none — documentation of D3.
 
@@ -141,3 +141,22 @@ page the build does not hold (a build half-written, a file removed) loses that e
 and keeps the rest.
 
 **ADR:** none — follows from D1 and D9.
+
+## D12: A front matter description that reads as JSON is ignored
+
+The build writes every front matter value that is not text as JSON, so `null`, `42` and a list all
+arrive as strings. Any description that parses as JSON is therefore ignored, and a description that
+is text but also valid JSON (a bare number) is lost with them. That is the price of telling the two
+apart, and a description such as that is not a sentence.
+
+**ADR:** none — a detail of reading one field, refining D5.
+
+## D13: Two specifications share the number 011
+
+`specs/011-translated-docs` (FS-011, merged) and this feature's `specs/011-search-and-previews`
+carry the same number, because this specification was numbered before the translated documentation
+was renumbered by the rebuild of the specifications. The epic, the story issues and the pull request
+are titled `FS-011`, and a pull request's title is never changed once set, so the directory and the
+titles keep the number and the references in specs 001 and 013 name the directory.
+
+**ADR:** none — a numbering clash, not a design choice.

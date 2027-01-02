@@ -138,8 +138,8 @@ _Avoid_: snippet, excerpt, embed, fragment.
 **Preview tags**:
 The tags in the head of every served page that a shared link's preview is drawn
 from: a canonical link and Open Graph and card tags holding the page's absolute
-address, the site's name, its type and its title. They are computed from the
-request and the page, and any tag the page's author wrote into its metadata
+address, the site's name, its type, its title and description, its image and the
+size of its card. They are computed from the request and the page, and any tag the page's author wrote into its metadata
 takes the place of the one of the same name. The results page carries none.
 _Avoid_: meta tags (those are the author's own), social tags, SEO tags.
 
