@@ -191,6 +191,17 @@ class TestWhatItLists:
 
         assert listed(client) == []
 
+    def test_an_entry_of_the_contents_with_no_page_in_the_build_is_not_listed(
+        self, client, contents_app, contents_build, monkeypatch, tmp_path
+    ) -> None:
+        build = tmp_path / "build"
+        shutil.copytree(contents_build, build)
+        (build / "install.fjson").unlink()
+        monkeypatch.setattr(contents_app, "build_dir", build)
+        SITEMAPS["docs"] = contents_app.sitemap
+
+        assert sorted(listed(client)) == sorted(CONTENTS_PAGES - {"/docs/install/"})
+
 
 class TestARebuild:
     def test_a_page_added_by_a_rebuild_is_listed_without_a_restart(

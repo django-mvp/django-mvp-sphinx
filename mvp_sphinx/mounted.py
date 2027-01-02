@@ -24,6 +24,7 @@ from mvp_sphinx.extracts import LinkRewriter, PageExtract, SectionFinder, plain_
 from mvp_sphinx.languages import LanguageBuilds
 from mvp_sphinx.menus import DocumentationMenu
 from mvp_sphinx.search import DocsSearch
+from mvp_sphinx.sitemaps import DocumentationSitemap
 from mvp_sphinx.views import BranchView, PageView, SearchView
 
 logger = logging.getLogger(__name__)
@@ -231,6 +232,22 @@ class DocumentationApp(MountedApp):
         """
         href = self.theme_stylesheet(build)
         return format_html('<link rel="stylesheet" href="{}">', href) if href else ""
+
+    def sitemap(self) -> DocumentationSitemap:
+        """Return a sitemap of the app's pages, for the site's sitemaps.
+
+        Django's sitemap views call a section that is callable once for each
+        request, so a project passes the method itself::
+
+            sitemaps = {"docs": docs.sitemap}
+
+        Returns:
+            A new sitemap listing the front page and every page of the
+            contents, each with the time its file was last written. It lists
+            nothing to a reader the app turns away, or when the docs build is
+            missing.
+        """
+        return DocumentationSitemap(self)
 
     def build_dir_for(self, request: HttpRequest) -> Any:
         """Return the build directory that serves ``request``.
