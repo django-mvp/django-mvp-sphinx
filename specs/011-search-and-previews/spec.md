@@ -72,7 +72,9 @@ This feature builds on the pages served by spec 001 and the reader rule from spe
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - A developer lists the documentation in the site's sitemap (Priority: P1)
+### User Story 1 - A developer lists the documentation in the site's sitemap (Priority: P1) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-sphinx/pull/140
 
 Issue: https://github.com/django-mvp/django-mvp-sphinx/issues/234
 
@@ -115,7 +117,9 @@ serves.
 
 ---
 
-### User Story 2 - A reader shares a link to a page and the preview shows that page (Priority: P1)
+### User Story 2 - A reader shares a link to a page and the preview shows that page (Priority: P1) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-sphinx/pull/140
 
 Issue: https://github.com/django-mvp/django-mvp-sphinx/issues/235
 
@@ -156,7 +160,9 @@ tags in each page's head.
 
 ---
 
-### User Story 3 - A developer gives the documentation's previews an image and its pages a description (Priority: P2)
+### User Story 3 - A developer gives the documentation's previews an image and its pages a description (Priority: P2) — **delivered**
+
+Delivered in https://github.com/django-mvp/django-mvp-sphinx/pull/140
 
 Issue: https://github.com/django-mvp/django-mvp-sphinx/issues/236
 
