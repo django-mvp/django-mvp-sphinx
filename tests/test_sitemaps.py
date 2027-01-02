@@ -78,6 +78,21 @@ class TestTheListedPages:
 
         assert sorted(paths) == sorted(CONTENTS_PAGES)
 
+    def test_an_entry_the_contents_hide_is_listed_with_the_rest(
+        self, client, contents_app, contents_build, monkeypatch, tmp_path
+    ) -> None:
+        build = tmp_path / "build"
+        shutil.copytree(contents_build, build)
+        navigation = json.loads((build / "navigation.json").read_text())
+        for group in navigation["groups"]:
+            for entry in group["entries"]:
+                entry["hidden"] = True
+        (build / "navigation.json").write_text(json.dumps(navigation))
+        monkeypatch.setattr(contents_app, "build_dir", build)
+        SITEMAPS["docs"] = contents_app.sitemap
+
+        assert sorted(listed(client)) == sorted(CONTENTS_PAGES)
+
     def test_every_listed_address_is_answered_with_a_page(
         self, client, contents_app
     ) -> None:

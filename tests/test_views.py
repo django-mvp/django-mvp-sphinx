@@ -13,6 +13,7 @@ from bs4 import BeautifulSoup
 from django.conf import settings
 from django.contrib.sites.models import Site
 from django.templatetags.static import static
+from django.utils.html import escape
 from django.test import Client, override_settings
 from django.urls import reverse
 from django_cotton.utils import render_component
@@ -2767,6 +2768,9 @@ class TestServedPreviewTags:
 
         [title] = tag_named(head_meta_tags(response), "og:title")
         assert title["content"] == "Fish & <chips>"
+        assert b'<meta property="og:title" content="Fish &amp; &lt;chips&gt;">' in (
+            response.content
+        )
         assert b"&amp;amp;" not in response.content
 
     def test_a_page_with_no_title_carries_no_title_tag(
@@ -2963,6 +2967,8 @@ class TestServedPageDescription:
         [tag] = description_tags(response)["og:description"]
         assert tag["content"] == response.context["page_data"]["meta"]["description"]
         assert "<served>" in tag["content"]
+        written = f'content="{escape(tag["content"])}"'.encode()
+        assert response.content.count(written) == 2
         assert b"&amp;amp;" not in response.content
 
     @pytest.mark.parametrize("path", ["list", "blank"])
