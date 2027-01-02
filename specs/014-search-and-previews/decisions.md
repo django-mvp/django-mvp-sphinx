@@ -1,4 +1,4 @@
-# Decisions: 011-search-and-previews
+# Decisions: 014-search-and-previews
 
 Choices made while specifying, where the reason is longer than the spec can carry.
 
@@ -151,12 +151,12 @@ apart, and a description such as that is not a sentence.
 
 **ADR:** none — a detail of reading one field, refining D5.
 
-## D13: Two specifications share the number 011
+## D13: The specification is numbered 014
 
-`specs/011-translated-docs` (FS-011, merged) and this feature's `specs/011-search-and-previews`
-carry the same number, because this specification was numbered before the translated documentation
-was renumbered by the rebuild of the specifications. The epic, the story issues and the pull request
-are titled `FS-011`, and a pull request's title is never changed once set, so the directory and the
-titles keep the number and the references in specs 001 and 013 name the directory.
+The specification was first numbered 011, a number the translated documentation
+(`specs/011-translated-docs`, FS-011) took when the specifications were rebuilt as one per feature.
+It is renumbered 014, the next free number, so that FS-011 names one feature. The epic, the three
+story issues and the pull request carry FS-014. The pull request's branch keeps its first name,
+`011-search-and-previews`, because a pull request's branch cannot change.
 
 **ADR:** none — a numbering clash, not a design choice.

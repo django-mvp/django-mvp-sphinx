@@ -4,7 +4,7 @@ description: "Task list for getting the documentation found by search engines an
 
 # Tasks: Get the documentation found by search engines and previewed well when shared
 
-**Input**: `specs/011-search-and-previews/` (spec.md, plan.md, research.md, decisions.md)
+**Input**: `specs/014-search-and-previews/` (spec.md, plan.md, research.md, decisions.md)
 
 **Format**: `[ID] [Story] Description`. Tests come first in every story and fail first.
 
