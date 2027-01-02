@@ -41,13 +41,16 @@ class PreviewTags:
 
     @property
     def description(self) -> str:
-        """Return the page's description; empty when it has none.
+        """Return the page's description.
 
         The description is the content of the author's ``description`` tag when
         there is one, otherwise the front matter's ``description``. A front matter
         description that is blank, is not text, or is the JSON of a list or a
         mapping (as the build writes every front matter value that is not text)
         is ignored.
+
+        Returns:
+            The description, or an empty string when the page has none.
         """
         for tag in self.author_tags:
             if "description" in self.keys(tag) and tag.get("content"):
