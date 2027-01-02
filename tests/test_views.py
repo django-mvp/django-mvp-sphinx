@@ -13,9 +13,9 @@ from bs4 import BeautifulSoup
 from django.conf import settings
 from django.contrib.sites.models import Site
 from django.templatetags.static import static
-from django.utils.html import escape
 from django.test import Client, override_settings
 from django.urls import reverse
+from django.utils.html import escape
 from django_cotton.utils import render_component
 from mvp.config import MVP_CONFIG
 
