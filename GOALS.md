@@ -18,7 +18,7 @@ Importance is a tag on each goal, not a ranking:
 |----|------|------------|--------|-------|
 | G1 | A project's Sphinx docs read as pages of its own site: its shell, its theme, its sidebar | Essential | | |
 | G2 | Readers can reach every page from the sidebar and always see where they are | Essential | | |
-| G3 | Adopting it takes a mount and one line in the Sphinx config, with no templates to write | Essential | | |
+| G3 | Adopting it takes a mount and two lines in the Sphinx config, the extension and the theme, with no templates to write | Essential | | |
 | G4 | What a user guide is written with renders properly in the host's theme: admonitions, code, tables, images, glossaries and cross-references | Expected | | |
 | G5 | The project decides who may read its docs, public or signed-in | Expected | | |
 | G6 | Readers can search the docs | Expected | | |

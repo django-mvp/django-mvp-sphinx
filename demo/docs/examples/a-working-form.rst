@@ -2,7 +2,12 @@ A working form
 ==============
 
 Some things are easier to try than to read about. This page shows two pages of
-the site running right here, each beside the code that makes it.
+the site running right here, each with the code that makes it.
+
+Here each example is stacked, with its code under the page. An example puts its
+code beside the page only when the text column is wide enough for both, and
+this guide keeps its text to a comfortable reading width. On a site whose
+documentation has a wider column, the contact form sits beside its code.
 
 The contact form
 ----------------
@@ -24,8 +29,9 @@ An order's status
 -----------------
 
 An example doesn't need a form. This one is a page that only shows something,
-and its source is the part of one template that draws it. It is stacked, with
-its source under the page, however wide the screen.
+and its source is the part of one template that draws it. It asks to be
+stacked, so its source stays under the page even where the column is wide
+enough for both.
 
 .. live-example:: /examples/status/
    :title: An order's status
