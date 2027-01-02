@@ -1,6 +1,6 @@
 # FS-008: Live examples
 
-**Serves**: G8 (A page can show a working example running live next to its source code) · G3 (Adopting it takes a mount and one line in the Sphinx config, with no templates to write)
+**Serves**: G8 (A page can show a working example running live next to its source code) · G3 (Adopting it takes a mount and two lines in the Sphinx config, the extension and the theme, with no templates to write)
 
 An author can put a live example on a page of the documentation: a page of the host project itself, running in a frame inside the documentation page, with the code that makes it beside or under it. The reader uses the example where it sits. They fill in its form, send it and see what the site answers, and the documentation page keeps its address. The author writes one `live-example` directive naming the page's address and the files to show, and the extension the host project already names in `conf.py` provides it. The example is the host project's own page at its own address, written without the application shell on a template this package ships, and the host project's own rule for that address decides who sees it. The package runs no code written in the documentation and ships no examples. The source is copied into the docs build when the docs are built, so serving a page with an example still reads only the docs build and never imports Sphinx.
 
@@ -161,7 +161,7 @@ Delivered before this spec was written; described from the code in https://githu
 
 ### In the demo project
 
-- The demo guide's "Live examples" pages, `demo/docs/examples/a-working-form.rst` and `demo/docs/examples/when-an-example-cannot-run.rst`, hold a contact form with three sources, a stacked example showing part of a template, a slow example, one whose address is gone, one for staff only and one that fails. Their pages are in `demo/examples/` and `demo/templates/demo/examples/`, written on `mvp_sphinx/example.html`, and `demo/settings.py` sets `X_FRAME_OPTIONS`. The demo's page column is the package's own, so it shows no example side by side.
+- The demo guide's "Live examples" pages, `demo/docs/examples/a-working-form.rst` and `demo/docs/examples/when-an-example-cannot-run.rst`, hold a contact form with three sources, a stacked example showing part of a template, a slow example, one whose address is gone, one for staff only and one that fails. Their pages are in `demo/examples/` and `demo/templates/demo/examples/`, written on `mvp_sphinx/example.html`, and `demo/settings.py` sets `X_FRAME_OPTIONS`. The demo's page column is the package's own, so it shows no example side by side, and the first of those pages says why its examples are stacked.
 
 ## Decisions
 

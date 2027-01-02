@@ -1,6 +1,6 @@
 # FS-001: Serving documentation in the application shell
 
-**Serves**: G1 (A project's Sphinx docs read as pages of its own site: its shell, its theme, its sidebar) · G3 (Adopting it takes a mount and one line in the Sphinx config, with no templates to write)
+**Serves**: G1 (A project's Sphinx docs read as pages of its own site: its shell, its theme, its sidebar) · G3 (Adopting it takes a mount and two lines in the Sphinx config, the extension and the theme, with no templates to write)
 
 A host project builds its Sphinx documentation with `sphinx-build -b json` into a docs build, creates a `DocumentationApp` pointed at that build and mounts it at an address of its choosing. From then on every page of the build is a page of the site: it renders through the host project's own base template inside the application shell, the browser tab names the page and the documentation, and the breadcrumbs in the app header lead back through the page's parents to the front page. The images and downloads a page links to load, a missing trailing slash finds the page, an unknown address gets the site's own not-found page, and the metadata an author writes into a page reaches its head. The build is read on every request, so a first build or a rebuild shows without a restart, a site starts before its docs are built, and serving never imports Sphinx. A project can name each documentation app, mount several side by side, choose the build for each request, draw pages with a view of its own, and read a page's front matter. The contents in the sidebar, the page's layout, how page content looks, who may read and search are other specs (see Out of scope).
 
@@ -84,7 +84,7 @@ Delivered before this spec was written; described from the code in https://githu
 **Acceptance scenarios**
 
 1. **Given** a `DocumentationApp` created with the folder `sphinx-build -b json` wrote as `build_dir`, **When** the host project mounts it at a prefix, of one segment or several, **Then** every page of the build is served under that prefix, and the app's landing is the prefix.
-2. **Given** a build made by `sphinx-build -b json` with no other Sphinx configuration, **When** it is served, **Then** every page is served. The one line of Sphinx configuration adds the contents in the sidebar (FS-002).
+2. **Given** a build made by `sphinx-build -b json` with no other Sphinx configuration, **When** it is served, **Then** every page is served. Adding the extension to the Sphinx configuration adds the contents in the sidebar (FS-002).
 3. **Given** a host project that mounts the app, **When** its pages are served, **Then** the project has written no template.
 4. **Given** a `DocumentationApp` created without `build_dir`, **When** it is created, **Then** it raises `ImproperlyConfigured` naming what `build_dir` should be.
 
@@ -240,7 +240,7 @@ Delivered before this spec was written; described from the code in https://githu
 
 Full reasoning, rejected alternatives and history: [decisions.md](decisions.md). Research: [research.md](research.md).
 
-- **A plain `sphinx-build -b json` build is enough to serve pages**; the one line of Sphinx configuration is for the contents (FS-002).
+- **A plain `sphinx-build -b json` build is enough to serve pages**; the extension in the Sphinx configuration is for the contents (FS-002).
 - **The build is read on every request** (ADR 0001): no cache, no start-up check, and a missing build is not found rather than a failed start.
 - **Only images and downloads are served as files** (ADR 0001), and later the theme's page-body stylesheet (ADR 0009). Every lookup is confined to the build, and a file to its folder.
 - **The page's own title is its single heading**, and the app's name heads the tab and the breadcrumbs.

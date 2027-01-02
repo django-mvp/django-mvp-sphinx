@@ -27,36 +27,46 @@ msgstr ""
 #: ../../examples/a-working-form.rst:4
 msgid ""
 "Some things are easier to try than to read about. This page shows two "
-"pages of the site running right here, each beside the code that makes it."
+"pages of the site running right here, each with the code that makes it."
 msgstr ""
 
-#: ../../examples/a-working-form.rst:8
+#: ../../examples/a-working-form.rst:7
+msgid ""
+"Here each example is stacked, with its code under the page. An example "
+"puts its code beside the page only when the text column is wide enough "
+"for both, and this guide keeps its text to a comfortable reading width. "
+"On a site whose documentation has a wider column, the contact form sits "
+"beside its code."
+msgstr ""
+
+#: ../../examples/a-working-form.rst:12
 msgid "The contact form"
 msgstr ""
 
-#: ../../examples/a-working-form.rst:10
+#: ../../examples/a-working-form.rst:15
 msgid ""
 "Fill the form in and send it. Leave a field empty first, or write a very "
 "short message, to see what the site says. Nothing you send goes anywhere."
 msgstr ""
 
-#: ../../examples/a-working-form.rst:20
+#: ../../examples/a-working-form.rst:25
 msgid ""
 "\"Start again\" puts the form back to how it was when you opened this "
 "page. \"Open on its own\" takes you to the form at its own address."
 msgstr ""
 
-#: ../../examples/a-working-form.rst:24
+#: ../../examples/a-working-form.rst:28
 msgid "An order's status"
 msgstr ""
 
-#: ../../examples/a-working-form.rst:26
+#: ../../examples/a-working-form.rst:31
 msgid ""
 "An example doesn't need a form. This one is a page that only shows "
 "something, and its source is the part of one template that draws it. It "
-"is stacked, with its source under the page, however wide the screen."
+"asks to be stacked, so its source stays under the page even where the "
+"column is wide enough for both."
 msgstr ""
 
-#: ../../examples/a-working-form.rst:36
+#: ../../examples/a-working-form.rst:42
 msgid "Using one example never changes the other."
 msgstr ""
