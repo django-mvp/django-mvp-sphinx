@@ -97,6 +97,59 @@ class TestPage:
             DocsBuild(broken).page("page/")
 
 
+class TestPageFile:
+    @pytest.mark.parametrize(
+        ("address", "name"),
+        [
+            ("", "index.fjson"),
+            ("section/", "section/index.fjson"),
+            ("section/nested/page/", "section/nested/page.fjson"),
+            ("page/", "page.fjson"),
+        ],
+        ids=["front-page", "folder-index", "nested", "top-level"],
+    )
+    def test_it_is_the_file_that_serves_the_address(
+        self, build, guide_build, address, name
+    ) -> None:
+        assert build.page_file(address) == (guide_build / name).resolve()
+
+    @pytest.mark.parametrize(
+        "address",
+        [
+            "index/",
+            "section/index/",
+            "section//",
+            "./section/",
+            "page",
+            "nowhere/",
+        ],
+    )
+    def test_an_address_that_is_not_a_page_has_no_file(self, build, address) -> None:
+        assert build.page_file(address) is None
+
+    def test_a_missing_build_has_no_file(self, tmp_path) -> None:
+        assert DocsBuild(tmp_path / "absent").page_file("") is None
+
+    def test_a_page_file_that_is_a_symlink_out_of_the_build_is_not_a_file(
+        self, guide_build, tmp_path
+    ) -> None:
+        copy = tmp_path / "copy"
+        shutil.copytree(guide_build, copy)
+        outside = tmp_path / "outside.fjson"
+        outside.write_text(json.dumps({"title": "Outside"}))
+        (copy / "page.fjson").unlink()
+        (copy / "page.fjson").symlink_to(outside)
+
+        assert DocsBuild(copy).page_file("page/") is None
+
+    def test_page_reads_the_file_it_names(self, build) -> None:
+        address = "section/nested/page/"
+
+        assert build.page(address) == json.loads(
+            build.page_file(address).read_text(encoding="utf-8")
+        )
+
+
 class TestFile:
     def test_an_image_is_found_by_its_name(self, build, guide_build) -> None:
         assert (
