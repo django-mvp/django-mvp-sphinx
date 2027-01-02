@@ -132,3 +132,12 @@ and the active language, and nothing else. A reader rule or build choice that re
 session, `request.site`) fails the sitemap, which fails closed. The README says so.
 
 **ADR:** none — documentation of D3.
+
+## D11: A contents entry with no page file is not listed
+
+The sitemap lists an address only when `DocsBuild.page_file` finds the file that serves it, so each
+listed address has a last modification and is answered with a page. A navigation file that names a
+page the build does not hold (a build half-written, a file removed) loses that entry from the sitemap
+and keeps the rest.
+
+**ADR:** none — follows from D1 and D9.
