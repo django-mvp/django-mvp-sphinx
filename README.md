@@ -668,6 +668,12 @@ site's name is `MVP_CONFIG["site_name"]` when you set it, otherwise the current
 site's name, otherwise the request's host. The search results page carries none
 of these.
 
+`PageView` works them out with `PreviewTags` from `mvp_sphinx.preview_tags`, given
+the request, the page's title, the tags your page's metadata wrote and the site's
+name. Its `canonical_url` and the list its `tags()` returns reach the page's
+template as `canonical_url` and `preview_tags`, so a template that extends
+`mvp_sphinx/page.html` and replaces its `head` block can draw them itself.
+
 Your tags always win. When a page's metadata sets a tag the package would also
 write, whether by `name` or by `property`, the page carries yours exactly as
 written and the package's tag of that name is left out.
