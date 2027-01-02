@@ -40,7 +40,7 @@ class DocumentationSitemap(Sitemap):
         self.files: dict[str, Path] = {}
 
     def get_urls(
-        self, page: int = 1, site: Any = None, protocol: str | None = None
+        self, page: int | str = 1, site: Any = None, protocol: str | None = None
     ) -> list[dict[str, Any]]:
         """Return the entries of one page of the sitemap for ``site``.
 
@@ -146,5 +146,5 @@ class DocumentationSitemap(Sitemap):
             }
         )
         request.user = AnonymousUser()
-        request.LANGUAGE_CODE = get_language() or settings.LANGUAGE_CODE  # type: ignore[attr-defined]
+        request.LANGUAGE_CODE = get_language() or settings.LANGUAGE_CODE
         return request
