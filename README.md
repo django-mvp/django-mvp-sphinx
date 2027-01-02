@@ -663,16 +663,21 @@ Every page also carries the tags a link preview is drawn from, written before
 yours: a canonical link and Open Graph `og:url` holding the page's absolute
 address without its query string, `og:site_name`, `og:type` set to `article`,
 `og:title` holding the page's title as plain text (left out when the page has
-none, such as Sphinx's general index), and a `twitter:card` of `summary`. The
-site's name is `MVP_CONFIG["site_name"]` when you set it, otherwise the current
-site's name, otherwise the request's host. The search results page carries none
-of these.
+none, such as Sphinx's general index), the page's description as `description`
+and `og:description` (left out when the page has none), the app's preview image
+as `og:image` (left out when the app has none), and a `twitter:card` asking for
+`summary_large_image` when there is an image and `summary` when there is not.
+The site's name is `MVP_CONFIG["site_name"]` when you set it, otherwise the
+current site's name, otherwise the request's host. The search results page
+carries none of these. See "Giving previews an image" and "Describing a page"
+for the last three.
 
 `PageView` works them out with `PreviewTags` from `mvp_sphinx.preview_tags`, given
-the request, the page's title, the tags your page's metadata wrote and the site's
-name. Its `canonical_url` and the list its `tags()` returns reach the page's
-template as `canonical_url` and `preview_tags`, so a template that extends
-`mvp_sphinx/page.html` and replaces its `head` block can draw them itself.
+the request, the page's title, the tags your page's metadata wrote, the site's
+name, the page's front matter and the app's preview image. Its `canonical_url`
+and the list its `tags()` returns reach the page's template as `canonical_url`
+and `preview_tags`, so a template that extends `mvp_sphinx/page.html` and
+replaces its `head` block can draw them itself.
 
 Your tags always win. When a page's metadata sets a tag the package would also
 write, whether by `name` or by `property`, the page carries yours exactly as
@@ -728,6 +733,56 @@ that serves a build of its own to each site lists each site's own pages.
 The domain of each `Site` row must be one that `ALLOWED_HOSTS` accepts, or the
 request the sitemap makes for it is refused as any request for that host would
 be.
+
+#### Giving previews an image
+
+Give the app the address of the image a link to any of its pages is previewed
+with:
+
+```python
+docs = DocumentationApp(
+    build_dir=BASE_DIR / "docs" / "_build" / "json",
+    preview_image="/static/yourproject/docs-preview.png",
+)
+```
+
+Every page of the app then carries it as `og:image`, and its card asks for a large
+image. An address starting with a slash is made absolute against the scheme and
+host of the request, because a preview is read away from your site; an absolute
+address is used as it is. An image set in a page's own metadata
+(`property=og:image`) is kept in its place, and the page's card still asks for a
+large image. The app's image is the same for every page, and two apps can have
+different ones. With no `preview_image`, the page writes no `og:image` and asks
+for a summary card.
+
+#### Describing a page
+
+A page's description is written once, in its front matter, and appears as its
+`description` tag and its Open Graph description. In a Markdown page read by
+MyST it is the top-level `description` key, beside `myst:`. In reStructuredText it
+is a `description` field in the field list at the very top of the file:
+
+```yaml
+---
+description: "The German definite article in the nominative and accusative."
+---
+```
+
+```rst
+:description: The German definite article in the nominative and accusative.
+
+Definite articles
+=================
+```
+
+Your own tags win. When a page's metadata (`html_meta` in MyST, the `meta`
+directive in reStructuredText) has a `description`, the page carries that tag
+exactly as written, its Open Graph description is the same text, and the front
+matter's is not used. A page whose metadata sets its own `og:description` keeps
+it, and a `description` from the front matter still fills the `description` tag.
+A description that is blank, or that is not text, such as a list, is ignored, and
+the page has no description. A description's markup characters and quotes reach
+the head as text, escaped once.
 
 ### Reading a page's front matter
 
@@ -1608,11 +1663,15 @@ These are the names a project can use, grouped the way a project meets them.
   you mount it at. Its keyword options are `build_dir` (required: a folder, or a
   function of the request that returns one), `source_dir`, `name`, `icon` (which
   also marks the front page in the breadcrumbs), `namespace`, `view_class`,
-  `check`, `edit_url`, `mcp_server` and `description`. `description` comes from
+  `check`, `edit_url`, `preview_image`, `mcp_server` and `description`.
+  `description` comes from
   django-mvp's `MountedApp`, and the assistant's tools carry it so it can tell
   the apps apart.
 - `edit_address(source)` returns where a page's source file is edited, from
   `edit_url`, or `""` when the app has no `edit_url` or the page no source.
+- `preview_image` is the address of the image every page's link preview shows,
+  absolute or starting with a slash, or `""` for none. See "Giving previews an
+  image".
 - `build_dir_for(request)` returns the folder that serves `request`.
 - `menu_item()`, inherited from django-mvp's `MountedApp`, returns the entry to
   add to your own menus.
